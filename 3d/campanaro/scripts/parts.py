@@ -14,7 +14,7 @@ FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 
 def hand_frame():
     """Left hand frame at the wrist: f fingers, n back of hand, s thumb side."""
-    c, u, b, w = body.arm_frame(0.66)
+    c, u, b, w = body.arm_frame(0.70)
     return body.WRIST.copy(), w, u, -b
 
 
@@ -92,11 +92,12 @@ def _finger(bm, base_face, name, start, direction, lateral, lengths, width, thic
         if layer is not None:
             for v in cur:
                 v[layer[0]] = fid
-                v[layer[1]] = 0 if dist < L1 - 0.02 else (1 if dist < L1 + L2 - 0.02 else 2)
+                v[layer[1]] = dist
     bm.faces.new(cur)
     tip = seg_start[2] + seg_dir[2] * L3
     HAND[name] = [seg_start[0].copy(), seg_start[1].copy(), seg_start[2].copy(), tip.copy()]
     HAND[name + "_lat"] = lat.copy()
+    HAND[name + "_len"] = (L1, L2, L3)
 
 
 def build_glove(col):
@@ -104,7 +105,7 @@ def build_glove(col):
     W, f, n, s = hand_frame()
     bm = kit.new_bm()
     l_f = bm.verts.layers.int.new("finger")     # 0 palm, 1..5 thumb..pinky, 9 cuff
-    l_s = bm.verts.layers.int.new("segment")
+    l_s = bm.verts.layers.float.new("fdist")    # distance from the knuckle along the finger
 
     # palm rings: (distance along f, width, thickness)
     spec = [(-0.005, 0.190, 0.125), (0.055, 0.272, 0.136), (0.130, 0.305, 0.136), (0.205, 0.312, 0.106)]
@@ -148,7 +149,7 @@ def build_glove(col):
             curl=math.radians(10), layer=(l_f, l_s), fid=1)
 
     # cuff: lathe-like band around the wrist
-    prof = [(0.535, 0.132), (0.532, 0.160), (0.600, 0.153), (0.668, 0.142), (0.672, 0.085)]
+    prof = [(0.580, 0.150), (0.572, 0.192), (0.640, 0.180), (0.708, 0.160), (0.712, 0.085)]
     crings = []
     for sdist, r in prof:
         c, u, b, w = body.arm_frame(sdist)
@@ -158,8 +159,8 @@ def build_glove(col):
             v[l_f] = 9
         crings.append(ring)
     kit.loft(bm, crings)
-    kit.cap_quads(bm, crings[-1], body.arm_frame(0.672)[0])[l_f] = 9
-    kit.cap_quads(bm, crings[0], body.arm_frame(0.535)[0])[l_f] = 9
+    kit.cap_quads(bm, crings[-1], body.arm_frame(0.712)[0])[l_f] = 9
+    kit.cap_quads(bm, crings[0], body.arm_frame(0.575)[0])[l_f] = 9
     kit.crease_edges(bm, kit.loop_edges(bm, crings[1]) + kit.loop_edges(bm, crings[3]), 0.75)
 
     HAND["wrist"] = W.copy()
@@ -175,9 +176,9 @@ def build_cuff_stitches(col):
     bm = kit.new_bm()
     for k in range(10):
         phi = 2 * math.pi * (k + 0.5) / 10
-        c, u, b, w = body.arm_frame(0.556)
+        c, u, b, w = body.arm_frame(0.596)
         nrm = u * math.cos(phi) + b * math.sin(phi)
-        p = c + nrm * 0.159
+        p = c + nrm * 0.189
         tang = nrm.cross(w).normalized()
         m = Matrix((tang, w, nrm)).transposed().to_4x4()
         m.translation = p
@@ -308,7 +309,7 @@ def _wrap_tube(bm, point_fn, s0, s1, wraps, n, base_off, step, tilt, layer_tag=N
 
 def build_arm_bandage(col):
     bm = kit.new_bm()
-    _wrap_tube(bm, body.arm_point, 0.392, 0.538, 4, 12, 0.012, 0.012, 0.010)
+    _wrap_tube(bm, body.arm_point, 0.388, 0.584, 5, 12, 0.014, 0.012, 0.010)
     ob = kit.new_object("BandageArm.L", bm, col)
     kit.add_subsurf(ob)
     return ob
@@ -320,7 +321,7 @@ def build_leg_bandage(col):
     def fn(z, ang, off):
         return body.leg_point(z, ang, off)
 
-    _wrap_tube(bm, fn, 0.455, 0.300, 4, 12, 0.012, 0.012, 0.008)
+    _wrap_tube(bm, fn, 0.458, 0.282, 5, 12, 0.014, 0.012, 0.008)
     ob = kit.new_object("BandageLeg.L", bm, col)
     kit.add_subsurf(ob)
     return ob

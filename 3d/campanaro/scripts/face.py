@@ -4,21 +4,34 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
+import body
 import kit
 
-EYE_C = Vector((0.076, -0.246, 1.588))       # left eye centre
-EYE_R = 0.043
+EYE_C = Vector((0.074, -0.252, 1.590))       # left eye centre
+EYE_R = 0.042
 NOSE_C = Vector((0.0, -0.342, 1.532))
 EAR_C = Vector((0.238, -0.020, 1.535))       # left ear, on the head surface
 
-BROW_PATH = [(0.018, -0.322, 1.588), (0.060, -0.328, 1.626), (0.112, -0.312, 1.646),
-             (0.158, -0.276, 1.638), (0.188, -0.240, 1.614)]
-BROW_R = [0.026, 0.036, 0.035, 0.026, 0.012]
+BROW_PATH = [(0.036, -0.320, 1.624), (0.068, -0.326, 1.652), (0.114, -0.310, 1.668),
+             (0.160, -0.276, 1.658), (0.190, -0.240, 1.632)]
+BROW_R = [0.022, 0.036, 0.036, 0.027, 0.012]
 
-STACHE_HALF = [(0.000, -0.338, 1.482), (0.060, -0.340, 1.470), (0.125, -0.316, 1.443),
-               (0.185, -0.276, 1.420), (0.234, -0.232, 1.424), (0.262, -0.196, 1.456),
-               (0.268, -0.178, 1.494), (0.252, -0.170, 1.522)]
-STACHE_R = [0.035, 0.043, 0.041, 0.034, 0.026, 0.018, 0.011, 0.005]
+STACHE_HALF = [(0.000, -0.338, 1.486), (0.060, -0.340, 1.478), (0.125, -0.316, 1.456),
+               (0.185, -0.276, 1.434), (0.234, -0.232, 1.434), (0.262, -0.196, 1.462),
+               (0.268, -0.178, 1.498), (0.252, -0.170, 1.526)]
+STACHE_R = [0.042, 0.054, 0.052, 0.043, 0.032, 0.022, 0.013, 0.006]
+
+
+# the whole face follows the head scale of the body
+K = body.HEAD_SCALE
+EYE_C = body.head_xf(EYE_C)
+EYE_R *= K
+NOSE_C = body.head_xf(NOSE_C)
+EAR_C = body.head_xf(EAR_C)
+BROW_PATH = [tuple(body.head_xf(p)) for p in BROW_PATH]
+BROW_R = [r * K for r in BROW_R]
+STACHE_HALF = [tuple(body.head_xf(p)) for p in STACHE_HALF]
+STACHE_R = [r * K for r in STACHE_R]
 
 
 def build_eye(col):
@@ -30,30 +43,30 @@ def build_eye(col):
 def build_pupil(col):
     bm = kit.new_bm()
     c = EYE_C + Vector((0, -EYE_R + 0.002, 0))
-    kit.uv_sphere(bm, c, 0.0185, 12, 6, scale=(1, 0.28, 1))
+    kit.uv_sphere(bm, c, 0.0165 * K, 12, 6, scale=(1, 0.28, 1))
     return kit.new_object("Pupil.L", bm, col)
 
 
 def build_highlight(col):
     bm = kit.new_bm()
-    c = EYE_C + Vector((0.008, -EYE_R - 0.0025, 0.009))
-    kit.uv_sphere(bm, c, 0.0062, 8, 5, scale=(1, 0.4, 1))
+    c = EYE_C + Vector((0.007, -EYE_R - 0.0025, 0.008))
+    kit.uv_sphere(bm, c, 0.0058 * K, 8, 5, scale=(1, 0.4, 1))
     return kit.new_object("Highlight.L", bm, col)
 
 
 def _lid(name, col, upper):
     """Spherical cap just outside the eyeball."""
     bm = kit.new_bm()
-    r = EYE_R + 0.004
+    r = EYE_R + 0.0045
     n_seg, n_ring = 12, 5
     rings = []
     for i in range(n_ring + 1):
         # elevation from the cap edge to the pole, around the X axis of the eye
         t = i / n_ring
         if upper:
-            a0, a1 = math.radians(18), math.radians(100)
+            a0, a1 = math.radians(30), math.radians(100)
         else:
-            a0, a1 = math.radians(-34), math.radians(-100)
+            a0, a1 = math.radians(-42), math.radians(-100)
         el = kit.lerp(a0, a1, t)
         ring = []
         for k in range(n_seg + 1):
@@ -97,9 +110,9 @@ def build_brow(col):
 
 def build_nose(col):
     bm = kit.new_bm()
-    kit.uv_sphere(bm, NOSE_C, 0.070, 12, 8, scale=(1.06, 0.96, 0.94))
+    kit.uv_sphere(bm, NOSE_C, 0.070 * K, 12, 8, scale=(1.06, 0.96, 0.94))
     for sx in (-1, 1):
-        kit.uv_sphere(bm, NOSE_C + Vector((sx * 0.052, 0.030, -0.022)), 0.038, 10, 6)
+        kit.uv_sphere(bm, NOSE_C + Vector((sx * 0.052, 0.030, -0.022)) * K, 0.038 * K, 10, 6)
     ob = kit.new_object("Nose", bm, col)
     kit.add_subsurf(ob, 1)
     return ob
@@ -131,6 +144,7 @@ def build_headphone_cup(col):
     prof = [(-0.012, 0.060), (-0.008, 0.102), (0.012, 0.120), (0.034, 0.120), (0.044, 0.108),
             (0.052, 0.114), (0.084, 0.114), (0.094, 0.100), (0.094, 0.084),
             (0.104, 0.082), (0.112, 0.070), (0.126, 0.040), (0.131, 0.0)]
+    prof = [(h * K * 1.1, r * K * 1.12) for h, r in prof]
     mats = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
     kit.lathe(bm, EAR_C, Vector((1, 0, 0)), prof, n=16, mats=mats, crease=(4, 5, 7, 8, 9))
     ob = kit.new_object("HeadphoneCup.L", bm, col)
@@ -141,7 +155,7 @@ def build_headphone_cup(col):
 def build_headband(col):
     """Two leather arcs over the head, from cup to cup. Slots: 0 band, 1 pad."""
     bm = kit.new_bm()
-    cx, cy, cz = 0.0, EAR_C.y, EAR_C.z
+    cx, cy, cz = 0.0, EAR_C.y + 0.045, EAR_C.z
     n = 22
 
     def arc(rx, rz, a0, a1):
@@ -152,11 +166,11 @@ def build_headband(col):
             return p, nrm
         return fn
 
-    lp = kit.band(bm, arc(0.262, 0.226, 12, 168), n, 0.0, 0.016, 0.040, up=Vector((0, 1, 0)), closed=False)
+    lp = kit.band(bm, arc(0.262 * K, 0.236 * K, 12, 168), n, 0.0, 0.034, 0.040, up=Vector((0, 1, 0)), closed=False)
     for l in lp:
         kit.crease_edges(bm, kit.loop_edges(bm, l, closed=False), 0.5)
     f0 = set(bm.faces)
-    lp = kit.band(bm, arc(0.285, 0.262, 24, 156), n, 0.0, 0.012, 0.022, up=Vector((0, 1, 0)), closed=False)
+    lp = kit.band(bm, arc(0.290 * K, 0.272 * K, 20, 160), n, 0.0, 0.026, 0.026, up=Vector((0, 1, 0)), closed=False)
     for l in lp:
         kit.crease_edges(bm, kit.loop_edges(bm, l, closed=False), 0.5)
     for f in bm.faces:

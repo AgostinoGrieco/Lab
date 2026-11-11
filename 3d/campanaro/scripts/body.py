@@ -21,20 +21,20 @@ RINGS = [
     ("hipB",      (-0.275, 0.620), (0.000, 0.620), (0.265, 0.620), 0.365, 2.3),
     ("belly",     (-0.300, 0.740), (0.000, 0.740), (0.260, 0.740), 0.375, 2.3),
     ("belt",      (-0.310, 0.860), (0.000, 0.860), (0.250, 0.860), 0.380, 2.3),
-    ("waist",     (-0.310, 0.980), (0.000, 0.980), (0.250, 0.980), 0.385, 2.3),
-    ("chest0",    (-0.305, 1.070), (0.000, 1.080), (0.260, 1.080), 0.395, 2.4),
-    ("holeA",     (-0.300, 1.140), (0.000, 1.170), (0.270, 1.170), 0.410, 2.5),
-    ("holeB",     (-0.285, 1.210), (0.000, 1.290), (0.275, 1.280), 0.420, 2.5),
-    ("holeC",     (-0.245, 1.262), (0.000, 1.400), (0.265, 1.370), 0.385, 2.4),
-    ("trap",      (-0.195, 1.296), (0.000, 1.435), (0.235, 1.430), 0.300, 2.2),
+    ("waist",     (-0.310, 0.980), (0.000, 0.980), (0.250, 0.980), 0.392, 2.3),
+    ("chest0",    (-0.310, 1.070), (0.000, 1.080), (0.262, 1.080), 0.415, 2.4),
+    ("holeA",     (-0.310, 1.140), (0.000, 1.170), (0.272, 1.170), 0.445, 2.5),
+    ("holeB",     (-0.296, 1.210), (0.000, 1.290), (0.278, 1.280), 0.475, 2.5),
+    ("holeC",     (-0.250, 1.262), (0.000, 1.405), (0.268, 1.372), 0.440, 2.4),
+    ("trap",      (-0.195, 1.296), (0.000, 1.440), (0.235, 1.430), 0.335, 2.2),
     ("neck",      (-0.170, 1.300), (-0.010, 1.440), (0.205, 1.465), 0.225, 2.1),
     ("underchin", (-0.215, 1.292), (-0.020, 1.455), (0.200, 1.490), 0.230, 2.2),
     ("chinB",     (-0.272, 1.296), (-0.030, 1.470), (0.200, 1.510), 0.236, 2.4),
-    ("chinF",     (-0.303, 1.332), (-0.035, 1.490), (0.205, 1.530), 0.241, 2.3),
-    ("lipL",      (-0.309, 1.368), (-0.040, 1.505), (0.210, 1.545), 0.243, 2.3),
-    ("mouthL",    (-0.307, 1.383), (-0.040, 1.512), (0.210, 1.552), 0.243, 2.3),
-    ("mouthU",    (-0.307, 1.387), (-0.040, 1.515), (0.210, 1.555), 0.243, 2.3),
-    ("lipU",      (-0.309, 1.402), (-0.040, 1.520), (0.210, 1.560), 0.244, 2.3),
+    ("chinF",     (-0.303, 1.320), (-0.035, 1.490), (0.205, 1.530), 0.241, 2.3),
+    ("lipL",      (-0.310, 1.346), (-0.040, 1.505), (0.210, 1.545), 0.243, 2.3),
+    ("mouthL",    (-0.307, 1.358), (-0.040, 1.512), (0.210, 1.552), 0.243, 2.3),
+    ("mouthU",    (-0.307, 1.362), (-0.040, 1.515), (0.210, 1.555), 0.243, 2.3),
+    ("lipU",      (-0.309, 1.380), (-0.040, 1.520), (0.210, 1.560), 0.244, 2.3),
     ("cheek",     (-0.310, 1.475), (-0.040, 1.550), (0.215, 1.585), 0.246, 2.25),
     ("eye",       (-0.296, 1.585), (-0.040, 1.600), (0.215, 1.620), 0.236, 2.3),
     ("brow",      (-0.296, 1.640), (-0.035, 1.645), (0.210, 1.655), 0.226, 2.2),
@@ -43,24 +43,44 @@ RINGS = [
 ]
 RIDX = {r[0]: i for i, r in enumerate(RINGS)}
 HEAD_START = RIDX["underchin"]
-HEAD_TOP = Vector((0.0, -0.03, 1.762))
+HEAD_SCALE = 1.12
+HEAD_PIVOT = Vector((0.0, -0.02, 1.44))
+
+
+def head_xf(p, k=HEAD_SCALE):
+    """Scale a head-space point about the neck pivot (bigger head, same neck)."""
+    p = Vector(p)
+    return HEAD_PIVOT + (p - HEAD_PIVOT) * k
+
+
+def _scale_ring(r, k):
+    pts = []
+    for y, z in r[1:4]:
+        q = head_xf((0.0, y, z), k)
+        pts.append((q.y, q.z))
+    return (r[0], pts[0], pts[1], pts[2], r[4] * k, r[5])
+
+
+RINGS = [(_scale_ring(r, HEAD_SCALE) if i >= HEAD_START else r) for i, r in enumerate(RINGS)]
+RINGS[RIDX["neck"]] = _scale_ring(RINGS[RIDX["neck"]], 1.04)
+HEAD_TOP = head_xf((0.0, -0.03, 1.762))
 
 # arm (left side): shoulder, elbow, wrist
 ARM_DOWN = math.radians(40)
-SHOULDER = Vector((0.445, 0.0, 1.300))
+SHOULDER = Vector((0.520, 0.0, 1.305))
 D_UPPER = Vector((math.cos(ARM_DOWN), 0.0, -math.sin(ARM_DOWN)))
 D_FORE = Vector((0.755, -0.17, -0.633)).normalized()
-UPPER_LEN, FORE_LEN = 0.34, 0.31
+UPPER_LEN, FORE_LEN = 0.36, 0.33
 ELBOW = SHOULDER + D_UPPER * UPPER_LEN
 WRIST = ELBOW + D_FORE * FORE_LEN
 ARM_N = 8
 # (name, s along the arm, radius)
 ARM_RINGS = [
-    ("sh0", 0.035, 0.168), ("delt", 0.110, 0.186), ("sh2", 0.190, 0.170),
-    ("bicep", 0.250, 0.172),
-    ("el1", 0.305, 0.158), ("el2", 0.340, 0.151), ("el3", 0.375, 0.156),
-    ("fore1", 0.440, 0.160), ("fore2", 0.530, 0.140),
-    ("wr1", 0.590, 0.112), ("wr2", 0.620, 0.102), ("wr3", 0.650, 0.096),
+    ("sh0", 0.035, 0.182), ("delt", 0.115, 0.216), ("sh2", 0.200, 0.200),
+    ("bicep", 0.265, 0.200),
+    ("el1", 0.325, 0.176), ("el2", 0.360, 0.168), ("el3", 0.395, 0.174),
+    ("fore1", 0.465, 0.204), ("fore2", 0.560, 0.176),
+    ("wr1", 0.625, 0.100), ("wr2", 0.645, 0.084), ("wr3", 0.665, 0.074),
 ]
 
 # leg (left side): centre line by height
@@ -164,7 +184,7 @@ def arm_frame(s):
 
 
 def arm_radius(s):
-    table = [(0.0, 0.165)] + [(r[1], r[2]) for r in ARM_RINGS] + [(0.70, 0.094)]
+    table = [(0.0, 0.180)] + [(r[1], r[2]) for r in ARM_RINGS[:9]] + [(0.60, 0.168), (0.74, 0.150)]
     return kit.interp_table(table, s)
 
 
@@ -249,8 +269,8 @@ def build(col):
 
     # mouth: crease pushed in on the two front columns, corners pulled down (frown)
     for name in ("mouthL", "mouthU"):
-        push(name, 0, dy=0.030)
-        push(name, 1, dy=0.016)
+        push(name, 0, dy=0.034)
+        push(name, 1, dy=0.020)
     for name, k in (("lipL", 1.0), ("mouthL", 1.0), ("mouthU", 1.0), ("lipU", 0.8)):
         push(name, 1, dz=-0.012 * k)
         push(name, 2, dz=-0.026 * k)
@@ -295,8 +315,8 @@ def build(col):
             u = (i - 2) / 2.0
             w = (j - 2) / 2.0
             x = u * crown[4] * 1.05
-            y = crown[2][0] + w * 0.120 * 1.05
-            z = HEAD_TOP.z - 0.012 * (u * u + w * w) * 4 * 0.5
+            y = crown[2][0] + w * 0.120 * 1.05 * HEAD_SCALE
+            z = HEAD_TOP.z - 0.014 * (u * u + w * w) * 4 * 0.5
             v = bm.verts.new((x, y, z))
             tag(v, PART_HEAD, nr, i)
             inner[(i, j)] = v
@@ -335,8 +355,8 @@ def build(col):
         kit.bridge(bm, prev, ring)
         prev = ring
         arm_rings.append(ring)
-    c, u, b, w = arm_frame(0.66)
-    tip = kit.cap_quads(bm, prev, c + w * 0.02)
+    c, u, b, w = arm_frame(0.675)
+    tip = kit.cap_quads(bm, prev, c + w * 0.01)
     tag(tip, PART_ARM, len(ARM_RINGS), 0)
 
     # --- crotch strip and leg -------------------------------------------------

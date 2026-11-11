@@ -55,7 +55,7 @@ def add_solidify(ob, thickness, offset=1.0, name="Solidify"):
     m = ob.modifiers.new(name, "SOLIDIFY")
     m.thickness = thickness
     m.offset = offset
-    m.use_even_offset = True
+    m.use_even_offset = False
     return m
 
 

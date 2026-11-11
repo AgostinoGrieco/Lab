@@ -3,12 +3,12 @@ import bpy
 from mathutils import Vector
 
 PALETTE = {
-    "skin": "#F2A878", "blush": "#EE7F5E", "nose": "#F2745A", "mouth": "#4A1F1A",
+    "skin": "#E8905C", "blush": "#E46A45", "nose": "#EA5F45", "mouth": "#4A1F1A",
     "blue": "#2350E0", "orange": "#E8761F", "orange_dark": "#B9520F",
     "belt": "#5A3528", "strap": "#884F39", "leather_dark": "#4A2A1E",
-    "gold": "#F2B632", "patina": "#7FB89A",
+    "gold": "#DE921E", "patina": "#63A58E",
     "bandage": "#F6E7C8", "glove": "#6B3A26", "boot": "#8D4A2B", "sole": "#5E3021",
-    "hair": "#6E4532", "wood": "#D9822F", "frame_wood": "#8C4A2C",
+    "hair": "#5C3824", "wood": "#D9822F", "frame_wood": "#8C4A2C",
     "eye": "#FBF7EE", "pupil": "#24140E", "bg": "#E2E3E4",
 }
 
@@ -109,13 +109,13 @@ def make(name, color, rough=0.55, metallic=0.0, sss=0.0, noise=0.05, noise_scale
         big.inputs["Distortion"].default_value = 0.6
         t.link(co, big.inputs["Vector"])
         ramp = t.node("ShaderNodeValToRGB")
-        ramp.color_ramp.elements[0].position = 0.50
-        ramp.color_ramp.elements[1].position = 0.57
+        ramp.color_ramp.elements[0].position = 0.525
+        ramp.color_ramp.elements[1].position = 0.600
         t.link(big.outputs["Fac"], ramp.inputs["Fac"])
         mask = ramp.outputs["Color"]
         pat = srgb(PALETTE["patina"])
         col = t.mix(mask, col, pat)
-        met = t.math("SUBTRACT", 1.0, mask)
+        met = t.math("MULTIPLY", t.math("SUBTRACT", 1.0, mask), metallic)
         rough_sock = t.math("MULTIPLY_ADD", mask, 0.45, rough)
     else:
         met = None
@@ -186,8 +186,8 @@ def build_library():
     m["Pupil"] = make("Pupil", "pupil", rough=0.2, noise=0.0, gradient=0.0)
     m["Highlight"] = make("Highlight", "#FFFFFF", rough=0.2, noise=0.0, gradient=0.0, emission=2.0)
     m["HeadphoneBlue"] = make("HeadphoneBlue", "blue", rough=0.42, noise=0.02, gradient=0.22)
-    m["Gold"] = make("Gold", "gold", rough=0.30, metallic=1.0, noise=0.05, noise_scale=12, gradient=0.10, rough_var=0.10)
-    m["GoldPatina"] = make("GoldPatina", "gold", rough=0.32, metallic=1.0, noise=0.06, noise_scale=10,
+    m["Gold"] = make("Gold", "gold", rough=0.40, metallic=0.40, noise=0.05, noise_scale=12, gradient=0.10, rough_var=0.10)
+    m["GoldPatina"] = make("GoldPatina", "gold", rough=0.42, metallic=0.40, noise=0.06, noise_scale=10,
                            gradient=0.10, coords="OBJECT", patina=True)
     m["Wood"] = make("Wood", "wood", rough=0.6, noise=0.08, noise_scale=26, gradient=0.2)
     m["FrameWood"] = make("FrameWood", "frame_wood", rough=0.62, noise=0.08, noise_scale=26, edge_dark=0.3)
@@ -217,10 +217,11 @@ def paint_blush(body_ob):
     """Per-vertex blush mask on the cheeks (follows the mesh when it deforms)."""
     me = body_ob.data
     att = me.attributes.get("blush") or me.attributes.new("blush", "FLOAT", "POINT")
-    centers = [Vector((0.150, -0.262, 1.492)), Vector((-0.150, -0.262, 1.492))]
+    import body as _b
+    centers = [_b.head_xf((0.150, -0.262, 1.492)), _b.head_xf((-0.150, -0.262, 1.492))]
     for v in me.vertices:
         d = min((v.co - c).length for c in centers)
-        k = max(0.0, 1.0 - d / 0.125)
+        k = max(0.0, 1.0 - d / 0.14)
         att.data[v.index].value = min(1.0, k * 1.5) * 0.75
 
 

@@ -45,7 +45,7 @@ def skirt_point(theta, row, extra=0.0):
 
 def _neck_top(theta_deg):
     """Ring parameter of the neckline for a column (V at the front)."""
-    table = [(0, 7.55), (11.25, 8.25), (22.5, 9.05), (33.75, 9.65), (45, 10.0), (180, 10.0)]
+    table = [(0, 7.85), (11.25, 8.60), (22.5, 9.35), (33.75, 9.85), (45, 10.0), (180, 10.0)]
     return kit.interp_table(table, abs(theta_deg))
 
 
@@ -99,7 +99,7 @@ def build_tunic(col):
             + [grid[rA][c] for c in (10, 9, 8, 7, 6)] + [grid[r][6] for r in (8, 9, 10)]
             + [grid[rC][c] for c in (6, 7)])
     prev = hole
-    stations = [(0.045, 0.016, False), (0.115, 0.024, False), (0.185, 0.030, True)]
+    stations = [(0.030, 0.016, False), (0.050, 0.026, False), (0.070, 0.042, True)]
     sleeve_end = None
     for s, off, torn in stations:
         ring = []
@@ -108,7 +108,7 @@ def build_tunic(col):
             ss = s + ((0.016 if k % 2 == 0 else -0.018) if torn else 0.0)
             # shorter under the arm
             under = max(0.0, -math.cos(phi))
-            ss -= 0.05 * under * (s / 0.185)
+            ss -= 0.045 * under * (s / 0.070)
             v = bm.verts.new(body.arm_point(ss, phi, off + 0.004 * (1 - under)))
             v[l_zone] = 2
             ring.append(v)
@@ -153,7 +153,7 @@ def build_apron(col):
             bm.faces.new((verts[(ri, c)], verts[(ri, c + 1)], verts[(ri + 1, c + 1)], verts[(ri + 1, c)]))
     # panel rows below the belt: skirt rows 0..3 then two hanging rows
     base = len(bib_rows) - 1
-    panel = [("skirt", 0.0), ("skirt", 1.0), ("skirt", 2.0), ("skirt", 3.0), ("hang", 0.440), ("hang", 0.345)]
+    panel = [("skirt", 0.0), ("skirt", 1.0), ("skirt", 2.0), ("skirt", 3.0), ("hang", 0.475), ("hang", 0.430)]
     slit_w = [0.0, 0.004, 0.010, 0.016, 0.022, 0.030]
     for pi, (kind, val) in enumerate(panel):
         ri = base + 1 + pi
@@ -165,8 +165,8 @@ def build_apron(col):
                 p = skirt_point(th, 3.0, 0.022)
                 p.z = val
                 p.y += 0.012 * (0.52 - val) / 0.1
-                p.x *= 0.97 if val < 0.4 else 0.985
-                if val < 0.4:
+                p.x *= 0.97 if val < 0.45 else 0.985
+                if val < 0.45:
                     p.z += 0.016 if c % 2 == 0 else -0.012     # ragged bottom edge
             for side in ((0,) if c != slit_col else (-1, 1)):
                 q = p.copy()
@@ -269,11 +269,11 @@ def build_buckle(col):
 
 
 STRAP_PATH = [
-    (0.300, -0.300, 0.840), (0.302, -0.300, 1.000), (0.300, -0.295, 1.120), (0.298, -0.270, 1.220),
-    (0.297, -0.200, 1.320), (0.297, -0.100, 1.420), (0.297, 0.000, 1.450), (0.295, 0.100, 1.440),
-    (0.290, 0.200, 1.380), (0.285, 0.270, 1.250), (0.280, 0.280, 1.080), (0.280, 0.270, 0.900),
+    (0.315, -0.300, 0.840), (0.330, -0.300, 1.000), (0.342, -0.295, 1.120), (0.345, -0.270, 1.220),
+    (0.345, -0.200, 1.320), (0.340, -0.100, 1.420), (0.338, 0.000, 1.455), (0.335, 0.100, 1.440),
+    (0.325, 0.200, 1.380), (0.315, 0.270, 1.250), (0.305, 0.280, 1.080), (0.300, 0.270, 0.900),
 ]
-STRAP_W = 0.125
+STRAP_W = 0.135
 
 
 def build_straps(col, target):

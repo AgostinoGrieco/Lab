@@ -10,8 +10,9 @@ import clothes
 import kit
 import parts
 
-BELL_TOP = Vector((0.140, 0.680, 2.030))
-BELL_AXIS = Vector((0.340, 0.200, -0.920)).normalized()      # top -> mouth
+BELL_TOP = Vector((0.130, 0.760, 2.110))
+BELL_SCALE = 1.14
+BELL_AXIS = Vector((0.320, 0.060, -0.945)).normalized()      # top -> mouth
 BELL_LEN = 1.0
 MACE = {}
 
@@ -21,19 +22,19 @@ def bell_matrix():
     front = Vector((0, -1, 0))
     x = (front - z * front.dot(z)).normalized()
     y = z.cross(x)
-    m = Matrix((x, y, z)).transposed().to_4x4()
+    m = Matrix((x, y, z)).transposed().to_4x4() @ Matrix.Scale(BELL_SCALE, 4)
     m.translation = BELL_TOP
     return m
 
 
 BELL_PROFILE = [
     # (h along the axis from the top, radius) outer wall, lip, inner wall
-    (-0.036, 0.000), (-0.032, 0.100), (-0.014, 0.190), (0.000, 0.252), (0.004, 0.274),
-    (0.050, 0.280), (0.058, 0.274), (0.066, 0.246), (0.076, 0.232), (0.110, 0.228),
-    (0.300, 0.248), (0.520, 0.278), (0.720, 0.320), (0.860, 0.366), (0.940, 0.412),
-    (0.985, 0.442), (1.000, 0.454), (1.014, 0.450), (1.018, 0.430),
-    (1.000, 0.404), (0.940, 0.368), (0.860, 0.324), (0.720, 0.280), (0.520, 0.240),
-    (0.300, 0.210), (0.120, 0.188), (0.100, 0.100), (0.100, 0.000),
+    (-0.036, 0.000), (-0.032, 0.110), (-0.014, 0.230), (0.000, 0.306), (0.004, 0.328),
+    (0.055, 0.334), (0.063, 0.328), (0.071, 0.304), (0.082, 0.296), (0.115, 0.296),
+    (0.300, 0.322), (0.520, 0.356), (0.720, 0.398), (0.860, 0.440), (0.940, 0.476),
+    (0.985, 0.502), (1.000, 0.514), (1.014, 0.510), (1.018, 0.490),
+    (1.000, 0.462), (0.940, 0.430), (0.860, 0.396), (0.720, 0.356), (0.520, 0.316),
+    (0.300, 0.284), (0.125, 0.256), (0.105, 0.110), (0.105, 0.000),
 ]
 
 
@@ -74,7 +75,7 @@ def build_bell(col, hidden_col):
         if i == 0:
             gap = 0.002
         quad = []
-        for rho in (0.08, 0.66):
+        for rho in (0.08, 0.72):
             for sgn in (-1, 1):
                 quad.append(bm.verts.new(e_r * rho + e_t * (w + sgn * gap) + Vector((0, 0, -h))))
         sections.append(quad)                    # [in-, in+, out-, out+]
@@ -98,16 +99,16 @@ def build_bell(col, hidden_col):
 
     # crown loop on top
     bm = kit.new_bm()
-    m = Matrix.Translation((0, 0.035, 0.105))
-    clothes.frame_mesh(bm, 0.235, 0.190, 0.056, 0.070, m)
+    m = Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation((0, 0.040, 0.110))
+    clothes.frame_mesh(bm, 0.270, 0.210, 0.062, 0.080, m)
     crown = kit.new_object("BellCrown", bm, col)
     crown.matrix_world = mw
     kit.add_bevel(crown, 0.028, 4, angle=math.radians(40))
 
     # clapper hanging inside
     bm = kit.new_bm()
-    prof = [(0.095, 0.0), (0.100, 0.016), (0.760, 0.016), (0.790, 0.050), (0.860, 0.082),
-            (0.930, 0.050), (0.948, 0.0)]
+    prof = [(0.095, 0.0), (0.100, 0.018), (0.740, 0.018), (0.770, 0.055), (0.850, 0.092),
+            (0.930, 0.055), (0.950, 0.0)]
     kit.lathe(bm, (0, 0, 0), Vector((0, 0, -1)), prof, n=12, up_hint=Vector((1, 0, 0)))
     clapper = kit.new_object("BellClapper", bm, col)
     clapper.matrix_world = mw
@@ -124,20 +125,20 @@ def build_frame(col):
     bm = kit.new_bm()
     y = FRAME_Y
     for sx in (-1, 1):
-        kit.box(bm, (sx * 0.150, y, 1.370), (POST, POST, 1.060))        # tall posts
-        kit.box(bm, (sx * 0.400, y, 1.240), (POST, POST, 0.640))        # side posts
+        kit.box(bm, (sx * 0.150, y, 1.400), (POST, POST, 1.120))        # tall posts
+        kit.box(bm, (sx * 0.430, y, 1.280), (POST, POST, 0.720))        # side posts
         # hooks reaching back under the bell
-        m = Matrix.Translation((sx * 0.150, y + 0.085, 1.845)) @ Matrix.Rotation(math.radians(-28), 4, "X")
+        m = Matrix.Translation((sx * 0.150, y + 0.085, 1.905)) @ Matrix.Rotation(math.radians(-28), 4, "X")
         kit.box(bm, (0, 0, 0), (POST * 0.85, 0.200, POST * 0.85), matrix=m)
-    kit.box(bm, (0, y, 1.585), (0.760, POST * 0.9, POST))                # top bar
-    kit.box(bm, (0, y, 0.895), (0.760, POST * 0.9, POST))                # bottom bar
+    kit.box(bm, (0, y, 1.665), (0.820, POST * 0.9, POST))                # top bar
+    kit.box(bm, (0, y, 0.895), (0.820, POST * 0.9, POST))                # bottom bar
     frame = kit.new_object("Frame", bm, col, smooth=True)
     kit.add_bevel(frame, 0.010, 2)
 
     bm = kit.new_bm()
     cap = 0.108
-    spots = [(sx * 0.150, y, 1.925) for sx in (-1, 1)]
-    spots += [(sx * 0.400, y, z) for sx in (-1, 1) for z in (1.585, 0.895)]
+    spots = [(sx * 0.150, y, 1.985) for sx in (-1, 1)]
+    spots += [(sx * 0.430, y, z) for sx in (-1, 1) for z in (1.665, 0.895)]
     for c in spots:
         kit.box(bm, c, (cap, cap, cap))
         kit.uv_sphere(bm, (c[0], c[1] - cap / 2, c[2]), 0.022, 10, 6, scale=(1, 0.7, 1))
@@ -157,10 +158,10 @@ def build_mace(col):
     axis = -s
     prof = [(-0.150, 0.0), (-0.150, 0.040), (-0.136, 0.052), (-0.116, 0.052), (-0.106, 0.040),
             (-0.104, 0.036), (0.000, 0.039), (0.134, 0.036),
-            (0.136, 0.050), (0.166, 0.050),
-            (0.168, 0.060), (0.210, 0.066), (0.214, 0.052),
-            (0.216, 0.076), (0.256, 0.080), (0.262, 0.060),
-            (0.264, 0.046), (0.300, 0.046), (0.300, 0.0)]
+            (0.136, 0.058), (0.166, 0.058),
+            (0.168, 0.072), (0.210, 0.078), (0.214, 0.060),
+            (0.216, 0.092), (0.256, 0.096), (0.262, 0.066),
+            (0.264, 0.046), (0.330, 0.046), (0.330, 0.0)]
     mats = [1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 2, 2, 1, 1, 1, 0, 0, 0]
     bm = kit.new_bm()
     kit.lathe(bm, grip, axis, prof, n=12, mats=mats, crease=(1, 2, 3, 4, 8, 9, 13, 14), up_hint=n)
@@ -168,9 +169,9 @@ def build_mace(col):
     handle = kit.new_object("MaceHandle", bm, col)
     kit.add_subsurf(handle)
 
-    head_c = grip + axis * 0.455
+    head_c = grip + axis * 0.500
     bm = kit.new_bm()
-    res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.215)
+    res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.250)
     rng = random.Random(11)
     for v in res["verts"]:
         v.co *= 1.0 + rng.uniform(-0.055, 0.055)
@@ -182,7 +183,7 @@ def build_mace(col):
     MACE["grip"] = Vector((grip.x * -1, grip.y, grip.z))
     MACE["axis"] = Vector((axis.x * -1, axis.y, axis.z))
     MACE["head"] = Vector((head_c.x * -1, head_c.y, head_c.z))
-    MACE["head_r"] = 0.215
+    MACE["head_r"] = 0.250
     return handle, head
 
 
