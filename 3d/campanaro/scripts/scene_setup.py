@@ -141,7 +141,19 @@ def build(obs=None):
     scene.frame_start, scene.frame_end = 1, 240
     r.image_settings.file_format = "PNG"
     r.filepath = "//render/final/"
-    r.film_transparent = False
+    # The film is transparent and the compositor lays it over the flat backdrop grey. Seen directly, the far
+    # edge of the shadow-catcher floor left a faint speckled line at the horizon after denoising; composited
+    # this way the backdrop is one exact colour and only the shadow darkens it.
+    r.film_transparent = True
+    scene.use_nodes = True
+    ct = scene.node_tree
+    ct.nodes.clear()
+    layers = ct.nodes.new("CompositorNodeRLayers")
+    over = ct.nodes.new("CompositorNodeAlphaOver")
+    over.inputs[1].default_value = bg
+    comp = ct.nodes.new("CompositorNodeComposite")
+    ct.links.new(layers.outputs["Image"], over.inputs[2])
+    ct.links.new(over.outputs["Image"], comp.inputs["Image"])
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
     configure_cycles(scene)

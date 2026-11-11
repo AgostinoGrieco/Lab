@@ -21,17 +21,18 @@ ogni tappa viene mostrata con una prova e il lavoro prosegue. Resta sua l'approv
 | R-0007 | «Before the full render, render 6 check frames as PNG, look at them next to the reference and list what's wrong… Fix and repeat until it matches. Do not say it's finished until you've shown me the final check frames and the test output» | Giro di revisione | Tavola dei 6 fotogrammi accanto al riferimento per ogni giro, con lista difetti | da mostrare | Tre giri (vedi «Giri di revisione» qui sotto); tavola finale `step7_fotogrammi_controllo_finali.png` (Cycles 1080×1920, commit f08d7d8) e uscita del test mostrate nel thread l'11/11 prima del render completo |
 | R-0008 | «UPDATES: a one-line plan before each step, short updates, a final recap with the file paths (.blend, renders, video)» | Aggiornamenti e riepilogo | Riepilogo finale con i percorsi | in lavoro | aggiornamenti nel thread a ogni step |
 | R-0009 | «Mentre lavori, ti faccio anche un'altra domanda: riesco a vedere come sta lavorando su Blender?» (`cmsg_01HrZK57wKgZbCeUrWyqow1qDJoMnuDSgoYQJQTwPf9KJk`) | Domanda, nessun cambio al lavoro | Risposta data nel thread | provata | Risposta: non dal vivo (Blender gira senza schermo nel cloud); render a ogni step e file .blend alla fine |
+| R-0010 | «GOAL: a game-ready stylized character that matches the reference silhouette and colors, with a working rig and a short animation, rendered in a clean studio» | Uso in un gioco: mappe UV, materiali semplici, file di scambio. Voce aggiunta dopo la prima revisione indipendente, che non trovava prove di «game-ready» | Il file GLB si riapre: mesh con UV, scheletro, animazione di 240 fotogrammi | da mostrare | `scripts/export_glb.py`, `scripts/check_glb.py`; `3d/campanaro/export/campanaro.glb` (2,85 MB, 65.468 triangoli a suddivisione 1, 79 ossa, 21 materiali, 240 fotogrammi; riaperto: nessuna mesh senza UV) |
 
 ## Decisioni correnti (11/11/2026)
 
 - Impugnatura della mazza come nel riferimento (testa dal lato del mignolo): il colpo è una pestata verso terra, non un colpo dall'alto sopra la testa.
 - Quando la mazza appoggia a terra il vincolo `in_hand` è a 0 (mazza libera, ferma al millimetro); in aria è a 1 (segue la mano destra).
-- Render finale Cycles a 16 campioni con denoise (circa 40 s a fotogramma su 4 core, senza GPU): a 48 campioni l'immagine è quasi identica e costa più del doppio.
+- Render finale Cycles a 16 campioni con denoise (da 25 a 40 s a fotogramma su 4 core, senza GPU): a 48 campioni l'immagine è quasi identica e costa più del doppio.
 - Anteprime Eevee a metà risoluzione: in Eevee il pavimento non può fare da «shadow catcher», quindi lì l'ombra a terra è una macchia morbida finta.
 
-- Campana: grandezza piena (scala 1,00), appesa per l'anello a un braccio corto che esce dietro il telaio; inclinazione misurata sul riferimento (circa 28°).
+- Campana: grandezza piena (scala 1,00), appesa per l'anello a un braccio che sale dal telaio e passa nell'anello; dal giro 4 è più alta e più indietro e i montanti sono più bassi, così da fermo si vedono campana e crepa (sostituisce «braccio corto che esce dietro il telaio»).
 - Testa: scala 1,12 (3,5 teste) ma più stretta (larghezza × 0,80). Le proporzioni si misurano in 3D o rispetto alla larghezza delle spalle, non a occhio su un ritaglio.
-- Camera: 50 mm, 8° di lato, 7° dall'alto, a 7,85 m; tiene dentro il quadro mazza alzata e campana in tutti i 240 fotogrammi.
+- Camera: 50 mm, 8° di lato, 7° dall'alto, a 7,95 m, puntata un po' a sinistra e in alto (sostituisce «a 7,85 m»); tiene dentro il quadro mazza alzata e campana in tutti i 240 fotogrammi. Per questo il personaggio occupa circa metà dell'altezza del quadro.
 - Il file `campanaro.blend` si salva con Cycles come motore di render.
 
 ## Giri di revisione dello Step 7 (11/11/2026)
@@ -40,3 +41,36 @@ ogni tappa viene mostrata con una prova e il lavoro prosegue. Resta sua l'approv
 - Giro 2: occhi diventati troppo grandi e strabici (ridotti e allontanati); campana prima staccata dal telaio, poi troppo piccola (riportata a grandezza piena e appesa al braccio dietro il telaio, viste di lato e da dietro senza intersezioni); testa rimpicciolita per errore di misura (rimessa a 3,5 teste e resa più stretta).
 - Giro 3: blu, arancione e patina scuriti verso il riferimento (misurati sui pixel); 6 fotogrammi finali rifatti dal file definitivo.
 - Differenze rimaste e dichiarate: campana più semplice (senza fasce sulla cupola, anello squadrato) e in parte coperta dalla testa da fermo; braccia lisce senza muscoli segnati; stivali più tondi; scollo della tunica non a V netta; niente rughe sulla fronte; disco dorato delle cuffie non visibile di fronte.
+
+## Prima revisione indipendente e giro 4 (11/11/2026)
+
+Revisore: sotto-agente che non ha fatto il lavoro, con sole parole di Agostino, registro, brief e prove (commit f08d7d8).
+Esito: 110 voci «si vede», 7 «non si vede», 3 «non verificabile». Ho fermato io il render finale e ho fatto il giro 4.
+
+| Voce del revisore | Cosa non si vedeva | Cosa ho fatto | Prova |
+|---|---|---|---|
+| «game-ready» | Niente UV, niente esportazione | UV su ogni mesh, esportazione GLB con scheletro e animazione, riapertura di controllo | R-0010 |
+| Silhouette | Campana coperta, impalcatura alta sopra la testa | Montanti abbassati, campana più alta e indietro, crepa più larga, camera ricentrata | tavola `step7_fotogrammi_controllo_finali_giro4.png` |
+| Anelli alla colonna | Meno di 3 anelli sulla parte visibile | Tre file di bordi in più sulla tunica (da 4 a 9 anelli per giuntura della colonna); sul corpo 3 anelli per giuntura | conteggio con `loops.py` sul file |
+| «rings» | Nessun suono, battaglio non visibile | Suono sintetizzato (fendente, tonfo, campana crepata) sincronizzato sui fotogrammi dell'animazione; i colpi del battaglio sono salvati nel file | `scripts/make_audio.py`, `audio/campanaro_8s.wav` |
+| Mazza che segue il braccio | Mazza rigida con la mano | Ritardo a molla sulla mazza quando è in mano (fino a 12,6°) | uscita di `build.py`: `JIGGLE CTRL_mace` |
+| «Fix and repeat until it matches» | Difetti ancora visibili | Vedi elenco sotto | tavola del giro 4 |
+| Piano in una riga prima di ogni step | Mancava nel thread prima degli step 3, 6 e 7 | Non si può più rimediare: lo dichiaro nella consegna | limite dichiarato |
+
+Difetti corretti nel giro 4: tappi dorati delle cuffie e anelli dorati del manico della mazza persi per un errore
+nell'assegnazione dei materiali (rimessi); braccio sinistro dentro il fianco nella posa fiera; avambraccio destro dentro la
+tunica al colpo; polsini degli stivali sopra le bende; coppe delle cuffie dentro cinghie e spalle; campana che toccava il
+telaio fra i fotogrammi 121 e 142; manico della mazza dentro la benda; baffi che toccavano la cinghia; pelle della gamba che
+spuntava dallo stivale (la gamba dentro lo stivale ora è nascosta); occhi più grandi; oro più metallico; linea sul fondo
+dovuta al bordo del pavimento; file salvato con la cartella di uscita `render/final/`.
+
+Correzioni a frasi scritte prima in questo registro:
+- «disco dorato delle cuffie non visibile di fronte»: non era una scelta, era l'errore dei materiali qui sopra. Ora l'anello dorato c'è.
+- «viste di lato e da dietro senza intersezioni»: era giudicato a occhio. Ora le intersezioni sono misurate (vedi sotto).
+- «three-point lighting»: le luci sono quattro, tre classiche (principale, riempimento, controluce) più una luce morbida dall'alto che fa l'ombra a terra.
+
+Intersezioni misurate sul file del giro 4 (un fotogramma ogni 4, triangoli che si toccano fra oggetti diversi):
+- Per costruzione, sempre presenti e nascoste: vestiti a strati (cinghie sulla tunica, cintura sul grembiule), benda infilata nel polsino dello stivale, guanto attorno al manico, palpebre sugli occhi, baffi sotto il naso.
+- Brevi e visibili solo cercandole: grembiule sul polsino dello stivale sinistro nello schiacciamento (fotogrammi 121-141), guanto e benda destri che sfiorano la tunica al colpo (117), fibbia destra nella tunica (149), coppa sinistra delle cuffie e cinghia (121), cintura e telaio (109), benda destra e manico (85-89).
+- Non più presenti: baffi e cinghia, campana e telaio, pelle e stivale.
+
