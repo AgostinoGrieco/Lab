@@ -106,7 +106,7 @@ Le sezioni 1-7 sono il piano scritto prima di costruire e restano com'erano. Qui
 - **Campana**: alta 1,0 m, cima a 2,02 m (corona fino a 2,2 m), inclinata di circa 28°. È appesa per la corona a un braccio che sale dal telaio, così può oscillare. La crepa è un cuneo a zig-zag largo da 4 a 12 cm tolto con Boolean.
 - **Telaio**: due montanti corti dietro la testa (fino a 1,9 m), due laterali, due traverse, cappucci dorati.
 - **Luci**: tre punti (Key 730 W, Fill 150 W, Rim 700 W) più una luce morbida dall'alto (Top 380 W). Key e Rim illuminano solo il personaggio; l'ombra a terra la fanno Top e Fill, così resta piccola e leggera. In tutto sono quattro luci.
-- **Fondo**: il render ha il fondo trasparente e viene composto sopra un grigio piatto (`#E3E4E5`); il pavimento raccoglie solo l'ombra. Così non resta nessuna riga all'orizzonte.
+- **Fondo**: il render ha il fondo trasparente e viene composto sopra un grigio piatto (`#E2E3E4`); il pavimento raccoglie solo l'ombra. Così non resta nessuna riga all'orizzonte.
 - **Camera**: 50 mm, 8° di lato, 7° dall'alto, a 7,95 m. È larga perché nel formato verticale devono starci la mazza alzata di lato e la campana.
 - **Animazione**: il colpo è una pestata verso terra (impugnatura rovescia come nel riferimento). Campana, battaglio e testa della mazza hanno un moto secondario calcolato con una molla smorzata; il suono è sintetizzato da `scripts/make_audio.py` sugli stessi fotogrammi.
 - **Uso in un gioco**: `scripts/export_glb.py` applica i modificatori a livello 1, crea le mappe UV e scrive `export/campanaro.glb` (scheletro, pesi e animazione inclusi, materiali a colore pieno).
