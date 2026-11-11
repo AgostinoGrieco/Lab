@@ -186,8 +186,8 @@ def build_library():
     m["Pupil"] = make("Pupil", "pupil", rough=0.2, noise=0.0, gradient=0.0)
     m["Highlight"] = make("Highlight", "#FFFFFF", rough=0.2, noise=0.0, gradient=0.0, emission=2.0)
     m["HeadphoneBlue"] = make("HeadphoneBlue", "blue", rough=0.42, noise=0.02, gradient=0.22)
-    m["Gold"] = make("Gold", "gold", rough=0.40, metallic=0.40, noise=0.05, noise_scale=12, gradient=0.10, rough_var=0.10)
-    m["GoldPatina"] = make("GoldPatina", "gold", rough=0.42, metallic=0.40, noise=0.06, noise_scale=10,
+    m["Gold"] = make("Gold", "gold", rough=0.36, metallic=0.62, noise=0.05, noise_scale=12, gradient=0.10, rough_var=0.10)
+    m["GoldPatina"] = make("GoldPatina", "gold", rough=0.38, metallic=0.62, noise=0.06, noise_scale=10,
                            gradient=0.10, coords="OBJECT", patina=True)
     m["Wood"] = make("Wood", "wood", rough=0.6, noise=0.08, noise_scale=26, gradient=0.2)
     m["FrameWood"] = make("FrameWood", "frame_wood", rough=0.62, noise=0.08, noise_scale=26, edge_dark=0.3)
@@ -195,7 +195,7 @@ def build_library():
 
 
 ASSIGN = {
-    "Body": ["Skin", "MouthInside"],
+    "Body": ["Skin", "Skin"],          # the mouth line is the separate Mouth object
     "Tunic": ["TunicBlue"], "Apron": ["ApronOrange"], "ApronStitches": ["Stitch"],
     "Belt": ["LeatherBelt"], "Buckle": ["Gold"],
     "Strap": ["LeatherStrap"], "StrapBuckle": ["Gold"], "StrapRivets": ["Gold"],
@@ -231,9 +231,13 @@ def apply(obs):
         key = name.split(".")[0]
         if key not in ASSIGN or ob.type != "MESH":
             continue
+        # materials.clear() resets every face to slot 0: keep the indices set while modelling
+        idx = [0] * len(ob.data.polygons)
+        ob.data.polygons.foreach_get("material_index", idx)
         ob.data.materials.clear()
         for mname in ASSIGN[key]:
             ob.data.materials.append(lib[mname])
+        ob.data.polygons.foreach_set("material_index", [min(i, len(ASSIGN[key]) - 1) for i in idx])
         if key not in ("Bell", "BellCrackCutter"):
             ob.add_rest_position_attribute = True
     paint_blush(obs["Body"])

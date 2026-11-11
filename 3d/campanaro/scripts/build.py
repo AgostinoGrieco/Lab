@@ -44,6 +44,8 @@ def build_model():
     obs.update(clothes.build_all(col, obs["Body"]))
     obs.update(face.build_all(col))
     obs.update(props.build_all(col, hidden))
+    n_uv = sum(1 for ob in obs.values() if kit.unwrap(ob))
+    print("UV maps:", n_uv, "of", len(obs), "objects (the bell gets its UVs when the Screw is applied on export)")
     return obs
 
 

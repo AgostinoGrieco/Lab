@@ -32,13 +32,13 @@ def hand(at, y, z):
 IDLE = {
     "torso": (0.0, 0.0, -0.062), "lean": 3.0, "side": 0.0, "twist": 0.0,
     "hips": (0, 0, 0), "s1": (0, 0, 0), "s2": (-1.5, 0, 0), "s3": (-2.0, 0, 0), "breath": 0.0,
-    "neck": (0, 0, 5), "head": (2, 0, 10),
+    "neck": (0, 0, 6), "head": (2, 0, 13),
     "eyes": (0.62, -0.02), "lids": (0, 0), "browL": (6, 0.006), "browR": (4, -0.004), "jaw": 0.0,
     "stache": (0, 0),
     "shrug": (3, 3), "sh_fwd": (0, 0),
     "footL": (0.075, 0.0, 0.0, 20, 0), "footR": (-0.075, 0.0, 0.0, -20, 0),
     "mace": mace(plant=True), "curlR": 0.82, "poleR": (-0.55, -0.10, 0.0),
-    "handL": hand((0.840, -0.20, 0.790), (-0.10, -0.22, -0.97), (0.55, -0.82, 0.12)), "curlL": 0.55,
+    "handL": hand((0.840, -0.20, 0.790), (-0.10, -0.22, -0.97), (0.55, -0.82, 0.12)), "curlL": 0.30,
     "poleL": (0.65, -0.10, 0.0),
 }
 
@@ -85,18 +85,18 @@ def timeline():
               handL=hand((0.800, -0.08, 0.770), (-0.05, -0.25, -0.97), (0.60, -0.78, 0.15)))
     K(92, antic, torso=(0.02, -0.03, -0.130), lean=12.0)
     # lift: the hand pulls up, the heavy head lags outwards
-    up = mix(antic, {"poleR": (-0.95, -0.25, 0.25)})
+    up = mix(antic, {"poleR": (1.0, 0.0, 2.0)})       # elbow back and out, clear of the mace
     K(93, up, only=RH, mace=mace(lift=0.015))
     K(97, up, only=RH, bd=True, mace=mace((-0.93, -0.24, 0.50), (0.14, 0.03, 0.48)))
     K(100, antic, only=FL)
     K(102, up, bd=True, torso=(-0.03, 0.0, -0.075), lean=1.0, twist=-4.0, s2=(-2, 0, -2), s3=(-4, 0, -2),
-      head=(0, 0, 2), jaw=7.0, shrug=(2, 10), sh_fwd=(0, -4),
+      head=(0, 0, 2), jaw=7.0, shrug=(2, 6), sh_fwd=(0, -4),
       mace=mace((-1.04, -0.14, 0.98), (0.27, 0.02, 0.42)),
       footL=(0.070, -0.02, 0.05, 18, -4),
       handL=hand((0.860, -0.18, 0.900), (0.25, -0.35, -0.90), (0.55, -0.70, 0.45)))
     top = K(108, up, torso=(-0.055, 0.03, -0.045), lean=-6.0, side=-2.0, twist=-6.0,
             s1=(-3, 0, -2), s2=(-4, 0, -3), s3=(-6, 0, -3), neck=(0, 0, 2), head=(4, 0, 6),
-            eyes=(-0.05, -0.30), lids=(0, 0), jaw=9.0, shrug=(3, 18), sh_fwd=(4, 0), **angry,
+            eyes=(-0.05, -0.30), lids=(0, 0), jaw=9.0, shrug=(3, 9), sh_fwd=(4, 0), **angry,
             mace=mace((-1.13, 0.00, 1.44), (0.42, -0.02, 0.24)),
             footL=(0.060, -0.06, 0.15, 12, 8),
             handL=hand((0.900, -0.34, 1.060), (0.45, -0.60, -0.66), (0.35, -0.50, 0.79)),
@@ -108,18 +108,18 @@ def timeline():
     K(113, top, only=RH, bd=True, mace=mace((-1.10, -0.22, 1.46), (0.45, 0.03, 0.20)))
     K(115, top, bd=True, torso=(-0.04, -0.10, -0.095), lean=9.0, side=-2.0, twist=-3.0,
       s1=(1, 0, 0), s2=(2, 0, 0), s3=(2, 0, 0), head=(-4, 0, 2), shrug=(4, 6), sh_fwd=(0, 4), jaw=12.0,
-      mace=mace((-0.92, -0.62, 1.04), (0.30, 0.14, 0.37)),
+      mace=mace((-1.00, -0.66, 1.06), (0.30, 0.14, 0.37)),
       footL=(0.088, -0.19, 0.045, 24, 0),
       handL=hand((0.860, -0.10, 0.950), (0.20, 0.10, -0.97), (0.70, -0.70, 0.10)))
     hit_foot = (0.090, -0.20, 0.0, 25, 0)
     K(116, top, only=FL, footL=hit_foot)
-    K(117, top, only=RH, bd=True, mace=mace((-0.68, -0.90, 0.55), (0.14, 0.22, 0.43)))
-    HIT = (-0.60, -0.95, 0.0)
+    K(117, top, only=RH, bd=True, mace=mace((-0.82, -1.00, 0.56), (0.10, 0.20, 0.45)), poleR=(0.0, -2.0, 1.5))
+    HIT = (-0.72, -1.00, 0.0)
     impact = K(IMPACT, IDLE, torso=(-0.03, -0.20, -0.170), lean=24.0, side=-3.0, twist=8.0,
                s1=(5, 0, 2), s2=(7, 0, 3), s3=(8, 0, 3), neck=(-8, 0, -3), head=(-24, 0, -8),
                eyes=(-0.15, -0.25), lids=(-8, -8), jaw=14.0, shrug=(4, -2), sh_fwd=(-4, 12), **angry,
                mace=mace(HIT, (0.06, 0.24, 0.435), plant=True), curlR=1.0, curlL=1.0,
-               poleR=(-0.80, -0.20, 0.10), footL=hit_foot,
+               poleR=(0.0, -2.0, 1.5), footL=hit_foot,
                handL=hand((0.800, 0.12, 0.840), (0.15, 0.50, -0.85), (0.80, -0.55, -0.20)),
                poleL=(0.80, 0.10, 0.20))
     K(119, impact, only=RH, bd=True, mace=mace(HIT, (0.06, 0.24, 0.435), lift=0.030))
@@ -139,7 +139,7 @@ def timeline():
     K(147, settle, only=FL, bd=True, footL=(0.090, -0.19, 0.045, 24, -3))
     K(149, settle, bd=True, torso=(-0.01, -0.11, -0.105), lean=11.0, twist=3.0, s1=(2, 0, 1), s2=(2, 0, 1),
       s3=(2, 0, 1), head=(-6, 0, -4), eyes=(-0.10, -0.12), jaw=0.0, browL=(-4, 0.0), browR=(6, 0.0),
-      mace=mace((-0.72, -0.70, 0.50), (0.02, 0.16, 0.47)),
+      mace=mace((-0.80, -0.72, 0.50), (0.02, 0.16, 0.47)), poleR=(-0.55, -0.10, 0.0),
       footL=(0.085, -0.09, 0.060, 22, 0),
       handL=hand((0.830, -0.05, 0.800), (0.0, 0.05, -1.0), (0.65, -0.75, 0.0)))
     K(153, IDLE, only=FL, bd=True, footL=(0.075, -0.005, 0.030, 20, 0))
@@ -151,8 +151,8 @@ def timeline():
     # ---- 3) proud pose, mustache twitch ---------------------------------------------------
     proud = K(170, IDLE, torso=(-0.010, 0.012, -0.056), lean=-3.0, s2=(-2, 0, 0), s3=(-5, 0, 0), breath=2.2,
               neck=(0, 0, 6), head=(-1, 0, 14), eyes=(0.40, 0.0), lids=(20, 20),
-              browL=(10, 0.026), browR=(-10, 0.026), shrug=(5, 0), sh_fwd=(-6, 0), side=-1.5,
-              handL=hand((0.560, -0.070, 0.960), (-0.78, 0.22, -0.58), (0.35, -0.86, 0.30)), curlL=1.0,
+              browL=(10, 0.026), browR=(-10, 0.026), shrug=(1, 0), sh_fwd=(-6, 0), side=-1.5,
+              handL=hand((0.725, -0.060, 0.990), (-0.80, 0.18, -0.57), (0.35, -0.86, 0.30)), curlL=1.0,
               poleL=(0.95, -0.55, 0.0))
     K(174, proud, bd=True, torso=(-0.010, 0.012, -0.060), breath=2.0, head=(1, 0, 13))
     K(182, proud, breath=2.3, head=(-2, 0, 15))
@@ -304,8 +304,11 @@ def finish_curves(action, blocking):
 
 
 # --------------------------------------------------------------------------- secondary motion
-def jiggle(rig, name, hz, zeta, length, max_deg, hard=False, restitution=0.45, inward=None, gain=1.0):
-    """Bakes a damped spring on a bone: its tip lags behind the motion of its parent."""
+def jiggle(rig, name, hz, zeta, length, max_deg, hard=False, restitution=0.45, inward=None, gain=1.0, only=None):
+    """Bakes a damped spring on a bone: its tip lags behind the motion of its parent.
+
+    only = set of frames where the spring is alive (elsewhere the bone keeps its own keys).
+    """
     scene = bpy.context.scene
     pb = rig.pose.bones[name]
     frames = list(range(1, LAST + 1))
@@ -319,22 +322,31 @@ def jiggle(rig, name, hz, zeta, length, max_deg, hard=False, restitution=0.45, i
     w = 2 * math.pi * hz
     e_max = length * math.tan(math.radians(max_deg))
     e, v = Vector(), Vector()
+    if inward is not None:
+        # the limit direction travels with the parent (the rack leans with the torso)
+        rest = rig.data.bones[name].matrix_local.to_3x3().inverted() @ inward[0]
+        inward_dirs = [(m.to_3x3() @ rest).normalized() for m in mats]
     sub = 8
     dt = 1.0 / FPS / sub
     out, hits = [None] * n, []
     for rnd in range(3):
         for i in range(n):
+            if only is not None and frames[i] not in only:
+                e, v = Vector(), Vector()
+                out[i] = e.copy()
+                continue
             for k in range(sub):
                 a = -e * w * w - v * (2 * zeta * w) - acc[i] * gain
                 v += a * dt
                 e += v * dt
                 if inward is not None:
-                    d = e.dot(inward[0])
+                    w_in = inward_dirs[i]
+                    d = e.dot(w_in)
                     if d > inward[1]:
-                        e -= inward[0] * (d - inward[1])
-                        vd = v.dot(inward[0])
+                        e -= w_in * (d - inward[1])
+                        vd = v.dot(w_in)
                         if vd > 0:
-                            v -= inward[0] * vd
+                            v -= w_in * vd
                 if hard and e.length > e_max:
                     r = e.normalized()
                     e = r * e_max
@@ -347,6 +359,9 @@ def jiggle(rig, name, hz, zeta, length, max_deg, hard=False, restitution=0.45, i
     last = None
     peak = 0.0
     for i, f in enumerate(frames):
+        if only is not None and f not in only:
+            last = None
+            continue
         e = out[i]
         if not hard and e.length > 1e-9:
             e = e * (e_max * math.tanh(e.length / e_max) / e.length)
@@ -408,9 +423,27 @@ def build(obs, blocking=False):
     finish_curves(action, blocking)
     if not blocking:
         hits = jiggle(rig, "bell", hz=1.25, zeta=0.12, length=0.70, max_deg=8.0,
-                      inward=(Vector((0, -1, 0)), 0.035))
+                      inward=(Vector((0, -1, 0)), 0.020))
         hits = jiggle(rig, "clapper", hz=2.1, zeta=0.07, length=0.86, max_deg=19.0, hard=True)
         ring(rig, [h for h in hits if h >= IMPACT - 2][:6])
+        scene["impact_frame"] = IMPACT
+        scene["bell_hits"] = [h for h in hits if h >= IMPACT - 2][:6]      # read by make_audio.py
+        # overlap: while it is carried, the heavy mace head trails behind the hand
+        mace_pb = rig.pose.bones["CTRL_mace"]
+        air = []
+        for f in range(1, LAST + 1):
+            scene.frame_set(f)
+            air.append(mace_pb["in_hand"] > 0.5)
+        carried = set()
+        for f in range(1, LAST + 1):
+            lo = hi = f
+            while lo > 1 and air[lo - 2]:
+                lo -= 1
+            while hi < LAST and air[hi]:
+                hi += 1
+            if air[f - 1] and hi - lo >= 5 and lo < f < hi:      # not the first/last frame of a run
+                carried.add(f)
+        jiggle(rig, "CTRL_mace", hz=3.0, zeta=0.50, length=0.50, max_deg=13.0, gain=0.85, only=carried)
         for fc in action.fcurves:
             fc.update()
     scene.render.use_simplify = False

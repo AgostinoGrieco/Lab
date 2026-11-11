@@ -10,12 +10,13 @@ import clothes
 import kit
 import parts
 
-BELL_TOP = Vector((0.050, 0.890, 1.955))
+BELL_TOP = Vector((0.100, 0.890, 2.020))
 BELL_SCALE = 1.00
 BELL_AXIS = Vector((0.465, 0.080, -0.885)).normalized()      # top -> mouth
 BELL_LEN = 1.0
 BELL_PIVOT = BELL_TOP - BELL_AXIS * (0.125 * BELL_SCALE)        # centre of the hole of the crown loop
 MACE = {}
+BOOM = {}
 HEAD_R = 0.215
 
 
@@ -73,9 +74,9 @@ def build_bell(col, hidden_col):
     bm = kit.new_bm()
     sections = []
     for i, (h, w) in enumerate(zig):
-        gap = kit.lerp(0.010, 0.040, i / (len(zig) - 1))
+        gap = kit.lerp(0.022, 0.060, i / (len(zig) - 1))
         if i == 0:
-            gap = 0.002
+            gap = 0.004
         quad = []
         for rho in (0.08, 0.72):
             for sgn in (-1, 1):
@@ -114,14 +115,14 @@ def build_bell(col, hidden_col):
     kit.lathe(bm, (0, 0, 0), Vector((0, 0, -1)), prof, n=12, up_hint=Vector((1, 0, 0)))
     clapper = kit.new_object("BellClapper", bm, col)
     clapper.matrix_world = mw
-    kit.add_subsurf(clapper, 1)
+    kit.add_subsurf(clapper)
     return bell, cutter, crown, clapper
 
 
 FRAME_Y = 0.388
 POST = 0.066
 TALL_X = 0.120
-TALL_TOP = 2.030
+TALL_TOP = 1.880
 
 
 def build_frame(col):
@@ -130,22 +131,30 @@ def build_frame(col):
     y = FRAME_Y
     for sx in (-1, 1):
         kit.box(bm, (sx * TALL_X, y, (0.84 + TALL_TOP) / 2), (POST, POST, TALL_TOP - 0.84))   # tall posts
-        kit.box(bm, (sx * 0.430, y, 1.280), (POST, POST, 0.720))        # side posts
+        kit.box(bm, (sx * 0.430, y, 1.300), (POST, POST, 0.680))        # side posts
     kit.box(bm, (0, y, 1.665), (0.820, POST * 0.9, POST))                # top bar
     # yoke between the tall posts and a boom that runs back through the crown loop: the bell hangs and can swing
     hp = BELL_PIVOT
     kit.box(bm, (0, y, TALL_TOP + 0.030), (TALL_X * 2, 0.050, 0.050))
-    y0, y1 = y, hp.y + 0.13
-    kit.box(bm, (hp.x, (y0 + y1) / 2, hp.z + 0.004), (0.055, y1 - y0, 0.050))
-    kit.box(bm, (0, y, 0.895), (0.820, POST * 0.9, POST))                # bottom bar
+    # crane arm: rises from the yoke to the hanging point and goes on a little past it
+    pts = [Vector((hp.x, y, TALL_TOP + 0.030)), Vector((hp.x, y + 0.120, hp.z + 0.004)),
+           Vector((hp.x, hp.y + 0.13, hp.z + 0.004))]
+    for a, b in zip(pts, pts[1:]):
+        d = b - a
+        rot = d.to_track_quat("Y", "Z").to_matrix().to_4x4()
+        mat = Matrix.Translation((a + b) / 2) @ rot
+        bmesh.ops.create_cube(bm, size=1.0, matrix=mat @ Matrix.Diagonal((0.055, d.length + 0.04, 0.050, 1.0)))
+    BOOM["end"] = pts[-1]
+    kit.box(bm, (0, y, 0.940), (0.820, POST * 0.9, POST))                # bottom bar
     frame = kit.new_object("Frame", bm, col, smooth=True)
     kit.add_bevel(frame, 0.010, 2)
 
     bm = kit.new_bm()
     cap = 0.108
     spots = [(sx * TALL_X, y, TALL_TOP + 0.030) for sx in (-1, 1)]
-    spots += [(sx * 0.430, y, z) for sx in (-1, 1) for z in (1.665, 0.895)]
-    spots += [(BELL_PIVOT.x, BELL_PIVOT.y + 0.15, BELL_PIVOT.z + 0.004)]
+    spots += [(sx * 0.430, y, z) for sx in (-1, 1) for z in (1.665, 0.940)]
+    e = BOOM["end"]
+    spots += [(e.x, e.y + 0.02, e.z)]
     for c in spots:
         kit.box(bm, c, (cap, cap, cap))
         kit.uv_sphere(bm, (c[0], c[1] - cap / 2, c[2]), 0.022, 10, 6, scale=(1, 0.7, 1))
@@ -163,12 +172,12 @@ def build_mace(col):
     W, f, n, s = parts.hand_frame()
     grip = W + f * 0.120 - n * 0.108
     axis = -s
-    prof = [(-0.150, 0.0), (-0.150, 0.040), (-0.136, 0.052), (-0.116, 0.052), (-0.106, 0.040),
-            (-0.104, 0.036), (0.000, 0.039), (0.134, 0.036),
-            (0.136, 0.058), (0.166, 0.058),
-            (0.168, 0.072), (0.210, 0.078), (0.214, 0.060),
-            (0.216, 0.092), (0.256, 0.096), (0.262, 0.066),
-            (0.264, 0.046), (0.330, 0.046), (0.330, 0.0)]
+    prof = [(-0.070, 0.0), (-0.070, 0.030), (-0.062, 0.040), (-0.052, 0.040), (-0.046, 0.037),
+            (-0.044, 0.036), (0.000, 0.039), (0.160, 0.036),
+            (0.162, 0.054), (0.186, 0.054),
+            (0.188, 0.066), (0.222, 0.072), (0.226, 0.058),
+            (0.228, 0.084), (0.264, 0.088), (0.270, 0.064),
+            (0.272, 0.046), (0.330, 0.046), (0.330, 0.0)]
     mats = [1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 2, 2, 1, 1, 1, 0, 0, 0]
     bm = kit.new_bm()
     kit.lathe(bm, grip, axis, prof, n=12, mats=mats, crease=(1, 2, 3, 4, 8, 9, 13, 14), up_hint=n)

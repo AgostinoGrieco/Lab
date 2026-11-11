@@ -189,8 +189,8 @@ def build_cuff_stitches(col):
 
 BOOT_RINGS = [
     # centre (x, y, z), tilt deg, rx, rr
-    ((0.283, -0.024, 0.338), 0, 0.140, 0.140),
-    ((0.300, -0.015, 0.270), 0, 0.130, 0.133),
+    ((0.283, -0.024, 0.338), 0, 0.158, 0.158),
+    ((0.300, -0.015, 0.270), 0, 0.140, 0.143),
     ((0.322, -0.006, 0.200), 8, 0.124, 0.130),
     ((0.336, -0.010, 0.150), 35, 0.126, 0.150),
     ((0.340, -0.050, 0.118), 65, 0.132, 0.138),
@@ -245,7 +245,7 @@ def build_boot_cuff(col):
         return [bm.verts.new(c + Vector((rx * math.sin(2 * math.pi * k / 12), -rr * math.cos(2 * math.pi * k / 12), 0)))
                 for k in range(12)]
 
-    prof = [(-0.10, 0.90), (-0.16, 1.17), (0.35, 1.165), (0.92, 1.14), (0.98, 0.96)]
+    prof = [(-0.08, 0.93), (-0.15, 1.15), (0.35, 1.150), (0.92, 1.13), (0.98, 0.97)]
     rings = [ring_at(f, sc) for f, sc in prof]
     kit.loft(bm, rings)
     kit.bridge(bm, rings[-1], rings[0])
@@ -309,7 +309,7 @@ def _wrap_tube(bm, point_fn, s0, s1, wraps, n, base_off, step, tilt, layer_tag=N
 
 def build_arm_bandage(col):
     bm = kit.new_bm()
-    _wrap_tube(bm, body.arm_point, 0.388, 0.584, 5, 12, 0.014, 0.012, 0.010)
+    _wrap_tube(bm, body.arm_point, 0.388, 0.574, 5, 12, 0.014, 0.012, 0.008)
     ob = kit.new_object("BandageArm.L", bm, col)
     kit.add_subsurf(ob)
     return ob
@@ -319,9 +319,13 @@ def build_leg_bandage(col):
     bm = kit.new_bm()
 
     def fn(z, ang, off):
-        return body.leg_point(z, ang, off)
+        # level slices of the leaning leg, so the lower edge meets the boot cuff all around
+        zz = z
+        for _ in range(4):
+            zz += z - body.leg_point(zz, ang, off).z
+        return body.leg_point(zz, ang, off)
 
-    _wrap_tube(bm, fn, 0.458, 0.282, 5, 12, 0.014, 0.012, 0.008)
+    _wrap_tube(bm, fn, 0.458, 0.366, 3, 12, 0.012, 0.011, 0.004)
     ob = kit.new_object("BandageLeg.L", bm, col)
     kit.add_subsurf(ob)
     return ob

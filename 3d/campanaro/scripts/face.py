@@ -7,10 +7,10 @@ from mathutils import Matrix, Vector
 import body
 import kit
 
-EYE_C = Vector((0.090, -0.250, 1.590))       # left eye centre
+EYE_C = Vector((0.098, -0.250, 1.593))       # left eye centre
 EYE_R = 0.044
 NOSE_C = Vector((0.0, -0.342, 1.532))
-EAR_C = Vector((0.238, -0.020, 1.535))       # left ear, on the head surface
+EAR_C = Vector((0.238, -0.020, 1.574))       # left ear, on the head surface
 
 BROW_PATH = [(0.036, -0.320, 1.624), (0.068, -0.326, 1.652), (0.114, -0.310, 1.668),
              (0.160, -0.276, 1.658), (0.190, -0.240, 1.632)]
@@ -80,7 +80,7 @@ def _lid(name, col, upper):
         kit.bridge(bm, a, b, closed=False)
     ob = kit.new_object(name, bm, col)
     kit.add_solidify(ob, 0.006, offset=1.0)
-    kit.add_subsurf(ob, 1)
+    kit.add_subsurf(ob)
     return ob
 
 
@@ -114,7 +114,7 @@ def build_nose(col):
     for sx in (-1, 1):
         kit.uv_sphere(bm, NOSE_C + Vector((sx * 0.052, 0.030, -0.022)) * K, 0.038 * K, 10, 6)
     ob = kit.new_object("Nose", bm, col)
-    kit.add_subsurf(ob, 1)
+    kit.add_subsurf(ob)
     return ob
 
 
@@ -144,7 +144,7 @@ def build_headphone_cup(col):
     prof = [(-0.012, 0.060), (-0.008, 0.102), (0.012, 0.120), (0.034, 0.120), (0.044, 0.108),
             (0.052, 0.114), (0.084, 0.114), (0.094, 0.100), (0.094, 0.084),
             (0.104, 0.082), (0.112, 0.070), (0.126, 0.040), (0.131, 0.0)]
-    prof = [(h * K * 0.95, r * K * 0.90) for h, r in prof]
+    prof = [(h * K * 0.95, r * K * 0.77) for h, r in prof]
     mats = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
     kit.lathe(bm, EAR_C, Vector((1, 0, 0)), prof, n=16, mats=mats, crease=(4, 5, 7, 8, 9))
     ob = kit.new_object("HeadphoneCup.L", bm, col)
@@ -195,7 +195,7 @@ def build_mouth(col):
 
     kit.tube_along(bm, path, rad, n=6, up_hint=Vector((0, 0, 1)), squash=(1.0, 0.7))
     ob = kit.new_object("Mouth", bm, col)
-    kit.add_subsurf(ob, 1)
+    kit.add_subsurf(ob)
     return ob
 
 

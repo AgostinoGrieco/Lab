@@ -7,10 +7,10 @@ from mathutils import Vector
 import kit
 import materials
 
-CAM_TARGET = Vector((-0.10, 0.10, 1.22))
+CAM_TARGET = Vector((-0.15, 0.10, 1.22))
 CAM_AZIMUTH = 8.0      # degrees towards the character's left (viewer's right)
 CAM_ELEVATION = 7.0
-CAM_DISTANCE = 7.85
+CAM_DISTANCE = 7.95
 BG = materials.PALETTE["bg"]
 WORLD_LIGHT = 0.42
 
@@ -62,7 +62,7 @@ def build(obs=None):
     mesh = bpy.data.meshes.new("Floor")
     bm = kit.new_bm()
     import bmesh
-    bmesh.ops.create_circle(bm, cap_ends=True, cap_tris=False, segments=64, radius=80.0)
+    bmesh.ops.create_circle(bm, cap_ends=True, cap_tris=False, segments=96, radius=30.0)
     bm.to_mesh(mesh)
     bm.free()
     floor = bpy.data.objects.new("Floor", mesh)
@@ -140,6 +140,7 @@ def build(obs=None):
     r.fps = 30
     scene.frame_start, scene.frame_end = 1, 240
     r.image_settings.file_format = "PNG"
+    r.filepath = "//render/final/"
     r.film_transparent = False
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"

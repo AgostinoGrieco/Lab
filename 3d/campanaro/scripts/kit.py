@@ -44,6 +44,26 @@ def new_object(name, bm, col, smooth=True):
     return ob
 
 
+def unwrap(ob, margin=0.02):
+    """Automatic UV map (Smart UV Project) so the mesh can take baked textures in a game engine."""
+    if ob.type != "MESH" or not ob.data.polygons or ob.name not in bpy.context.view_layer.objects:
+        return False
+    vl = bpy.context.view_layer
+    for o in vl.objects:
+        o.select_set(False)
+    hidden = ob.hide_get()
+    ob.hide_set(False)
+    ob.select_set(True)
+    vl.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    ob.select_set(False)
+    ob.hide_set(hidden)
+    return True
+
+
 def add_subsurf(ob, levels=SUBSURF_LEVEL, name="Subdivision"):
     m = ob.modifiers.new(name, "SUBSURF")
     m.levels = levels
