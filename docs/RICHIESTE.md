@@ -61,8 +61,9 @@ Difetti corretti nel giro 4: tappi dorati delle cuffie e anelli dorati del manic
 nell'assegnazione dei materiali (rimessi); braccio sinistro dentro il fianco nella posa fiera; avambraccio destro dentro la
 tunica al colpo; polsini degli stivali sopra le bende; coppe delle cuffie dentro cinghie e spalle; campana che toccava il
 telaio fra i fotogrammi 121 e 142; manico della mazza dentro la benda; baffi che toccavano la cinghia; pelle della gamba che
-spuntava dallo stivale (la gamba dentro lo stivale ora è nascosta); occhi più grandi; oro più metallico; linea sul fondo
-dovuta al bordo del pavimento; file salvato con la cartella di uscita `render/final/`.
+spuntava dallo stivale (la gamba dentro lo stivale ora è nascosta); occhi spostati un po' più in fuori e in alto; oro più
+metallico; riga chiara sul fondo all'altezza dell'orizzonte (ora il render è composto sopra un grigio piatto: misurata
+prima 510 pixel fuori tono su una striscia di prova, dopo 1); file salvato con la cartella di uscita `render/final/`.
 
 Correzioni a frasi scritte prima in questo registro:
 - «disco dorato delle cuffie non visibile di fronte»: non era una scelta, era l'errore dei materiali qui sopra. Ora l'anello dorato c'è.
