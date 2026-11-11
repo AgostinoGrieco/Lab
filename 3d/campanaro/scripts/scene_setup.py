@@ -7,10 +7,10 @@ from mathutils import Vector
 import kit
 import materials
 
-CAM_TARGET = Vector((0.10, 0.10, 1.12))
+CAM_TARGET = Vector((-0.10, 0.10, 1.22))
 CAM_AZIMUTH = 14.0      # degrees towards the character's left (viewer's right)
 CAM_ELEVATION = 7.0
-CAM_DISTANCE = 7.4
+CAM_DISTANCE = 7.85
 BG = materials.PALETTE["bg"]
 WORLD_LIGHT = 0.50
 
@@ -72,6 +72,37 @@ def build(obs=None):
     mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = bg
     mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
     mat.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.0
+    # Eevee has no shadow catcher: there the floor is the flat background grey with a soft
+    # blob under the character (second material output, used by Eevee only)
+    fnt = mat.node_tree
+    for n in fnt.nodes:
+        if n.type == "OUTPUT_MATERIAL":
+            n.target = "CYCLES"
+    eo = fnt.nodes.new("ShaderNodeOutputMaterial")
+    eo.target = "EEVEE"
+    geo = fnt.nodes.new("ShaderNodeNewGeometry")
+    mp = fnt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Location"].default_value = (0.10, -0.10, 0.0)
+    mp.inputs["Scale"].default_value = (1 / 1.55, 1 / 1.15, 1.0)
+    ln = fnt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    ramp = fnt.nodes.new("ShaderNodeMapRange")
+    ramp.interpolation_type = "SMOOTHERSTEP"
+    ramp.inputs["From Min"].default_value = 0.15
+    ramp.inputs["From Max"].default_value = 1.0
+    ramp.inputs["To Min"].default_value = 0.80
+    ramp.inputs["To Max"].default_value = 1.0
+    mul = fnt.nodes.new("ShaderNodeMixRGB")
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Fac"].default_value = 1.0
+    mul.inputs["Color1"].default_value = bg
+    em = fnt.nodes.new("ShaderNodeEmission")
+    fnt.links.new(geo.outputs["Position"], mp.inputs["Vector"])
+    fnt.links.new(mp.outputs["Vector"], ln.inputs[0])
+    fnt.links.new(ln.outputs["Value"], ramp.inputs["Value"])
+    fnt.links.new(ramp.outputs["Result"], mul.inputs["Color2"])
+    fnt.links.new(mul.outputs["Color"], em.inputs["Color"])
+    fnt.links.new(em.outputs["Emission"], eo.inputs["Surface"])
     mesh.materials.append(mat)
     floor.is_shadow_catcher = True
     floor.visible_glossy = False
@@ -92,6 +123,9 @@ def build(obs=None):
     cam_data.lens = 50
     cam_data.sensor_width = 36
     cam_data.clip_end = 100
+    cam_data.dof.use_dof = True            # focus on the character, the whole figure stays sharp
+    cam_data.dof.focus_distance = CAM_DISTANCE
+    cam_data.dof.aperture_fstop = 5.6
     cam = bpy.data.objects.new("Camera", cam_data)
     col.objects.link(cam)
     a, e = math.radians(CAM_AZIMUTH), math.radians(CAM_ELEVATION)
@@ -114,12 +148,12 @@ def build(obs=None):
     return cam
 
 
-def configure_cycles(scene, samples=96):
+def configure_cycles(scene, samples=16):
     c = scene.cycles
     c.device = "CPU"
     c.samples = samples
     c.use_adaptive_sampling = True
-    c.adaptive_threshold = 0.03
+    c.adaptive_threshold = 0.05
     c.use_denoising = True
     c.max_bounces = 6
     c.diffuse_bounces = 3

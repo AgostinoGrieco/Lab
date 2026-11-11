@@ -81,6 +81,12 @@ class Poser:
         self.pb[name].scale = s if isinstance(s, (tuple, list)) else (s, s, s)
         self._touch(name, "scale")
 
+    def basis(self, name, matrix):
+        """Set the local (basis) transform of a control from a 4x4 matrix."""
+        self.pb[name].location = matrix.translation
+        self._touch(name, "location")
+        self._set_q(name, matrix.to_quaternion())
+
     def prop(self, name, key, value):
         self.pb[name][key] = value
         self._touch(name, f'["{key}"]')
