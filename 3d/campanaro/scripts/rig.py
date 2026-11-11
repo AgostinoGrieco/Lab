@@ -464,7 +464,9 @@ def fix_body_weights(body_ob, auto):
     # hide what the clothes cover (keeps the body one mesh, avoids poke-through)
     g = body_ob.vertex_groups.new(name="under_clothes")
     arm_hide = {arm_names.index("fore1")}
-    leg_hide = {leg_names.index(n) for n in ("kn1", "kn2", "kn3")}
+    # knee under the bandage, and everything below it inside the boot (ring len(leg_names) is the foot tip)
+    leg_hide = {leg_names.index(n) for n in ("kn1", "kn2", "kn3", "calf", "shin", "an1", "an2", "an3")}
+    leg_hide.add(len(leg_names))
     hidden = [v.index for v in me.vertices
               if (part[v.index].value == body.PART_TORSO and R["hipB"] <= ring[v.index].value <= R["chest0"])
               or (part[v.index].value == body.PART_ARM and ring[v.index].value in arm_hide)
