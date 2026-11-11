@@ -57,7 +57,8 @@ def build_tunic(col):
     rng = random.Random(7)
     # rows bottom -> top. ("skirt", row) or ("body", t)
     rows = [("skirt", 3), ("skirt", 2), ("skirt", 1), ("skirt", 0),
-            ("body", 4.0), ("body", 5.0), ("body", 6.0), ("body", 7.0), ("body", 7.5),
+            ("body", 4.0), ("body", 4.5), ("body", 5.0), ("body", 5.5), ("body", 6.0), ("body", 6.5),
+            ("body", 7.0), ("body", 7.5),
             ("body", 8.0), ("body", 8.5), ("body", 9.0), ("body", 10.0)]
     grid = []
     for ri, (kind, val) in enumerate(rows):
@@ -85,7 +86,7 @@ def build_tunic(col):
             v[l_row] = ri
             row.append(v)
         grid.append(row)
-    rA, rC = 7, 11                                 # rows of holeA and holeC
+    rA, rC = 10, 14                                # rows of holeA and holeC
     for r in range(len(rows) - 1):
         for c in range(half):
             if rA <= r < rC and 6 <= c < 10:
@@ -95,8 +96,8 @@ def build_tunic(col):
         for c in range(7, 10):
             bm.verts.remove(grid[r][c])
     # sleeve
-    hole = ([grid[rC][c] for c in (8, 9, 10)] + [grid[r][10] for r in (10, 9, 8)]
-            + [grid[rA][c] for c in (10, 9, 8, 7, 6)] + [grid[r][6] for r in (8, 9, 10)]
+    hole = ([grid[rC][c] for c in (8, 9, 10)] + [grid[r][10] for r in (rA + 3, rA + 2, rA + 1)]
+            + [grid[rA][c] for c in (10, 9, 8, 7, 6)] + [grid[r][6] for r in (rA + 1, rA + 2, rA + 3)]
             + [grid[rC][c] for c in (6, 7)])
     prev = hole
     stations = [(0.030, 0.016, False), (0.050, 0.026, False), (0.070, 0.042, True)]
