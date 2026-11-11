@@ -145,6 +145,7 @@ def build(obs=None):
     scene.view_settings.look = "None"
     configure_cycles(scene)
     configure_eevee(scene)
+    r.engine = "CYCLES"                 # the final is Cycles; previews switch to Eevee from the command line
     return cam
 
 
