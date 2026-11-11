@@ -7,7 +7,7 @@ Agostino ha visto i fotogrammi di controllo finali e ha scritto: «se quelle son
 finale di Blender, ci possiamo anche fermare senza buttare token, perché non va bene». Il lavoro si è fermato lì.
 
 ## Impatto
-Circa otto ore di lavoro e di calcolo: modello, materiali, scheletro, animazione, quattro giri di correzioni,
+Circa quattro ore di lavoro e di calcolo (dalle 00:29 alle 04:35 UTC): modello, materiali, scheletro, animazione, quattro giri di correzioni,
 due anteprime Eevee, metà del render finale in Cycles, una revisione indipendente completa e una seconda
 interrotta dal limite settimanale di utilizzo. Nessuna spesa in crediti esterni. Risultato non utilizzabile.
 
