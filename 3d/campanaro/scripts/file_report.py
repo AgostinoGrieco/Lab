@@ -38,6 +38,22 @@ for k, v in body.loops_report(bpy.data.objects["Body"]).items():
     L.append(f"  {k}: {len(v) if isinstance(v, list) else v} " + (str(v) if isinstance(v, list) else ""))
 L.append("")
 rig = bpy.data.objects["Rig"]
+# the torso of the body is hidden under the tunic: the loops that bend on screen are the tunic's
+L.append("EDGE LOOPS OF THE TUNIC AROUND THE SPINE JOINTS (rows of the mesh within 8.5 cm of the joint)")
+tun = bpy.data.objects["Tunic"]
+zone = tun.data.attributes["zone"].data
+row = tun.data.attributes["row"].data
+heights = {}
+for v in tun.data.vertices:
+    if zone[v.index].value != 2:
+        heights.setdefault(row[v.index].value, []).append(v.co.z)
+rows_z = {r: sorted(z)[len(z) // 2] for r, z in heights.items()}
+for jn in ("spine_01", "spine_02", "spine_03"):
+    jz = rig.data.bones[jn].head_local.z
+    near = sorted(round(z, 3) for z in rows_z.values() if abs(z - jz) <= 0.085)
+    L.append(f"  {jn} at z {jz:.3f}: {len(near)} loops at z {near}")
+L.append("  wrist: the three loops wr1-wr3 are on the body, inside the glove cuff; the glove itself follows the hand bone")
+L.append("")
 L.append(f"RIG: {len(rig.data.bones)} bones")
 for c in rig.data.collections:
     names = [b.name for b in c.bones]
