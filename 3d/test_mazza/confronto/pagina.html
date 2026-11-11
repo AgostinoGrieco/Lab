@@ -1,0 +1,265 @@
+<title>Test mazza da zero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: una colonna stretta da telefono. Ogni vista è una coppia di immagini alla stessa scala, con un interruttore per guardarle una alla volta. */
+:root {
+  --ground: #E9EAEC;   /* il grigio da studio delle immagini di riferimento */
+  --surface: #F7F8F9;
+  --ink: #1D2026;
+  --muted: #58606B;
+  --line: #CFD2D7;
+  --gold: #8F5C06;     /* oro della testa, scurito per leggere sul chiaro */
+  --gold-fill: #E7A927;
+  --patina: #2F6F59;   /* verde della patina: «torna» */
+  --wood: #A3481A;     /* legno del manico: «diverso» */
+  --chip: rgba(29, 32, 38, 0.82);
+  --chip-ink: #FFFFFF;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #16181B; --surface: #1F2226; --ink: #ECEDEF; --muted: #A3A9B2; --line: #353940;
+    --gold: #E9B24A; --gold-fill: #E7A927; --patina: #86C7AC; --wood: #E8956A;
+    --chip: rgba(10, 11, 13, 0.82); --chip-ink: #FFFFFF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #16181B; --surface: #1F2226; --ink: #ECEDEF; --muted: #A3A9B2; --line: #353940;
+  --gold: #E9B24A; --gold-fill: #E7A927; --patina: #86C7AC; --wood: #E8956A;
+  --chip: rgba(10, 11, 13, 0.82); --chip-ink: #FFFFFF;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; max-width: 62ch; }
+.muted { color: var(--muted); }
+
+header { display: flex; flex-direction: column; gap: 12px; }
+.slate {
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  font-size: 0.8rem; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.slate b { color: var(--ink); font-weight: 600; }
+
+.verdict {
+  border-left: 4px solid var(--gold-fill);
+  padding: 4px 0 4px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.verdict .big { font-family: var(--display); font-size: 1.3rem; font-weight: 600; line-height: 1.25; }
+
+section { display: flex; flex-direction: column; gap: 14px; }
+
+.view { display: flex; flex-direction: column; gap: 10px; }
+.view-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); }
+.seg button {
+  font: inherit; font-size: 0.82rem; font-weight: 500;
+  color: var(--muted); background: transparent; border: 0; border-radius: 999px;
+  padding: 6px 12px; cursor: pointer; min-height: 34px;
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+.seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair figure { margin: 0; position: relative; min-width: 0; background: #E3E4E5; border-radius: 6px; overflow: hidden; }
+.pair img { display: block; width: 100%; height: auto; }
+.pair figcaption {
+  position: absolute; left: 8px; top: 8px;
+  background: var(--chip); color: var(--chip-ink);
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+  padding: 3px 8px; border-radius: 4px;
+}
+.pair[data-mode="tua"], .pair[data-mode="mia"] { grid-template-columns: 1fr; cursor: pointer; }
+.pair[data-mode="tua"] .mia, .pair[data-mode="mia"] .tua { display: none; }
+.hint { font-size: 0.8rem; color: var(--muted); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+.cols > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 8px; }
+li { max-width: 60ch; }
+.tag { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.tag.ok { color: var(--patina); }
+.tag.diff { color: var(--wood); }
+.tag.todo { color: var(--muted); }
+
+.rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+.question {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.question .q { font-family: var(--display); font-size: 1.3rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { .seg button { transition: background-color .15s, color .15s; } }
+</style>
+
+<div class="page">
+
+  <header>
+    <h1>La mazza del Campanaro, rifatta da zero</h1>
+    <p>Test su un oggetto semplice. A sinistra c'è la tua immagine, a destra la mazza che ho costruito in Blender sul tuo computer. Le due sono alla stessa scala.</p>
+    <div class="slate">
+      <span><b>Versione 10</b></span>
+      <span>11 novembre 2026</span>
+      <span>richiesta <b>R-0020</b></span>
+      <span><b>0</b> crediti spesi</span>
+      <span>render in <b>11 s</b> a vista</span>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <span class="big">Si riconosce come la stessa mazza. Non è identica alla tua immagine.</span>
+    <p class="muted">Un revisore che non ha fatto il lavoro l'ha controllata due volte. Il suo giudizio: pronta da mostrare come «simile», non come «identica». Dopo il primo controllo ho corretto ombra, proporzioni e inclinazione. Le differenze rimaste sono elencate sotto le immagini.</p>
+  </div>
+
+  <section aria-label="Confronto nelle tre viste">
+    <div class="view" data-view="fronte">
+      <div class="view-head">
+        <h2>Di fronte</h2>
+        <div class="seg" role="group" aria-label="Come guardare la vista di fronte">
+          <button type="button" id="fronte-affiancate" data-mode="affiancate" aria-pressed="true">Affiancate</button>
+          <button type="button" id="fronte-tua" data-mode="tua" aria-pressed="false">La tua</button>
+          <button type="button" id="fronte-mia" data-mode="mia" aria-pressed="false">Da zero</button>
+        </div>
+      </div>
+      <div class="pair" data-mode="affiancate">
+        <figure class="tua"><img src="fronte_tua.jpg" width="720" height="980" alt="La tua immagine: la mazza vista di fronte"><figcaption>La tua immagine</figcaption></figure>
+        <figure class="mia"><img src="fronte_mia.jpg" width="720" height="980" alt="La mazza rifatta da zero, vista di fronte"><figcaption>Da zero</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="view" data-view="profilo">
+      <div class="view-head">
+        <h2>Di profilo</h2>
+        <div class="seg" role="group" aria-label="Come guardare la vista di profilo">
+          <button type="button" id="profilo-affiancate" data-mode="affiancate" aria-pressed="true">Affiancate</button>
+          <button type="button" id="profilo-tua" data-mode="tua" aria-pressed="false">La tua</button>
+          <button type="button" id="profilo-mia" data-mode="mia" aria-pressed="false">Da zero</button>
+        </div>
+      </div>
+      <div class="pair" data-mode="affiancate">
+        <figure class="tua"><img src="profilo_tua.jpg" width="760" height="840" alt="La tua immagine: la mazza vista di profilo"><figcaption>La tua immagine</figcaption></figure>
+        <figure class="mia"><img src="profilo_mia.jpg" width="760" height="840" alt="La mazza rifatta da zero, vista di profilo"><figcaption>Da zero</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="view" data-view="spalle">
+      <div class="view-head">
+        <h2>Di spalle</h2>
+        <div class="seg" role="group" aria-label="Come guardare la vista di spalle">
+          <button type="button" id="spalle-affiancate" data-mode="affiancate" aria-pressed="true">Affiancate</button>
+          <button type="button" id="spalle-tua" data-mode="tua" aria-pressed="false">La tua</button>
+          <button type="button" id="spalle-mia" data-mode="mia" aria-pressed="false">Da zero</button>
+        </div>
+      </div>
+      <div class="pair" data-mode="affiancate">
+        <figure class="tua"><img src="spalle_tua.jpg" width="706" height="880" alt="La tua immagine: la mazza vista di spalle"><figcaption>La tua immagine</figcaption></figure>
+        <figure class="mia"><img src="spalle_mia.jpg" width="706" height="880" alt="La mazza rifatta da zero, vista di spalle"><figcaption>Da zero</figcaption></figure>
+      </div>
+    </div>
+    <p class="hint">Con «La tua» o «Da zero» l'immagine diventa grande. Toccala per passare dall'una all'altra: le differenze saltano all'occhio.</p>
+  </section>
+
+  <hr class="rule">
+
+  <section class="cols" aria-label="Cosa torna e cosa è diverso">
+    <div>
+      <span class="tag ok">Cosa torna</span>
+      <ul>
+        <li>Le parti e il loro ordine: testa d'oro sfaccettata, due anelli marroni, anello d'oro, anello vicino alla mano, manico di legno.</li>
+        <li>Le proporzioni: grandezza della testa, spessore del manico, lunghezza del gruppo di anelli.</li>
+        <li>L'inclinazione del manico e l'ombra morbida a terra.</li>
+        <li>I colori di base: oro caldo, patina verde, legno arancione.</li>
+      </ul>
+    </div>
+    <div>
+      <span class="tag diff">Cosa è diverso</span>
+      <ul id="lista-diverso">
+        <li><b>La patina.</b> Nella tua sono velature morbide, soprattutto ai bordi. Nella mia sono chiazze dal bordo netto, in punti diversi: di profilo e di spalle ce n'è una grande in pieno centro.</li>
+        <li><b>L'oro.</b> Il tuo è luminoso e sfumato, con un filo di luce sugli spigoli. Il mio è più opaco, con due o tre facce giallo limone che staccano.</li>
+        <li><b>La testa.</b> La tua è una sfera piena. La mia ha qualche spigolo sporgente e in basso si stringe un po'.</li>
+        <li><b>Gli anelli.</b> Di profilo e di spalle i miei si vedono più dall'alto. L'anello d'oro sembra un piattello, nel tuo è una fascia bombata.</li>
+        <li><b>Il manico.</b> Il tuo ha poche scanalature larghe e ben incise. Il mio di fronte è quasi liscio.</li>
+        <li><b>L'ombra.</b> Nella mia manca il punto più scuro dove la testa tocca terra.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-label="Cosa non è fatto">
+    <span class="tag todo">Cosa non è fatto</span>
+    <ul>
+      <li>Il file per Godot (GLB) con i colori trasformati in texture. Lo preparo solo dopo il tuo sì sull'aspetto.</li>
+      <li>La mano che tiene la mazza: non fa parte di questo test.</li>
+      <li>Il fondo del manico e il pezzo sotto la mano: nelle tue immagini non si vedono, quindi li ho inventati.</li>
+    </ul>
+  </section>
+
+  <section aria-label="Cosa significa per il personaggio">
+    <h2>Cosa significa per il Campanaro</h2>
+    <p>Un oggetto semplice, fatto da zero, arriva a «simile». Il personaggio intero ha viso, mani e stoffe, che sono molto più difficili: lì da zero non arrivo a «identico». Per il personaggio resta la strada del generatore 3D, ferma in attesa della tua scelta.</p>
+  </section>
+
+  <section aria-label="Cosa ho toccato sul tuo computer">
+    <h2>Cosa ho toccato sul tuo computer</h2>
+    <ul>
+      <li>In Blender ora vedi una scena nuova, <code>Test_Mazza</code>, con la mazza. La tua scena di partenza (<code>Scene</code>) è intatta: la ritrovi nel menu delle scene in alto a destra.</li>
+      <li>Ho creato la cartella <code>Documenti\Runeraid3D\test_mazza</code> con lo script, i tre render e una copia del file, <code>mazza_test.blend</code>. Il tuo file aperto non è stato salvato né rinominato.</li>
+      <li>Nelle preferenze di Blender il render ora usa la scheda video. Prima di cambiarla non ho annotato com'era: se vuoi la rimetto su «Nessuno».</li>
+    </ul>
+  </section>
+
+  <div class="question">
+    <span class="tag todo">Una sola domanda</span>
+    <span class="q">Per gli oggetti semplici del gioco, questo livello ti va bene?</span>
+    <p class="muted">Rispondimi nella chat: sì, no, oppure dimmi cosa correggere per primo.</p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.view').forEach(function (view) {
+    var pair = view.querySelector('.pair');
+    var buttons = view.querySelectorAll('.seg button');
+    function set(mode) {
+      pair.setAttribute('data-mode', mode);
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+    }
+    buttons.forEach(function (b) { b.addEventListener('click', function () { set(b.getAttribute('data-mode')); }); });
+    pair.addEventListener('click', function () {
+      var m = pair.getAttribute('data-mode');
+      if (m === 'tua') set('mia'); else if (m === 'mia') set('tua');
+    });
+  });
+})();
+</script>

@@ -31,6 +31,7 @@ ogni tappa viene mostrata con una prova e il lavoro prosegue. Resta sua l'approv
 | R-0017 | «Non ho capito perché devi utilizzare i crediti. Non puoi farlo tu?» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6KbcbQQCcPpmxQtY488iqSk`, 11/11/2026) | Domanda sulla spesa, nessun cambio al lavoro. Collegata a R-0016 | Risposta data nel thread | provata | Risposta: in Blender lavoro gratis ma solo via codice che assembla forme (è il v1 respinto); il dettaglio delle viste richiede un generatore da immagini a 3D, servizio a parte e a crediti; il resto (pulizia, scheletro, pesi, pose, esportazione) è a costo zero. Alternativa senza spesa: lo genera lui con un piano gratuito e passa il GLB |
 | R-0018 | «Quindi mi stai dicendo che devo farlo su tripo e poi tu lo modifichi?» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6FnwXkiG7aQvNCuY1jzcEEw`, 11/11/2026) | Domanda sul metodo, nessun cambio al lavoro. Collegata a R-0016 e R-0017 | Risposta data nel thread | provata | Risposta: sì, è una delle due strade (l'altra: lo lancio io da Higgsfield se aggiunge i crediti). Io non riscolpisco: l'aspetto che esce dal generatore è in pratica quello finale; faccio controllo accanto alle viste, pulizia, separazione delle parti, scheletro, pesi, pose, esportazione. Per la via gratuita Meshy pare più adatto di Tripo (dati da ricontrollare) |
 | R-0019 | «Avevo visto un video in cui, con Fable 5.2, riuscivi a farlo da zero anche tu in modo perfetto. Forse è una truffa.» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6MnKHGM9UEJFKtNhQAPdp1b`, 11/11/2026) | Dubbio sul metodo «da zero», nessun cambio al lavoro. Collegata a R-0011 e R-0016 | Risposta data nel thread | provata | Risposta: il video non l'ho visto e non lo giudico; questo thread gira su Fable 5.2 (verificato sulla sessione) e i commit del v1 sono firmati Fable 5.2, quindi il v1 respinto è il risultato reale «da zero» su questo personaggio. Offerto: leggere il link del video; riprovare da zero con un'altra tecnica senza crediti, dichiarando che non mi aspetto «identico» |
+| R-0020 | «Allora, fammi un test con un oggetto semplice.» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6SNvhcKGyVTHDxk5GTxqCxS`, 11/11/2026) | Test «da zero» su un oggetto semplice. Oggetto scelto da me e dichiarato nel thread: la mazza del Campanaro, costruita da script in Blender sul suo computer, senza crediti. Non cambia: il personaggio, il v1 respinto (R-0011), la decisione sulla spesa (R-0016). Collegata a R-0019 | Le tre viste della mazza affiancate ai ritagli delle sue immagini, alla stessa scala; revisione indipendente con la domanda unica | da mostrare | `3d/test_mazza/` (script `scripts/build_mace.py` v10, render in `render/`, tavola `confronto/confronto_tre_viste.png`); pagina di confronto https://claude.ai/artifact/4k3c3xWfTzhWpX64qBSfMH (versione 1, privata); esito e limiti in «Decisioni correnti del test della mazza» |
 
 ## Decisioni correnti (11/11/2026)
 
@@ -93,6 +94,17 @@ Intersezioni misurate sul file del giro 4 (un fotogramma ogni 4, triangoli che s
 - Blender 5.3 sul suo computer Windows: Rigify presente ma spento, esportatori FBX e glTF accesi.
 - Piani gratuiti dei generatori, letti l'11/11 e da ricontrollare sul sito prima di usarli: Meshy (documentazione ufficiale) 100 crediti al mese, da immagine a 3D 20 crediti più 10 per la texture, licenza CC BY 4.0 con uso commerciale se si cita l'autore; se il piano gratuito permetta il download del GLB la pagina non lo dice. Tripo (fonte di terzi, numeri discordi fra 200 e 300 crediti al mese): al massimo 15 download al mese, da più viste a 3D solo a pagamento, modelli pubblici e uso non commerciale.
 
+## Decisioni correnti del test della mazza (11/11/2026, R-0020)
+
+- Oggetto del test: la mazza del Campanaro, rifatta da zero con uno script in Blender 5.3 sul computer di Agostino. Nessun credito speso, nessuna immagine caricata su servizi esterni.
+- Versione mostrata: v10 (`3d/test_mazza/scripts/build_mace.py`). Render Cycles 1600 px, 256 campioni, circa 11 secondi a vista sulla scheda video. sha256 dei render (prime 16 cifre): fronte `13b974da499e2a6d`, profilo `fbaad702cab4b605`, spalle `fad1c5257edd934c`.
+- Confronto: `scripts/compare.py` ritaglia la mazza dalle tre viste di riferimento e allinea il render sul centro e sul diametro della testa. Tavola in `confronto/confronto_tre_viste.png`.
+- Revisione indipendente, giro 1 sulla v8: alla domanda unica risponde no («stesso progetto, non la stessa mano»); verdetto «pronto da mostrare come simile, con i limiti dichiarati». Notava per prime: patina a chiazze nette, ombra nera e dura, oro piatto con anelli gonfi.
+- Correzioni dopo il giro 1 (v9 e v10): ombra morbida disegnata sotto la testa al posto dell'ombra calcolata; patina più sfumata; oro con sfumatura dall'alto al basso; pila degli anelli più corta e anelli meno gonfi; manico più sottile (circa il 24% della testa) con 6 scanalature; manico più inclinato; luce di contorno a sinistra.
+- Revisione indipendente, giro 2 sulla v10 (stesso revisore): domanda unica ancora no; verdetto ancora «pronto da mostrare come simile, con i limiti dichiarati». Risolti: ombra nera e dura, seconda ombra, manico troppo spesso, inclinazione di fronte e di profilo. Migliorati: pila degli anelli, colore dell'anello d'oro e del manico, collare. Uguali: facce giallo limone, sagoma della testa. Nuovi: macchia di patina grande al centro nella vista di spalle, manico quasi liscio di fronte, ombra senza nucleo scuro. Dopo due giri mi fermo qui e dichiaro il limite: la v10 è quella mostrata.
+- Limiti dichiarati ad Agostino: il risultato è «simile», non «identico». Restano diversi la patina (chiazze nette in punti diversi), la finitura dell'oro (più opaco, con facce giallo limone), la sagoma della testa, la forma dell'anello d'oro, le scanalature del manico. Il fondo del manico e il tratto sotto la mano sono inventati (nelle viste non si vedono). Non esistono ancora il file GLB né le texture: i materiali sono procedurali e vanno «cotti» prima di esportare per Godot.
+- Sul computer di Agostino: scena `Test_Mazza` nel Blender aperto (la scena `Scene` è intatta, il file aperto resta non salvato); cartella `Documenti\Runeraid3D\test_mazza` con script, render, sottocartella `anteprima` e copia `mazza_test.blend`; preferenza di Cycles impostata sulla scheda video (HIP), valore di prima non annotato.
+
 ## Esito del v1 (11/11/2026)
 
 Agostino ha respinto l'aspetto del personaggio (R-0011). Le voci R-0001…R-0008 e R-0010 restano senza approvazione:
@@ -100,17 +112,22 @@ il lavoro è fermo e non va ripreso senza una sua richiesta nuova.
 
 ## PASSAGGIO (11/11/2026, mattina, thread «Crea il personaggio 3D del gioco»)
 
-- **Stato: giallo.** Test v2 del Campanaro fermo alla porta 1: aspetta il sì di Agostino sulla spesa.
-- **Sintesi**: richieste R-0012…R-0016 registrate; tre viste salvate in `3d/campanaro/riferimenti/`; brief in
-  `3d/campanaro/v2/brief.md`; preventivi presi senza spendere. Ramo `claude/project-thread-e9pban`, nato da
-  `claude/project-thread-nwjmec` (commit `5480930`). Nessun modello v2 esiste ancora.
-- **Voci aperte**: R-0013, R-0014, R-0015, R-0016. Il v1 resta respinto (R-0011), le sue voci senza approvazione.
+- **Stato: giallo.** Due cose aspettano Agostino: il suo giudizio sul test della mazza (R-0020) e la scelta sulla
+  spesa per il personaggio (R-0016).
+- **Sintesi**: richieste R-0012…R-0020 registrate. Test «da zero» su un oggetto semplice fatto: mazza del Campanaro
+  in `3d/test_mazza/` (script v10, tre render, tavola e pagina di confronto), giudicata «simile, non identica» dal
+  revisore indipendente e mostrata così. Per il personaggio: tre viste in `3d/campanaro/riferimenti/`, brief in
+  `3d/campanaro/v2/brief.md`, preventivi presi senza spendere, nessun modello v2. Ramo `claude/project-thread-e9pban`,
+  nato da `claude/project-thread-nwjmec` (commit `5480930`).
+- **Voci aperte**: R-0013, R-0014, R-0015, R-0016, R-0020 (da mostrare, senza il suo sì). Il v1 resta respinto (R-0011).
 - **Dal v1** (ramo `claude/project-thread-nwjmec`, ultimo commit del lavoro `cab1243`): modello respinto, video finale mai
   fatto. Si possono riusare scheletro, animazione, controllo dei piedi, studio e script di esportazione; i pesi vanno
   rifatti sul modello nuovo.
-- **Rischi**: se il saldo Higgsfield resta a 0 la generazione non parte. Se Agostino sceglie di generare lui il
-  modello altrove, chiedere il file GLB e ripartire dalla porta 2. Se il modello generato non convince dopo 2
-  ritentativi, fermarsi e dichiarare il limite.
-- **Cosa NON fare**: non spendere né caricare le immagini su un servizio senza il suo sì; non rifare il modello da
-  script; non fare scheletro, animazioni o render lunghi prima del sì sull'aspetto; non ritoccare il v1. Leggere
-  prima la lezione in `docs/lezioni/`.
+- **Rischi**: se dice sì alla mazza, il passo dopo è cuocere le texture ed esportare il GLB per Godot, poi mostrarlo
+  nel gioco prima di dire «fatto». Se dice no, fermarsi: dopo dieci giri il limite del metodo da script è dichiarato.
+  Se il saldo Higgsfield resta a 0 la generazione del personaggio non parte. Se sceglie di generare lui il modello
+  altrove, chiedere il file GLB e ripartire dalla porta 2. Se Blender viene chiuso senza salvare, la scena
+  `Test_Mazza` si ricostruisce lanciando `build_mace.py` oppure aprendo `mazza_test.blend`.
+- **Cosa NON fare**: non spendere né caricare le immagini su un servizio senza il suo sì; non rifare il personaggio da
+  script (il test della mazza vale solo per oggetti semplici); non fare scheletro, animazioni, esportazioni o render
+  lunghi prima del sì sull'aspetto; non ritoccare il v1. Leggere prima la lezione in `docs/lezioni/`.
