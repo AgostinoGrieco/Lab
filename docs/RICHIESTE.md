@@ -23,6 +23,11 @@ ogni tappa viene mostrata con una prova e il lavoro prosegue. Resta sua l'approv
 | R-0009 | «Mentre lavori, ti faccio anche un'altra domanda: riesco a vedere come sta lavorando su Blender?» (`cmsg_01HrZK57wKgZbCeUrWyqow1qDJoMnuDSgoYQJQTwPf9KJk`) | Domanda, nessun cambio al lavoro | Risposta data nel thread | provata | Risposta: non dal vivo (Blender gira senza schermo nel cloud); render a ogni step e file .blend alla fine |
 | R-0010 | «GOAL: a game-ready stylized character that matches the reference silhouette and colors, with a working rig and a short animation, rendered in a clean studio» | Uso in un gioco: mappe UV, materiali semplici, file di scambio. Voce aggiunta dopo la prima revisione indipendente, che non trovava prove di «game-ready» | Il file GLB si riapre: mesh con UV, scheletro, animazione di 240 fotogrammi | da mostrare | `scripts/export_glb.py`, `scripts/check_glb.py`; `3d/campanaro/export/campanaro.glb` (2,85 MB, 65.468 triangoli a suddivisione 1, 79 ossa, 21 materiali, 240 fotogrammi; riaperto: nessuna mesh senza UV) |
 | R-0011 | «Guarda, se quelle sono le immagini del personaggio finale di Blender, ci possiamo anche fermare senza buttare token, perché non va bene.» (`cmsg_01HrZK57wKgZbCeUrWyqow1qEuTkYCKk624hUmwCee74bk`, 11/11/2026) | Giudizio sull'aspetto del personaggio nei fotogrammi di controllo finali: non va bene. Il lavoro si ferma. Collegata a R-0001…R-0010 | Nessun altro render, revisione o consegna | respinta | Risposta nel thread; lezione in `docs/lezioni/2026-11-11-campanaro-modello-non-approvato.md` |
+| R-0012 | «Dimmi cosa c'è nella scena aperta in Blender» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6LtUmtEAjXymVZ7DWEehf51`, 11/11/2026) | Domanda, nessun cambio al lavoro | Risposta data nel thread | provata | Risposta: scena di partenza di Blender 5.3 sul suo computer (Cube, Light, Camera), mai salvata |
+| R-0013 | «Sì, vorrei fare un test su un personaggio che sto creando per un gioco. Vorrei capire se riesci a farlo in 3D in modo perfetto.» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6XJu9s7WxTWFt1qx8cvJ4z1`, 11/11/2026) | Nuovo test del Campanaro in 3D (v2). Cambia il metodo del modello: generato dalle viste, non costruito da script. Non cambia: il lavoro v1 resta fermo e non si ritocca | Modello accanto alle viste: giudizio di Agostino sull'aspetto | aperta | Brief `3d/campanaro/v2/brief.md`. Fermo alla porta 1 (spesa) |
+| R-0014 | «Chi abbia uno scheletro perfetto per poter poi andare a fare qualsiasi tipo di animazione» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6JKAwTPt2vUwi1g6xKqBEfd`, 11/11/2026; «Chi» è la dettatura di «Che») | Scheletro del v2 adatto a qualsiasi animazione | Ossa con i nomi del profilo umanoide di Godot; render delle pose estreme; un'animazione di libreria rimappata in Godot | aperta | Si fa solo dopo il sì sull'aspetto (porta 2) |
+| R-0015 | «Sto facendo un gioco che si chiama runeraid, il gioco e' in godot.» (`cmsg_01DPXY7zHmKtmPZRhV63Lrf666pnis2kLdQsJM1aNB1Lq8x`, 11/11/2026) | Destinazione: gioco Runeraid, motore Godot | Il GLB si importa in Godot con scheletro e materiali | aperta | Versione di Godot da chiedere alla porta «nel gioco» |
+| R-0016 | «Vorrei fare un test nella creazione di questo personaggio, ma deve essere identico all'immagine, quindi super dettagliato.» con tre immagini: fronte, profilo, spalle (`cmsg_01DPXY7zHmKtmPZRhV63Lrf6YUyTYh79oaJ5uKjHCJmSbJ`, 11/11/2026) | Fedeltà del v2 alle tre viste. Riferimenti: `riferimenti/reference.png` (fronte, stesso sha256 di prima), `vista_profilo.png`, `vista_spalle.png` | Render del modello dalle stesse tre angolazioni accanto alle tre immagini, parte per parte | aperta | Risposto nel thread: «identico» non si può promettere, limite scritto nel brief v2. Chiesto il sì sulla spesa (scheda di scelta `cmsg_01DPXY7zHmKtmPZRhV63Lrf6QXpqJ4mcxdceHBp5JCJiBL`) |
 
 ## Decisioni correnti (11/11/2026)
 
@@ -76,23 +81,32 @@ Intersezioni misurate sul file del giro 4 (un fotogramma ogni 4, triangoli che s
 - Brevi e visibili solo cercandole: grembiule sul polsino dello stivale sinistro nello schiacciamento (fotogrammi 121-141), guanto e benda destri che sfiorano la tunica al colpo (117), fibbia destra nella tunica (149), coppa sinistra delle cuffie e cinghia (121), cintura e telaio (109), benda destra e manico (85-89).
 - Non più presenti: baffi e cinghia, campana e telaio, pelle e stivale.
 
-## Esito (11/11/2026)
+## Decisioni correnti del test v2 (11/11/2026, mattina)
+
+- Il personaggio del test è il Campanaro, per il gioco Runeraid in Godot (R-0013, R-0015).
+- Il modello v2 non si costruisce da script: si genera dalle tre viste di Agostino e si rifinisce in Blender. Il v1 resta com'è.
+- Preventivi di Higgsfield (11/11, senza inviare nulla): Tripo H3.1 Multiview «detailed» con PBR 18 crediti (9 in qualità standard); Hunyuan3D v3 con PBR 15; Meshy 7 con texture e PBR 38. Saldo: 0 crediti, piano gratuito.
+- Spesa proposta ad Agostino e non ancora approvata: primo tentativo 18 crediti, tetto 75, al massimo 2 ritentativi. Le immagini non sono state caricate su nessun servizio.
+- Blender 5.3 sul suo computer Windows: Rigify presente ma spento, esportatori FBX e glTF accesi.
+
+## Esito del v1 (11/11/2026)
 
 Agostino ha respinto l'aspetto del personaggio (R-0011). Le voci R-0001…R-0008 e R-0010 restano senza approvazione:
 il lavoro è fermo e non va ripreso senza una sua richiesta nuova.
 
-## PASSAGGIO (11/11/2026)
+## PASSAGGIO (11/11/2026, mattina, thread «Crea il personaggio 3D del gioco»)
 
-- **Stato: rosso.** Personaggio respinto per l'aspetto. Lavoro fermo su sua indicazione.
-- **Sintesi**: modello, materiali, scheletro (79 ossa), animazione di 240 fotogrammi, studio, esportazione GLB e suono
-  sono nel ramo `claude/project-thread-nwjmec`, ultimo commit del lavoro `cab1243`. Tutto si ricostruisce con
-  `blender -b -P 3d/campanaro/scripts/build.py -- --stage all`. Il test dei piedi passa. Il render finale Cycles è
-  arrivato a 120 fotogrammi su 240 e non è nella repository; il video finale non esiste. La seconda revisione
-  indipendente non è finita (limite settimanale di utilizzo). La pagina di consegna non è stata pubblicata.
-- **Voci aperte**: nessuna in lavoro. R-0011 respinta; le altre restano «da mostrare» senza approvazione.
-- **Rischi**: se si vuole riprovare, il modello va rifatto con un altro metodo (scolpito o generato dal disegno, con
-  spesa da approvare); di questo lavoro si possono riusare scheletro, animazione, controllo dei piedi, studio e script
-  di esportazione, ma i pesi vanno rifatti sul modello nuovo.
-- **Cosa NON fare**: non riprendere il render, non rilanciare revisioni, non ritoccare ancora questo modello: altri
-  giri di correzioni non cambiano il giudizio. Leggere prima la lezione in `docs/lezioni/`.
-
+- **Stato: giallo.** Test v2 del Campanaro fermo alla porta 1: aspetta il sì di Agostino sulla spesa.
+- **Sintesi**: richieste R-0012…R-0016 registrate; tre viste salvate in `3d/campanaro/riferimenti/`; brief in
+  `3d/campanaro/v2/brief.md`; preventivi presi senza spendere. Ramo `claude/project-thread-e9pban`, nato da
+  `claude/project-thread-nwjmec` (commit `5480930`). Nessun modello v2 esiste ancora.
+- **Voci aperte**: R-0013, R-0014, R-0015, R-0016. Il v1 resta respinto (R-0011), le sue voci senza approvazione.
+- **Dal v1** (ramo `claude/project-thread-nwjmec`, ultimo commit del lavoro `cab1243`): modello respinto, video finale mai
+  fatto. Si possono riusare scheletro, animazione, controllo dei piedi, studio e script di esportazione; i pesi vanno
+  rifatti sul modello nuovo.
+- **Rischi**: se il saldo Higgsfield resta a 0 la generazione non parte. Se Agostino sceglie di generare lui il
+  modello altrove, chiedere il file GLB e ripartire dalla porta 2. Se il modello generato non convince dopo 2
+  ritentativi, fermarsi e dichiarare il limite.
+- **Cosa NON fare**: non spendere né caricare le immagini su un servizio senza il suo sì; non rifare il modello da
+  script; non fare scheletro, animazioni o render lunghi prima del sì sull'aspetto; non ritoccare il v1. Leggere
+  prima la lezione in `docs/lezioni/`.
