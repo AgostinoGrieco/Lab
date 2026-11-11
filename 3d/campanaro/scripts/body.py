@@ -44,13 +44,17 @@ RINGS = [
 RIDX = {r[0]: i for i, r in enumerate(RINGS)}
 HEAD_START = RIDX["underchin"]
 HEAD_SCALE = 1.12
+HEAD_W = 0.80              # the head is narrower than deep: long face, heavy jaw
 HEAD_PIVOT = Vector((0.0, -0.02, 1.44))
 
 
 def head_xf(p, k=HEAD_SCALE):
     """Scale a head-space point about the neck pivot (bigger head, same neck)."""
     p = Vector(p)
-    return HEAD_PIVOT + (p - HEAD_PIVOT) * k
+    q = HEAD_PIVOT + (p - HEAD_PIVOT) * k
+    if k == HEAD_SCALE:
+        q.x = HEAD_PIVOT.x + (p.x - HEAD_PIVOT.x) * k * HEAD_W
+    return q
 
 
 def _scale_ring(r, k):
@@ -58,7 +62,7 @@ def _scale_ring(r, k):
     for y, z in r[1:4]:
         q = head_xf((0.0, y, z), k)
         pts.append((q.y, q.z))
-    return (r[0], pts[0], pts[1], pts[2], r[4] * k, r[5])
+    return (r[0], pts[0], pts[1], pts[2], r[4] * k * (HEAD_W if k == HEAD_SCALE else 1.0), r[5])
 
 
 RINGS = [(_scale_ring(r, HEAD_SCALE) if i >= HEAD_START else r) for i, r in enumerate(RINGS)]

@@ -273,7 +273,7 @@ STRAP_PATH = [
     (0.345, -0.200, 1.320), (0.340, -0.100, 1.420), (0.338, 0.000, 1.455), (0.335, 0.100, 1.440),
     (0.325, 0.200, 1.380), (0.315, 0.270, 1.250), (0.305, 0.280, 1.080), (0.300, 0.270, 0.900),
 ]
-STRAP_W = 0.135
+STRAP_W = 0.170
 
 
 def build_straps(col, target):
@@ -329,8 +329,8 @@ def build_straps(col, target):
 
     hw = kit.new_bm()
     m_b = station(1.185)
-    frame_mesh(hw, 0.165, 0.125, 0.032, 0.030, m_b)
-    kit.uv_sphere(hw, (0.0, -0.012, 0.0), 0.022, 10, 6, scale=(1, 0.7, 1), matrix=m_b)
+    frame_mesh(hw, 0.215, 0.160, 0.040, 0.034, m_b)
+    kit.uv_sphere(hw, (0.0, -0.012, 0.0), 0.027, 10, 6, scale=(1, 0.7, 1), matrix=m_b)
     hardware = kit.new_object("StrapBuckle.L", hw, col)
     kit.add_bevel(hardware, 0.007, 3)
 

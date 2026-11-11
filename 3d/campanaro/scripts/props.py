@@ -10,11 +10,13 @@ import clothes
 import kit
 import parts
 
-BELL_TOP = Vector((0.130, 0.760, 2.110))
-BELL_SCALE = 1.14
-BELL_AXIS = Vector((0.320, 0.060, -0.945)).normalized()      # top -> mouth
+BELL_TOP = Vector((0.050, 0.890, 1.955))
+BELL_SCALE = 1.00
+BELL_AXIS = Vector((0.465, 0.080, -0.885)).normalized()      # top -> mouth
 BELL_LEN = 1.0
+BELL_PIVOT = BELL_TOP - BELL_AXIS * (0.125 * BELL_SCALE)        # centre of the hole of the crown loop
 MACE = {}
+HEAD_R = 0.215
 
 
 def bell_matrix():
@@ -99,8 +101,8 @@ def build_bell(col, hidden_col):
 
     # crown loop on top
     bm = kit.new_bm()
-    m = Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation((0, 0.040, 0.110))
-    clothes.frame_mesh(bm, 0.270, 0.210, 0.062, 0.080, m)
+    m = Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation((0, 0.040, 0.125))
+    clothes.frame_mesh(bm, 0.300, 0.250, 0.060, 0.080, m)
     crown = kit.new_object("BellCrown", bm, col)
     crown.matrix_world = mw
     kit.add_bevel(crown, 0.028, 4, angle=math.radians(40))
@@ -118,6 +120,8 @@ def build_bell(col, hidden_col):
 
 FRAME_Y = 0.388
 POST = 0.066
+TALL_X = 0.120
+TALL_TOP = 2.030
 
 
 def build_frame(col):
@@ -125,20 +129,23 @@ def build_frame(col):
     bm = kit.new_bm()
     y = FRAME_Y
     for sx in (-1, 1):
-        kit.box(bm, (sx * 0.150, y, 1.400), (POST, POST, 1.120))        # tall posts
+        kit.box(bm, (sx * TALL_X, y, (0.84 + TALL_TOP) / 2), (POST, POST, TALL_TOP - 0.84))   # tall posts
         kit.box(bm, (sx * 0.430, y, 1.280), (POST, POST, 0.720))        # side posts
-        # hooks reaching back under the bell
-        m = Matrix.Translation((sx * 0.150, y + 0.085, 1.905)) @ Matrix.Rotation(math.radians(-28), 4, "X")
-        kit.box(bm, (0, 0, 0), (POST * 0.85, 0.200, POST * 0.85), matrix=m)
     kit.box(bm, (0, y, 1.665), (0.820, POST * 0.9, POST))                # top bar
+    # yoke between the tall posts and a boom that runs back through the crown loop: the bell hangs and can swing
+    hp = BELL_PIVOT
+    kit.box(bm, (0, y, TALL_TOP + 0.030), (TALL_X * 2, 0.050, 0.050))
+    y0, y1 = y, hp.y + 0.13
+    kit.box(bm, (hp.x, (y0 + y1) / 2, hp.z + 0.004), (0.055, y1 - y0, 0.050))
     kit.box(bm, (0, y, 0.895), (0.820, POST * 0.9, POST))                # bottom bar
     frame = kit.new_object("Frame", bm, col, smooth=True)
     kit.add_bevel(frame, 0.010, 2)
 
     bm = kit.new_bm()
     cap = 0.108
-    spots = [(sx * 0.150, y, 1.985) for sx in (-1, 1)]
+    spots = [(sx * TALL_X, y, TALL_TOP + 0.030) for sx in (-1, 1)]
     spots += [(sx * 0.430, y, z) for sx in (-1, 1) for z in (1.665, 0.895)]
+    spots += [(BELL_PIVOT.x, BELL_PIVOT.y + 0.15, BELL_PIVOT.z + 0.004)]
     for c in spots:
         kit.box(bm, c, (cap, cap, cap))
         kit.uv_sphere(bm, (c[0], c[1] - cap / 2, c[2]), 0.022, 10, 6, scale=(1, 0.7, 1))
@@ -171,7 +178,7 @@ def build_mace(col):
 
     head_c = grip + axis * 0.500
     bm = kit.new_bm()
-    res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.250)
+    res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=HEAD_R)
     rng = random.Random(11)
     for v in res["verts"]:
         v.co *= 1.0 + rng.uniform(-0.055, 0.055)
@@ -183,7 +190,7 @@ def build_mace(col):
     MACE["grip"] = Vector((grip.x * -1, grip.y, grip.z))
     MACE["axis"] = Vector((axis.x * -1, axis.y, axis.z))
     MACE["head"] = Vector((head_c.x * -1, head_c.y, head_c.z))
-    MACE["head_r"] = 0.250
+    MACE["head_r"] = HEAD_R
     return handle, head
 
 

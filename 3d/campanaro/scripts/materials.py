@@ -3,10 +3,10 @@ import bpy
 from mathutils import Vector
 
 PALETTE = {
-    "skin": "#E8905C", "blush": "#E46A45", "nose": "#EA5F45", "mouth": "#4A1F1A",
-    "blue": "#2350E0", "orange": "#E8761F", "orange_dark": "#B9520F",
-    "belt": "#5A3528", "strap": "#884F39", "leather_dark": "#4A2A1E",
-    "gold": "#DE921E", "patina": "#63A58E",
+    "skin": "#EDA276", "blush": "#E46A45", "nose": "#EA5F45", "mouth": "#4A1F1A",
+    "blue": "#1B46CC", "orange": "#DB6C19", "orange_dark": "#B9520F",
+    "belt": "#5A3022", "strap": "#84452D", "leather_dark": "#48251A",
+    "gold": "#CC861C", "patina": "#3F6E5A",
     "bandage": "#F6E7C8", "glove": "#6B3A26", "boot": "#8D4A2B", "sole": "#5E3021",
     "hair": "#5C3824", "wood": "#D9822F", "frame_wood": "#8C4A2C",
     "eye": "#FBF7EE", "pupil": "#24140E", "bg": "#E2E3E4",
@@ -204,7 +204,7 @@ ASSIGN = {
     "BandageArm": ["Bandage"], "BandageLeg": ["Bandage"],
     "Eye": ["EyeWhite"], "Pupil": ["Pupil"], "Highlight": ["Highlight"],
     "LidUpper": ["Skin"], "LidLower": ["Skin"],
-    "Brow": ["Hair"], "Mustache": ["Hair"], "Nose": ["Nose"],
+    "Brow": ["Hair"], "Mustache": ["Hair"], "Mouth": ["MouthInside"], "Nose": ["Nose"],
     "HeadphoneCup": ["HeadphoneBlue", "Gold"], "Headband": ["LeatherStrap", "LeatherBelt"],
     "Bell": ["GoldPatina"], "BellCrown": ["GoldPatina"], "BellClapper": ["Gold"],
     "BellCrackCutter": ["GoldPatina"],

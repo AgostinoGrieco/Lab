@@ -167,7 +167,7 @@ def build_armature():
 
     # props
     bm_ = props.bell_matrix()
-    bone("bell", props.BELL_TOP, props.BELL_TOP + props.BELL_AXIS * 0.60, "spine_03", group="props", roll_z=(0, -1, 0))
+    bone("bell", props.BELL_PIVOT, props.BELL_PIVOT + props.BELL_AXIS * 0.70, "spine_03", group="props", roll_z=(0, -1, 0))
     c0 = bm_ @ Vector((0, 0, -0.10))
     c1 = bm_ @ Vector((0, 0, -0.86))
     bone("clapper", c0, c1, "bell", group="props", roll_z=(0, -1, 0))
@@ -629,6 +629,7 @@ def skin_all(obs, rig):
         bone_parent(obs[f"Brow.{s}"], rig, f"brow.{s}")
         bone_parent(obs[f"HeadphoneCup.{s}"], rig, "head")
     skin_mustache(obs["Mustache"], rig)
+    bone_parent(obs["Mouth"], rig, "jaw")
     for name in ("Nose", "Headband"):
         bone_parent(obs[name], rig, "head")
     for name in ("Belt", "Buckle"):

@@ -7,8 +7,8 @@ from mathutils import Matrix, Vector
 import body
 import kit
 
-EYE_C = Vector((0.074, -0.252, 1.590))       # left eye centre
-EYE_R = 0.042
+EYE_C = Vector((0.090, -0.250, 1.590))       # left eye centre
+EYE_R = 0.044
 NOSE_C = Vector((0.0, -0.342, 1.532))
 EAR_C = Vector((0.238, -0.020, 1.535))       # left ear, on the head surface
 
@@ -43,14 +43,14 @@ def build_eye(col):
 def build_pupil(col):
     bm = kit.new_bm()
     c = EYE_C + Vector((0, -EYE_R + 0.002, 0))
-    kit.uv_sphere(bm, c, 0.0165 * K, 12, 6, scale=(1, 0.28, 1))
+    kit.uv_sphere(bm, c, 0.0185 * K, 12, 6, scale=(1, 0.28, 1))
     return kit.new_object("Pupil.L", bm, col)
 
 
 def build_highlight(col):
     bm = kit.new_bm()
     c = EYE_C + Vector((0.007, -EYE_R - 0.0025, 0.008))
-    kit.uv_sphere(bm, c, 0.0058 * K, 8, 5, scale=(1, 0.4, 1))
+    kit.uv_sphere(bm, c, 0.0065 * K, 8, 5, scale=(1, 0.4, 1))
     return kit.new_object("Highlight.L", bm, col)
 
 
@@ -144,7 +144,7 @@ def build_headphone_cup(col):
     prof = [(-0.012, 0.060), (-0.008, 0.102), (0.012, 0.120), (0.034, 0.120), (0.044, 0.108),
             (0.052, 0.114), (0.084, 0.114), (0.094, 0.100), (0.094, 0.084),
             (0.104, 0.082), (0.112, 0.070), (0.126, 0.040), (0.131, 0.0)]
-    prof = [(h * K * 1.1, r * K * 1.12) for h, r in prof]
+    prof = [(h * K * 0.95, r * K * 0.90) for h, r in prof]
     mats = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
     kit.lathe(bm, EAR_C, Vector((1, 0, 0)), prof, n=16, mats=mats, crease=(4, 5, 7, 8, 9))
     ob = kit.new_object("HeadphoneCup.L", bm, col)
@@ -166,11 +166,11 @@ def build_headband(col):
             return p, nrm
         return fn
 
-    lp = kit.band(bm, arc(0.262 * K, 0.236 * K, 12, 168), n, 0.0, 0.034, 0.040, up=Vector((0, 1, 0)), closed=False)
+    lp = kit.band(bm, arc(0.262 * K * body.HEAD_W, 0.236 * K, 12, 168), n, 0.0, 0.034, 0.040, up=Vector((0, 1, 0)), closed=False)
     for l in lp:
         kit.crease_edges(bm, kit.loop_edges(bm, l, closed=False), 0.5)
     f0 = set(bm.faces)
-    lp = kit.band(bm, arc(0.290 * K, 0.272 * K, 20, 160), n, 0.0, 0.026, 0.026, up=Vector((0, 1, 0)), closed=False)
+    lp = kit.band(bm, arc(0.290 * K * body.HEAD_W, 0.272 * K, 20, 160), n, 0.0, 0.026, 0.026, up=Vector((0, 1, 0)), closed=False)
     for l in lp:
         kit.crease_edges(bm, kit.loop_edges(bm, l, closed=False), 0.5)
     for f in bm.faces:
@@ -178,6 +178,24 @@ def build_headband(col):
             f.material_index = 1
     ob = kit.new_object("Headband", bm, col)
     kit.add_subsurf(ob)
+    return ob
+
+
+MOUTH_PATH = [(-0.088, -0.294, 1.352), (-0.048, -0.304, 1.376), (0.0, -0.308, 1.383),
+              (0.048, -0.304, 1.376), (0.088, -0.294, 1.352)]
+
+
+def build_mouth(col):
+    """Grumpy mouth: a dark frown line just under the mustache. It follows the jaw."""
+    bm = kit.new_bm()
+    path = kit.catmull([body.head_xf(p) for p in MOUTH_PATH], 3)
+
+    def rad(t):
+        return 0.0085 * K * (0.45 + 0.55 * math.sin(math.pi * t))
+
+    kit.tube_along(bm, path, rad, n=6, up_hint=Vector((0, 0, 1)), squash=(1.0, 0.7))
+    ob = kit.new_object("Mouth", bm, col)
+    kit.add_subsurf(ob, 1)
     return ob
 
 
@@ -189,7 +207,7 @@ def build_all(col):
         out[ob.name] = ob
         rname = ob.name[:-2] + ".R"
         out[rname] = kit.mirrored_copy(ob, rname, col)
-    for mk in (build_nose, build_mustache, build_headband):
+    for mk in (build_nose, build_mustache, build_headband, build_mouth):
         ob = mk(col)
         out[ob.name] = ob
     return out

@@ -8,11 +8,11 @@ import kit
 import materials
 
 CAM_TARGET = Vector((-0.10, 0.10, 1.22))
-CAM_AZIMUTH = 14.0      # degrees towards the character's left (viewer's right)
+CAM_AZIMUTH = 8.0      # degrees towards the character's left (viewer's right)
 CAM_ELEVATION = 7.0
 CAM_DISTANCE = 7.85
 BG = materials.PALETTE["bg"]
-WORLD_LIGHT = 0.50
+WORLD_LIGHT = 0.42
 
 
 def look_at(ob, target):
@@ -109,11 +109,11 @@ def build(obs=None):
 
     # three-point lighting, all large and soft
     tgt = Vector((0.0, 0.1, 1.1))
-    key = area("Key", col, (-2.6, -3.6, 6.2), tgt, 820, 6.0, (1.0, 0.97, 0.93))
+    key = area("Key", col, (-2.6, -3.6, 6.2), tgt, 730, 6.0, (1.0, 0.97, 0.93))
     key.light_linking.receiver_collection = bpy.data.collections.get("Character")
-    area("Fill", col, (4.4, -3.6, 2.6), tgt, 200, 6.0, (0.93, 0.96, 1.0))
+    area("Fill", col, (4.4, -3.6, 2.6), tgt, 150, 6.0, (0.93, 0.96, 1.0))
     # soft overhead light: it alone lights the floor, so the shadow stays small and gentle
-    area("Top", col, (0.3, -0.6, 7.5), Vector((0, 0, 0)), 420, 9.0)
+    area("Top", col, (0.3, -0.6, 7.5), Vector((0, 0, 0)), 380, 9.0)
     rim = area("Rim", col, (2.2, 4.6, 4.4), tgt + Vector((0, 0.4, 0.4)), 700, 3.0, (1.0, 0.98, 0.95))
     # the rim only lights the character, so it throws no long shadow on the floor (Cycles)
     rim.light_linking.receiver_collection = bpy.data.collections.get("Character")
