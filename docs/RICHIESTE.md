@@ -22,6 +22,7 @@ ogni tappa viene mostrata con una prova e il lavoro prosegue. Resta sua l'approv
 | R-0008 | «UPDATES: a one-line plan before each step, short updates, a final recap with the file paths (.blend, renders, video)» | Aggiornamenti e riepilogo | Riepilogo finale con i percorsi | in lavoro | aggiornamenti nel thread a ogni step |
 | R-0009 | «Mentre lavori, ti faccio anche un'altra domanda: riesco a vedere come sta lavorando su Blender?» (`cmsg_01HrZK57wKgZbCeUrWyqow1qDJoMnuDSgoYQJQTwPf9KJk`) | Domanda, nessun cambio al lavoro | Risposta data nel thread | provata | Risposta: non dal vivo (Blender gira senza schermo nel cloud); render a ogni step e file .blend alla fine |
 | R-0010 | «GOAL: a game-ready stylized character that matches the reference silhouette and colors, with a working rig and a short animation, rendered in a clean studio» | Uso in un gioco: mappe UV, materiali semplici, file di scambio. Voce aggiunta dopo la prima revisione indipendente, che non trovava prove di «game-ready» | Il file GLB si riapre: mesh con UV, scheletro, animazione di 240 fotogrammi | da mostrare | `scripts/export_glb.py`, `scripts/check_glb.py`; `3d/campanaro/export/campanaro.glb` (2,85 MB, 65.468 triangoli a suddivisione 1, 79 ossa, 21 materiali, 240 fotogrammi; riaperto: nessuna mesh senza UV) |
+| R-0011 | «Guarda, se quelle sono le immagini del personaggio finale di Blender, ci possiamo anche fermare senza buttare token, perché non va bene.» (`cmsg_01HrZK57wKgZbCeUrWyqow1qEuTkYCKk624hUmwCee74bk`, 11/11/2026) | Giudizio sull'aspetto del personaggio nei fotogrammi di controllo finali: non va bene. Il lavoro si ferma. Collegata a R-0001…R-0010 | Nessun altro render, revisione o consegna | respinta | Risposta nel thread; lezione in `docs/lezioni/2026-11-11-campanaro-modello-non-approvato.md` |
 
 ## Decisioni correnti (11/11/2026)
 
@@ -74,4 +75,24 @@ Intersezioni misurate sul file del giro 4 (un fotogramma ogni 4, triangoli che s
 - Per costruzione, sempre presenti e nascoste: vestiti a strati (cinghie sulla tunica, cintura sul grembiule), benda infilata nel polsino dello stivale, guanto attorno al manico, palpebre sugli occhi, baffi sotto il naso.
 - Brevi e visibili solo cercandole: grembiule sul polsino dello stivale sinistro nello schiacciamento (fotogrammi 121-141), guanto e benda destri che sfiorano la tunica al colpo (117), fibbia destra nella tunica (149), coppa sinistra delle cuffie e cinghia (121), cintura e telaio (109), benda destra e manico (85-89).
 - Non più presenti: baffi e cinghia, campana e telaio, pelle e stivale.
+
+## Esito (11/11/2026)
+
+Agostino ha respinto l'aspetto del personaggio (R-0011). Le voci R-0001…R-0008 e R-0010 restano senza approvazione:
+il lavoro è fermo e non va ripreso senza una sua richiesta nuova.
+
+## PASSAGGIO (11/11/2026)
+
+- **Stato: rosso.** Personaggio respinto per l'aspetto. Lavoro fermo su sua indicazione.
+- **Sintesi**: modello, materiali, scheletro (79 ossa), animazione di 240 fotogrammi, studio, esportazione GLB e suono
+  sono nel ramo `claude/project-thread-nwjmec`, ultimo commit del lavoro `cab1243`. Tutto si ricostruisce con
+  `blender -b -P 3d/campanaro/scripts/build.py -- --stage all`. Il test dei piedi passa. Il render finale Cycles è
+  arrivato a 120 fotogrammi su 240 e non è nella repository; il video finale non esiste. La seconda revisione
+  indipendente non è finita (limite settimanale di utilizzo). La pagina di consegna non è stata pubblicata.
+- **Voci aperte**: nessuna in lavoro. R-0011 respinta; le altre restano «da mostrare» senza approvazione.
+- **Rischi**: se si vuole riprovare, il modello va rifatto con un altro metodo (scolpito o generato dal disegno, con
+  spesa da approvare); di questo lavoro si possono riusare scheletro, animazione, controllo dei piedi, studio e script
+  di esportazione, ma i pesi vanno rifatti sul modello nuovo.
+- **Cosa NON fare**: non riprendere il render, non rilanciare revisioni, non ritoccare ancora questo modello: altri
+  giri di correzioni non cambiano il giudizio. Leggere prima la lezione in `docs/lezioni/`.
 
