@@ -46,6 +46,8 @@ export class Scena {
     this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, 1, 90);
     this.incl = 67; this.margine = { su: 0, giu: 0, sx: 10, dx: 10 }; this.raggio = new T.Raycaster();
     this.#luci(); this.#terra(); this.#fisse(); this.ospite = new Ospite(this);
+    // Un dito che lascia il tavolo in velocità sembra uno scorrimento: il telefono si tiene il tocco dopo per «fermarlo», e un «Annulla» premuto subito si perdeva. Sul tavolo non c'è niente da far scorrere
+    canvas.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.spenta = true; this.persa?.(); });
     canvas.addEventListener('webglcontextrestored', () => { this.spenta = false; this.vuote = this.viste = 0; this.#ambiente(); this.r.shadowMap.needsUpdate = true; this.disegna(); });
     this.giro = this.giro.bind(this);

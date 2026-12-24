@@ -24,5 +24,8 @@ Un'attesa fissa è una scommessa sulla velocità della macchina. Un'attesa senza
 - **Fatto**: se l'app si chiude, la prova Android se ne accorge subito e scrive il motivo che dà il telefono. La riapre solo se è il riavvio dei servizi Google; per ogni altro motivo è rossa.
 - **Fatto**: uno scatto appeso si chiude di forza e si rifà, e mentre si scatta il gioco non disegna (`fotografo.mjs`, `prova-ios.js`).
 - **Fatto**: chi fotografa il gioco prima rimette il rivale a occhi aperti (`svegli` in `strumenti/vetrina/comune.cjs`).
+- **Fatto**: poche ore dopo aver scritto questa lezione l'ho violata due volte. Una prova nuova aspettava 0,4 secondi fissi, un'altra
+  leggeva i dati un attimo dopo averli salvati: rosse su GitHub tutte e due, senza colpa del gioco. Ricordarselo non basta, quindi ora
+  un test (`test/contenuti.test.js`) dice di no a ogni prova che aspetta un tempo fisso dentro la pagina. Ha trovato subito altre due attese vecchie.
 - **Sempre**: una prova diventata più paziente si ricontrolla col gioco rotto, per essere sicuri che sappia ancora dire di no.
 - **Sempre**: ogni attesa ha un limite di tempo vero e, quando scade, dice che cosa aspettava e perché non è arrivato.

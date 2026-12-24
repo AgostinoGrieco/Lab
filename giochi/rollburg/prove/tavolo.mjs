@@ -46,6 +46,6 @@ await caso('nel menu siede il personaggio dell’icona, e poi lascia il posto', 
   }
 });
 await caso('una frase finita non lascia una pillola vuota', async () => { // su un telefono lento le parole si toglievano prima che la dissolvenza cominciasse
-  const x = await apri({ dati: { partita: await aMeta({ giro: 3 }) } }); await x.premi('Riprendi'); await x.libero(); const q = await x.gioco(async () => { const T = __gioco.tavolo, D = T.dritta, vede = () => +getComputedStyle(D).opacity; T.dici('ciao'); await new Promise((ok) => setTimeout(ok, 400)); const piena = vede(); D.textContent = ''; return { piena, vuota: vede() }; }); ok(q.piena === 1 && q.vuota === 0, `con le parole si vede (${q.piena}), senza no (${q.vuota})`); await x.chiudi();
+  const x = await apri({ dati: { partita: await aMeta({ giro: 3 }) } }); await x.premi('Riprendi'); await x.libero(); const q = await x.gioco(async () => { const T = __gioco.tavolo, D = T.dritta, vede = () => +getComputedStyle(D).opacity; await __finche(() => { if (D.textContent !== 'ciao') T.dici('ciao'); return vede() === 1; }, 'la frase si vede'); const piena = vede(); D.textContent = ''; return { piena, vuota: vede() }; }); ok(q.piena === 1 && q.vuota === 0, `con le parole si vede (${q.piena}), senza no (${q.vuota})`); await x.chiudi();
 });
 await fine();

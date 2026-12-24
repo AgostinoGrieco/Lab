@@ -83,6 +83,11 @@ test('nessun pezzo di codice finito dentro un commento', () => { // è successo:
   const src = new URL('../src/', import.meta.url), male = []; for (const f of readdirSync(src).filter((f) => f.endsWith('.js'))) readFileSync(new URL(f, src), 'utf8').split('\n').forEach((r, i) => { const c = r.match(/(?<![:'"`\\/])\/\/(?!\/)(.*)$/)?.[1]; if (c && /[\w.]+\([^()]*\)\s*;|\bconst \w+ =|=> \{|\bawait |\breturn /.test(c)) male.push(`${f}:${i + 1} ${c.slice(0, 80)}`); });
   assert.deepEqual(male, []);
 });
+// «aspetta mezzo secondo e guarda» è una scommessa sulla velocità della macchina: su GitHub, più lento, è rosso senza colpa del gioco. Dentro la pagina si usa __finche (prove/base.mjs)
+test('nessuna prova nel browser aspetta un tempo fisso dentro la pagina', () => {
+  const D = new URL('../prove/', import.meta.url), male = readdirSync(D).filter((f) => f.endsWith('.mjs') && f !== 'base.mjs').flatMap((f) => [...readFileSync(new URL(f, D), 'utf8').matchAll(/new Promise\(\((\w+)\) => setTimeout\(\1, ?\d+/g)].map((m) => `${f}: ${m[0]}`));
+  assert.deepEqual(male, []);
+});
 // su GitHub le prove nel browser sono divise fra più macchine: una prova dimenticata non girerebbe mai, e il giro sarebbe verde lo stesso
 test('ogni prova nel browser gira anche su GitHub, una volta sola', () => {
   const prove = readdirSync(new URL('../prove/', import.meta.url)).filter((f) => f.endsWith('.mjs') && !['base.mjs', 'tutte.mjs'].includes(f)).map((f) => f.replace('.mjs', '')).sort();
