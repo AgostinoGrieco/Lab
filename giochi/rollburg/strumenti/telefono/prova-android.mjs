@@ -1,6 +1,6 @@
 // Prova l'app su un Android acceso (vero o simulato): la apre, tocca, gioca, ruota, ingrandisce le scritte, chiude e riapre.
 // Uso: node strumenti/telefono/prova-android.mjs <file apk> <cartella per le foto>
-// Variabili: PIEGA=1 prova anche a piegare lo schermo; SOLO=menu guarda soltanto se il menu è disegnato bene; SOLO=vecchio controlla l'avviso sui telefoni troppo vecchi.
+// Variabili: PIEGA=1 prova anche a piegare lo schermo; SOLO=vecchio controlla l'avviso sui telefoni troppo vecchi.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -31,12 +31,12 @@ const tocca = async (x, y) => { await dito('touchStart', x, y); await dormi(60);
 const premi = async (sel, testo) => { const q = await val(`const L = [...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.offsetParent !== null && new RegExp(${JSON.stringify(testo || '')}).test(e.textContent)); if (!L[0]) return null; L[0].scrollIntoView({ block: 'nearest' }); const b = L[0].getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }`); if (!q) { controlla(false, `tasto «${testo || sel}» in vista`); return; } await tocca(q.x, q.y); await dormi(400); };
 // I pezzi del menu sono disegnati dove la pagina crede che siano? Si guardano i colori veri dello schermo. La pagina comincia sotto la barra dell'ora:
 // di quanto non si sa, quindi si cerca UNO spostamento solo che vada bene per tutti i punti insieme. Se i pezzi sono sparpagliati non si trova.
-const menuGiusto = async (quando, conta = true) => {
+const menuGiusto = async (quando) => {
   const q = await val(`const b = document.querySelector('.piede .primo').getBoundingClientRect(), v = [...document.querySelectorAll('.piede .voce')].map((e) => e.getBoundingClientRect()); return { d: devicePixelRatio, blu: [[b.x + 26, b.y + 14], [b.right - 26, b.y + 14], [b.x + 26, b.bottom - 16], [b.right - 26, b.bottom - 16]], chiari: v.flatMap((e) => [[e.right - 8, e.y + 14], [e.right - 8, e.bottom - 14]]) }`);
   const g = schermo(); let o = 0; while (o < 4000 && g.readUInt32LE(o) * g.readUInt32LE(o + 4) * 4 + 16 !== g.length - o) o++; const W = g.readUInt32LE(o), testa = o + 16;
   const colore = ([x, y], giu) => { const i = testa + (Math.round((y + giu) * q.d) * W + Math.round(x * q.d)) * 4; return [g[i], g[i + 1], g[i + 2]]; }, blu = ([r, , b]) => b > 90 && b > r + 50, chiaro = ([r, v, b]) => r > 225 && v > 225 && b > 215;
   let ok = -1; for (let giu = 0; giu <= 80 && ok < 0; giu++) if (q.blu.every((p) => blu(colore(p, giu))) && q.chiari.every((p) => chiaro(colore(p, giu)))) ok = giu;
-  (conta ? controlla : (si, che) => dici(si ? 'sì' : 'no', che))(ok >= 0, `il menu è disegnato al posto giusto (${quando})${ok >= 0 ? `, ${ok} punti sotto il bordo dello schermo` : ' ' + JSON.stringify([...q.blu, ...q.chiari].map((p) => colore(p, 0)))}`); return ok >= 0;
+  controlla(ok >= 0, `il menu è disegnato al posto giusto (${quando})${ok >= 0 ? `, ${ok} punti sotto il bordo dello schermo` : ' ' + JSON.stringify([...q.blu, ...q.chiari].map((p) => colore(p, 0)))}`); return ok >= 0;
 };
 const pronta = () => aspetta(`document.documentElement.dataset.pronto === '1'`, 'il gioco è pronto', 120);
 const apri = async () => { sh(`am start -W -n ${APP}/.MainActivity`); await collega(); await pronta(); };
@@ -54,12 +54,6 @@ if (process.env.SOLO === 'vecchio') { sh(`am start -W -n ${APP}/.MainActivity`);
 await apri();
 dici('telefono', sh('getprop ro.product.model').trim(), 'Android', sh('getprop ro.build.version.release').trim(), '| pagina', JSON.stringify(await val(`const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'); return { misura: innerWidth + 'x' + innerHeight, punti: devicePixelRatio, browser: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], grafica: x && g.getParameter(x.UNMASKED_RENDERER_WEBGL), bordi: ['top', 'bottom'].map((l) => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ')'; document.body.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; }), parti: Object.keys(Capacitor.Plugins) }`)));
 dici('avvio in secondi', ((Date.now() - t0) / 1000).toFixed(0)); await dormi(4000); foto('01-menu'); await menuGiusto('appena aperto');
-if (process.env.SOLO === 'menu') { // che cosa lo rimette a posto? Serve a distinguere un difetto del gioco da uno della grafica finta
-  const V = { 'senza tavolo': '#campo { display: none }', 'tavolo in uno strato suo': '#campo { will-change: transform }', 'scritte in uno strato solo': '#radice { will-change: transform }', 'pezzi in strati loro': '.testata, .piede, .angolo { will-change: transform }', 'senza ombre': '* { box-shadow: none !important; text-shadow: none !important; filter: none !important }', 'pagina che non scorre': 'html, body, #radice, #radice > * { overflow: visible !important }', 'fondo pieno': 'html, body { background: none !important }' };
-  await dormi(9000); foto('02-menu-dopo'); await menuGiusto('dopo 9 secondi', false); let i = 3;
-  for (const [nome, css] of Object.entries(V)) { await val(`const s = document.createElement('style'); s.id = 'variante'; s.textContent = ${JSON.stringify(css)}; document.head.append(s)`); await dormi(3000); foto(`${String(i++).padStart(2, '0')}-${nome.replace(/ /g, '-')}`); await menuGiusto(nome, false); await val(`document.getElementById('variante').remove()`); await dormi(1500); }
-  await val('__gioco.scena.spenta = true'); await dormi(3000); foto(`${i++}-tavolo-fermo`); await menuGiusto('tavolo fermo', false); await val('__gioco.scena.spenta = false'); await val('__gioco.S.inizio()'); await dormi(3000); foto(`${i++}-menu-rifatto`); await menuGiusto('menu rifatto', false); chiudi();
-}
 await premi('.piede .primo'); await aspetta(`__gioco.app.enigma.p`, 'la prima lezione'); await dormi(2500); foto('02-lezione');
 for (let g = 0; g < 2; g++) { const q = await val('const E = __gioco.app.enigma, S = E.scena || __gioco.scena, c = E.p.casella(0), j = E.p.t.vicini[c * 4]; return { a: S.proietta(c, 0.4), b: S.proietta(j, 0.3) }'); await dito('touchStart', q.a.x, q.a.y); for (let i = 1; i <= 6; i++) { await dito('touchMove', q.a.x + ((q.b.x - q.a.x) * i) / 6, q.a.y + ((q.b.y - q.a.y) * i) / 6); await dormi(30); } await dito('touchEnd'); await dormi(2500); }
 if (await aspetta('__gioco.M.lezioni >= 1 || __gioco.app.foglio', 'la prima lezione si finisce trascinando il dado', 45)) dici('sì la prima lezione si finisce trascinando il dado'); await dormi(1500); foto('03-lezione-fatta');
