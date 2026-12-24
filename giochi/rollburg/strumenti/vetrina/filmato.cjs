@@ -4,8 +4,8 @@
 // Il tempo della pagina è finto e avanza di 1/30 di secondo a scatto: viene fluido anche su una macchina lenta. I suoni sono quelli del gioco, presi mentre suonano.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), { PAG, LANCIO, OROLOGIO, giocata, riprendi } = require('./comune.cjs'), FPS = 30;
 const DADI = [{ 3: 3, 5: 1 }, { 4: 6 }, { 6: 2, 2: 3 }];
-const SCENE = {
-  1: { t: ['Fai rotolare un dado.\nIl numero sopra\ndiventa un paese.', 'Roll a die.\nThe number on top\nbecomes a village.'], seme: 27, giro: 0, ambiente: 'prato', opz: {} },
+const SCENE = { // didascalie di due righe al massimo: la terza finisce sul cappello del rivale
+  1: { t: ['Il numero sopra\ndiventa un paese.', 'The number on top\nbecomes a village.'], seme: 27, giro: 0, ambiente: 'prato', opz: {} },
   2: { t: ['Il numero più alto vince.\nMa l’1 batte il 6.', 'The higher number wins.\nBut a 1 beats a 6.'], seme: 119, giro: 7, ambiente: 'prato', opz: {}, coda: 1 }, // il terzo passo è un 1 che prende un 6
   3: { t: ['Forgia le facce:\nmura, cannoni, coloni.', 'Forge the faces:\nwalls, cannons, settlers.'], seme: 22, giro: 5, ambiente: 'duna', opz: { citta: 4, facce1: DADI, facce2: DADI } },
   4: { t: ['Niente fortuna.\nVince chi pensa meglio.', 'No luck.\nThe better thinker wins.'], seme: 518, giro: 11, ambiente: 'prato', opz: {}, chiudi: true, fine: true }, // all'ultimo turno si è sotto di 2 e si vince, qualunque cosa risponda il rivale
