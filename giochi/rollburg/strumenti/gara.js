@@ -8,6 +8,7 @@ import { nuovaTerra } from '../src/terre.js';
 const fino = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
 export function giocatore(nome) {
   if (nome === 'caso') return (t) => { const b = new Uint8Array(64); return (pos, r) => { const n = pos.legali(b); return [n ? b[(r() * n) | 0] : PASSA]; }; };
+  if (nome.startsWith('S')) { const [svista, viste] = nome.slice(1).split('x').map(Number); return (t) => { const c = new Cervello(t); return (pos, r) => fino(turnoComputer(c, pos.s, { svista, viste }, r)); }; } // es. S0.5x12
   if (nome.startsWith('L')) { const l = Number(nome.slice(1)); return (t) => { const c = new Cervello(t); return (pos, r) => fino(turnoComputer(c, pos.s, l, r)); }; }
   const [m, ris, seg, lar] = nome.split('-').map(Number); // es. 12-20-0-0
   return (t) => { const c = new Cervello(t); return (pos) => c.subito(pos.s, { mosse: m, risposte: ris || 1e9, seguito: seg || 0, seguitoLargo: lar || 14 }).a; };

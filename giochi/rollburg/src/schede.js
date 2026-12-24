@@ -9,13 +9,14 @@ import { LEZIONI, PRIMA } from './lezioni.js';
 import { terraDaSeme } from './terre.js';
 import { oggi, quale, scrivi } from './giorni.js';
 import { condividi } from './telefono.js';
-import LIBRI from './dati/rompicapo.json';
-import GIORNI from './dati/giorni.json';
+import LIBRI from './dati/rompicapo.json' with { type: 'json' };
+import GIORNI from './dati/giorni.json' with { type: 'json' };
 
 const AMB = ['prato', 'duna', 'neve', 'laguna', 'sera'];
 export const NOMI_LIBRI = Object.keys(LIBRI);
 export const libero = (l) => l === 0 || M.sbloccato;
 export const fatto = (id) => M.rompicapo[id];
+export const stelleLibro = (l) => LIBRI[NOMI_LIBRI[l]].reduce((a, r, i) => a + (fatto(l + '-' + i) ? stelle(fatto(l + '-' + i).p, r[6]) : 0), 0);
 const segnaStelle = (n) => h('span.stelle', { 'aria-label': n + '/3' }, [0, 1, 2].map((i) => h('i' + (i < n ? '.si' : ''), {}, '★')));
 
 // ---------- lezioni: partono da sole la prima volta
@@ -37,8 +38,8 @@ export function giocaRompicapo(l, i) {
   const { def, minimo } = espandi(LIBRI[NOMI_LIBRI[l]][i]); apriTavolo(app.enigma, { tipo: 'enigma', id: l + '-' + i, l, i, def, minimo, titolo: `${nomeLibro(l)} ${i + 1}`, seme: l * 100 + i, ambiente: AMB[l], salva: false });
 }
 S.rompicapo = () => {
-  app.tavolo.esci(); app.enigma.esci(); const corpo = h('div.corpo');
-  LIBRI && NOMI_LIBRI.forEach((n, l) => { const L = LIBRI[n], si = libero(l), presi = L.reduce((a, _, i) => a + (fatto(l + '-' + i) ? stelle(fatto(l + '-' + i).p, L[i][6]) : 0), 0);
+  app.tavolo.esci(); app.enigma.esci(); const g = oggi(), f = M.giorni[g], corpo = h('div.corpo', {}, h('div.oggi', {}, bottone('voce', [icona('calendario'), h('span', {}, t('giorno'), h('small', {}, scrivi(g))), f ? segnaStelle(stelle(f.p, giocoDi(g)[6])) : icona('freccia', 20)], clic(() => S.giorno())), bottone('testuale', t('giorniPassati'), clic(() => S.archivio()))));
+  LIBRI && NOMI_LIBRI.forEach((n, l) => { const L = LIBRI[n], si = libero(l), presi = stelleLibro(l);
     corpo.append(h('section.libro', {}, h('div.testa', {}, h('h3', {}, nomeLibro(l)), si ? h('span.conta', {}, `★ ${presi}/${L.length * 3}`) : h('span.conta', {}, icona('lucchetto', 18))),
       si ? h('div.griglia', {}, L.map((_, i) => { const f = fatto(l + '-' + i); return bottone('casella' + (f ? '.fatta' : ''), [h('b', {}, String(i + 1)), f ? segnaStelle(stelle(f.p, L[i][6])) : null], clic(() => giocaRompicapo(l, i))); })) : bottone('chiuso', [h('span', {}, t('chiusoLibro', L.length)), icona('freccia', 20)], clic(() => S.negozio())))); });
   mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('rompicapo'))), corpo));
@@ -47,8 +48,8 @@ S.rompicapo = () => {
 // ---------- sfida del giorno
 export const giocoDi = (g) => GIORNI[quale(g, GIORNI.length)];
 S.giorno = (g = oggi()) => { const { def, minimo } = espandi(giocoDi(g)); apriTavolo(app.enigma, { tipo: 'enigma', giorno: g, def, minimo, titolo: t('sfidaDel', scrivi(g)), seme: 7000 + g, ambiente: AMB[quale(g, 5)], salva: false }); };
-S.archivio = () => { app.tavolo.esci(); app.enigma.esci(); const ora = oggi(), L = []; for (let g = ora; g > ora - 60; g--) L.push(g);
-  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('giorniPassati'))), h('div.corpo', {}, h('div.griglia.larga', {}, L.map((g) => { const f = M.giorni[g], si = g === ora || M.sbloccato || f; return bottone('casella' + (f ? '.fatta' : ''), [h('b', {}, scrivi(g, true)), f ? segnaStelle(stelle(f.p, giocoDi(g)[6])) : si ? null : icona('lucchetto', 16)], clic(() => (si ? S.giorno(g) : S.negozio()))); })))));
+S.archivio = () => { app.tavolo.esci(); app.enigma.esci(); const ora = oggi(), L = []; for (let g = ora; g > ora - 90; g--) L.push(g);
+  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.rompicapo()), { 'aria-label': t('indietro') }), h('h2', {}, t('giorniPassati'))), h('div.corpo', {}, h('div.griglia.larga', {}, L.map((g) => { const f = M.giorni[g], si = g === ora || M.sbloccato || f; return bottone('casella' + (f ? '.fatta' : ''), [h('b', {}, scrivi(g, true)), f ? segnaStelle(stelle(f.p, giocoDi(g)[6])) : si ? null : icona('lucchetto', 16)], clic(() => (si ? S.giorno(g) : S.negozio()))); })))));
 };
 
 // ---------- fine di un rompicapo o di una lezione
@@ -59,5 +60,5 @@ export function esitoEnigma({ passi, minimo, aiutato, cfg }) {
   const rifai = bottone('secondo', t('riprova'), clic(() => { chiudiFoglio(); apriTavolo(app.enigma, cfg); })), L = cfg.l !== undefined && LIBRI[NOMI_LIBRI[cfg.l]];
   const copia = bottone('secondo', [icona('condividi'), t('condividi')], async (e) => { const r = await condividi(testo), b = e.target.closest('button'); if (r === 'copiato') b.textContent = t('copiato'); else if (r === 'amano') b.replaceWith(h('textarea.testo', { readonly: true, rows: 3 }, testo)); });
   apriFoglio([h('div.esito', {}, segnaStelle(st), h('h2', {}, passi <= minimo ? t('perfetto') : t('risoltoT')), h('p', {}, riga + (aiutato ? ` · ${t('conAiuto')}` : '')), cfg.giorno !== undefined && cfg.giorno === oggi() && h('p', {}, t('domani'))),
-    cfg.giorno !== undefined ? copia : null, h('div.bottoni', {}, passi <= minimo ? bottone('secondo', t('casa'), clic(() => (L ? S.rompicapo() : S.inizio()))) : rifai, L && cfg.i + 1 < L.length ? bottone('primo', t('avanti'), clic(() => giocaRompicapo(cfg.l, cfg.i + 1))) : bottone('primo', t('casa'), clic(() => (L ? S.rompicapo() : S.inizio()))))], { velo: false, chiudibile: false });
+    cfg.giorno !== undefined ? copia : null, h('div.bottoni', {}, passi > minimo ? rifai : L ? bottone('secondo', t('casa'), clic(() => S.rompicapo())) : null, L && cfg.i + 1 < L.length ? bottone('primo', t('avanti'), clic(() => giocaRompicapo(cfg.l, cfg.i + 1))) : bottone('primo', t('casa'), clic(() => (L ? S.rompicapo() : S.inizio()))))], { velo: false, chiudibile: false });
 }

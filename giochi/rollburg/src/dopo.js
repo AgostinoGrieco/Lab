@@ -1,0 +1,42 @@
+// Dopo la partita: la mossa sfuggita, da rivedere sul tavolo o da rigiocare. E le statistiche.
+import { app, S, clic, apriTavolo, mostraPagina } from './app.js';
+import { h, icona, bottone } from './ui.js';
+import { t } from './testi.js';
+import { M } from './memoria.js';
+import { Partita, PASSA } from './regole.js';
+import { rivedi } from './analisi.js';
+import { stima, probabilita } from './forza.js';
+import { SQUADRE } from './scena.js';
+import { NOMI_LIBRI, stelleLibro } from './schede.js';
+import { REGIONI } from './viaggio.js';
+import { statoRegione } from './mappa.js';
+
+const fotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
+// riquadro da mettere nel foglio di fine partita: si riempie da solo quando il conto è pronto
+export function riquadroSfuggita(e) {
+  const T = app.tavolo, vita = T.vita, testo = h('p', {}, t('cercoSf')), tasti = h('div.bottoni', { hidden: true }), el = h('section.sfuggita', {}, h('h3', {}, icona('lampada', 20), t('sfuggita')), testo, tasti);
+  (async () => {
+    const g = rivedi(T.terra, e.mosse, T.io); let x; await app.scena.pausa(500);
+    do { const q = performance.now(); do x = g.next(); while (!x.done && performance.now() - q < 7); if (!x.done) await fotogramma(); if (!el.isConnected && T.vita !== vita) return; } while (!x.done);
+    const z = x.value; if (!z) { testo.textContent = t('nessunaSf'); return; } const n = Math.round(z.paesi);
+    testo.textContent = z.decisivo ? t('sfDecisiva', z.giro + 1) : n === 1 ? t('sfuggitaUno', z.giro + 1) : t('sfuggitaT', z.giro + 1, n); tasti.hidden = false;
+    tasti.append(bottone('secondo', t('mostrami'), clic(() => mostra(T, z))), bottone('secondo', t('daQui'), clic(() => { const mosse = e.mosse.slice(0, z.da); apriTavolo(T, { ...e.cfg, tipo: 'prova', origine: e.cfg.origine || e.cfg.tipo, salva: false }, mosse); })));
+  })(); return el;
+}
+async function mostra(T, z) {
+  const f = app.foglio, vita = T.vita, sc = app.scena; if (!f || f.hidden) return; f.hidden = true; const p = new Partita(T.terra), qui = () => T.vita === vita && app.foglio === f;
+  p.carica(z.s); sc.finisciSubito(); sc.velocita = 1; sc.allinea(p); T.cifre.replaceChildren(); T.dici(t('eriQui', z.giro + 1)); sc.segna([]); await sc.pausa(1100);
+  for (const m of z.meglio) { if (!qui()) return; if (m === PASSA) break; const k = m >> 2, ev = []; sc.segna([{ c: p.casella(k), colore: SQUADRE[T.io].ui }]); sc.solleva(k, true); await sc.pausa(420); if (!qui()) return; sc.segna([]); sc.pose[k].alto = 0; p.gioca(m, ev); p.n = 0; await sc.racconta(ev, p, 420); await sc.pausa(360); }
+  if (!qui()) return; T.dici(t('cosiMeglio')); await sc.pausa(1700); if (!qui()) return; T.dici(''); sc.allinea(T.p); T.mostraCifre(); f.hidden = false;
+}
+
+S.statistiche = () => {
+  app.tavolo.esci(); app.enigma.esci(); const F = stima(M.forzaDati), tot = Object.values(M.giocate).reduce((a, b) => a + b, 0), corpo = h('div.corpo', {});
+  corpo.append(h('section.forza', {}, h('h3', {}, t('forza')), F ? h('div.numerone', {}, h('b', {}, String(F.forza)), h('span', {}, '± ' + F.errore)) : null, h('p', {}, F ? t('forzaT', Math.round(100 * probabilita(F.forza, vicino(F.forza))), t('l' + vicino(F.forza))) : t('forzaNo'))));
+  corpo.append(h('section', {}, h('h3', {}, t('libera')), h('div.righe', {}, [1, 2, 3, 4, 5, 6, 7].map((l) => { const g = M.giocate[l] || 0, v = M.vinte[l] || 0; return h('div.rigaS', {}, h('span', {}, t('l' + l)), h('div.barra2', {}, h('i', { style: { width: g ? (100 * v) / g + '%' : '0' } })), h('b', {}, g ? `${v}/${g}` : '–')); }))));
+  const st = NOMI_LIBRI.map((_, l) => stelleLibro(l)), terre = REGIONI.reduce((a, _, r) => a + statoRegione(r).passo, 0), giorni = Object.values(M.giorni);
+  corpo.append(h('section.caselle3', {}, dato(terre + '/40', 'terreVinte'), dato('★ ' + st.reduce((a, b) => a + b, 0), 'rompicapo'), dato(String(giorni.length), 'sfideFatte')));
+  void tot; mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('statistiche'))), corpo));
+};
+const dato = (n, k) => h('div', {}, h('b', {}, n), h('span', {}, t(k)));
+const vicino = (f) => [1, 2, 3, 4, 5, 6, 7].reduce((a, l) => (Math.abs(probabilita(f, l) - 0.5) < Math.abs(probabilita(f, a) - 0.5) ? l : a), 1);

@@ -1,8 +1,8 @@
 // Il computer avversario. Usa le stesse regole del giocatore, non vede niente di nascosto (non c'è niente di nascosto)
 // e non riceve mai aiuti: i livelli cambiano solo quanto lontano guarda e quanto spesso si distrae.
-import { Partita, SOPRA, GIRA, PASSA, FACCE, LIBERI, batte, caso } from './regole.js';
+import { Partita, SOPRA, GIRA, PASSA, FACCE, LIBERI, batte, difesa, caso } from './regole.js';
 
-export const PESI = { casa: 10, solido: [0, 0.6, 1.2, 2, 3.2, 4.8, 6], mura: 3, vicino: 2.2, vicino2: 0.7, vuota: 1, presa: 1.7, faccia: 0.45, calo: 0.85 };
+export const PESI = { casa: 10, solido: [0, 0.6, 1.2, 2, 3.2, 4.8, 6], vicino: 2.2, vicino2: 0.7, vuota: 1, presa: 1.7, faccia: 0.45, calo: 0.85 };
 
 const B = new Uint8Array(64);
 for (let a = 1; a < 7; a++) for (let b = 0; b < 7; b++) B[a * 8 + b] = batte(a, b) ? 1 : 0;
@@ -22,7 +22,7 @@ export class Cervello extends Partita {
     for (let i = 0; i < t.N; i++) for (let f = 0; f < 4; f++) {
       const val = t.valore[i] + (f >> 1);
       for (let o = 1; o < 3; o++) for (let n = 0; n < 8; n++) {
-        const x = w.casa * val + ((w.solido[n] || 0) + (f & 1 ? w.mura : 0)) * val * tardi;
+        const x = w.casa * val + (w.solido[difesa(n, f)] || 0) * val * tardi;
         tav[(i * 4 + f) * 32 + o * 8 + n] = o === 1 ? x : -x;
       }
     }
@@ -46,14 +46,14 @@ export class Cervello extends Partita {
     for (let d = 0; d < 4; d++) {
       const j = vicini[c * 4 + d]; if (j < 0) continue;
       const o2 = GIRA[o * 4 + d], su = SOPRA[o2], z = s[j], zo = z >> 3, f = s[N + j], sp = simboli[k * 8 + su];
-      let g = (zo === 0 ? w.vuota : zo === q ? 0 : (B[su * 8 + (z & 7)] || sp === FACCE.SPIA) ? (f & 1 ? 0.5 : w.presa) : 0) * (valore[j] + (f >> 1));
+      let g = (zo === 0 ? w.vuota : zo === q ? 0 : (B[su * 8 + difesa(z & 7, f)] || sp === FACCE.SPIA) ? w.presa : 0) * (valore[j] + (f >> 1));
       if (sp) g += w.faccia;
       u += g * w.vicino;
       for (let e = 0; e < 4; e++) {
         const j2 = vicini[j * 4 + e]; if (j2 < 0 || j2 === c) continue;
         const z2 = s[j2], y = z2 >> 3; if (y === q) continue;
         const su2 = SOPRA[GIRA[o2 * 4 + e]];
-        u += w.vicino2 * (y === 0 ? w.vuota : B[su2 * 8 + (z2 & 7)] ? w.presa : 0) * valore[j2];
+        u += w.vicino2 * (y === 0 ? w.vuota : B[su2 * 8 + difesa(z2 & 7, s[N + j2])] ? w.presa : 0) * valore[j2];
       }
     }
     return u;
@@ -137,7 +137,7 @@ export const LIVELLI = [
   { id: 6, mosse: 24, risposte: 40, seguito: 3, seguitoLargo: 14 },
 ];
 export function* turnoComputer(cervello, s, livello, r) {
-  const L = LIVELLI[livello - 1];
+  const L = livello.viste || livello.mosse ? livello : LIVELLI[livello - 1];
   if (L.svista && r() < L.svista) {
     cervello.pronto(s);
     const tutte = cervello.finali(cervello.turno), viste = [];

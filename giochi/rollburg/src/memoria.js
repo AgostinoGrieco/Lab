@@ -1,6 +1,6 @@
 // Il salvataggio sta solo sul telefono. Nessun account, nessun dato spedito.
 const CHIAVE = 'rollburg-1';
-const BASE = { v: 1, lingua: null, suoni: true, vibra: true, riduci: null, auto: false, cifre: false, lezioni: 0, partita: null, forza: 800, vinte: {}, giocate: {}, giorni: {}, rompicapo: {}, viaggio: { fatte: {}, facce: [], ora: null }, sbloccato: false, ultimoLivello: 2, volte: 0 };
+const BASE = { v: 1, lingua: null, suoni: true, vibra: true, riduci: null, auto: false, cifre: false, lezioni: 0, partita: null, forzaDati: {}, vinte: {}, giocate: {}, giorni: {}, rompicapo: {}, viaggio: {}, sbloccato: false, fucina: [{ 5: 3 }, { 3: 1 }, { 4: 2 }], forgiati: false, ultimoLivello: 2, volte: 0 };
 let dati = structuredClone(BASE), fuori = null, timer = 0;
 const unisci = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') unisci(a[k], b[k]); else a[k] = b[k]; return a; };
 export async function apri(deposito) { // deposito: quello dell'app (Preferences), altrimenti il browser

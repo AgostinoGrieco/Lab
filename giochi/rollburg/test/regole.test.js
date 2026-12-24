@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Partita, Terra, ORIENTA, SOPRA, GIRA, SPECCHIO, FACCE, PASSA, batte, caso } from '../src/regole.js';
+import { Partita, Terra, ORIENTA, SOPRA, GIRA, SPECCHIO, FACCE, PASSA, batte, caso, difesa } from '../src/regole.js';
 import { terraDaSeme, nuovaTerra } from '../src/terre.js';
 
 const N = 0, E = 1, S = 2, O = 3;
@@ -80,6 +80,11 @@ test('ogni faccia speciale fa quello che promette', () => {
   { const { p } = prova(FACCE.CANNONE, [[4, 2, 1], [6, 2, 5], [8, 1, 3]]); assert.equal(p.s[4], 0); assert.equal(p.numero(6), 4); assert.equal(p.numero(8), 3); }
   { const { p } = prova(FACCE.BANDIERA, [[4, 1, 6], [6, 1, 2], [8, 2, 3]]); assert.equal(p.numero(4), 6); assert.equal(p.numero(6), 3); assert.equal(p.numero(8), 3); }
   { const { p } = prova(FACCE.SPIA, [[7, 2, 6]]); assert.equal(p.padrone(7), 1); assert.equal(p.numero(7), 5); }
-  { const { p } = prova(FACCE.VENTO); assert.equal(p.azioni, 3); p.gioca(S); p.gioca(N); assert.equal(p.azioni, 1, 'il vento spinge una volta sola per turno'); }
-  { const { p, ev } = prova(FACCE.NIENTE, [[7, 2, 3, 1]]); assert.equal(p.padrone(7), 2); assert.equal(p.segni(7), 0); assert.ok(ev.some((e) => e.t === 'crollaMura')); }
+  { const { p } = prova(FACCE.VENTO); assert.equal(p.azioni, 2, 'su una casella vuota il vento non spinge'); }
+  { const { p } = prova(FACCE.VENTO, [[7, 1, 2]]); assert.equal(p.azioni, 3); p.gioca(S); p.gioca(N); assert.equal(p.azioni, 1, 'il vento spinge una volta sola per turno'); }
+  // le mura: un 4 si difende come un 5, un 3 come un 4; quando il paese cambia padrone le mura spariscono
+  { const { p } = prova(FACCE.NIENTE, [[7, 2, 4, 1]]); assert.equal(p.padrone(7), 2); assert.equal(p.segni(7), 1); }
+  { const { p } = prova(FACCE.NIENTE, [[7, 2, 3, 1]]); assert.equal(p.padrone(7), 1); assert.equal(p.segni(7), 0); }
+  { const { p, ev } = prova(FACCE.CANNONE, [[6, 2, 4, 1]]); assert.equal(p.numero(6), 4); assert.equal(p.segni(6), 0); assert.ok(ev.some((e) => e.t === 'crollaMura')); }
+  assert.equal(difesa(5, 1), 6); assert.equal(difesa(6, 1), 6); assert.equal(difesa(5, 2), 5);
 });

@@ -92,6 +92,9 @@ const Z = new Int32Array(200 * 256);
 { const r = caso(20261224); for (let i = 0; i < Z.length; i++) Z[i] = (r() * 4294967296) | 0; }
 
 // ---------- la partita: una posizione che si modifica e si rimette a posto senza copie
+// le mura fanno difendere un paese come se avesse un numero in più: un 5 con le mura cade solo davanti all'1, come un 6
+export const difesa = (n, segni) => ((segni & 1) && n < 6 ? n + 1 : n);
+
 export class Partita {
   constructor(terra) {
     this.t = terra;
@@ -185,7 +188,7 @@ export class Partita {
 
   // esegue una mossa; se riceve un elenco, ci scrive che cosa è successo (serve alle animazioni)
   gioca(mossa, ev) {
-    const { t, s, occ } = this, { N, P, T, vicini, simboli, dA } = t, p = s[T];
+    const { t, s, occ } = this, { N, P, T, vicini, simboli } = t, p = s[T];
     let gratis = 0;
     if (mossa !== PASSA) {
       const k = mossa >> 2, d = mossa & 3, c = s[P + k * 2], j = vicini[c * 4 + d], o = GIRA[s[P + k * 2 + 1] * 4 + d];
@@ -201,12 +204,10 @@ export class Partita {
       const v = s[j], w = v >> 3, b = v & 7, f = s[N + j];
       if (w === 0) { this.cella(j, p * 8 + n, f & 2); ev?.push({ t: 'fonda', c: j, p, n }); }
       else if (w === p) { if (n > b) { this.cella(j, p * 8 + n, f); ev?.push({ t: 'cresce', c: j, p, n }); } }
-      else if (BATTE[n * 8 + b] || z === FACCE.SPIA) {
-        if (f & 1) { this.cella(j, v, f & 2); ev?.push({ t: 'crollaMura', c: j }); }
-        else { this.cella(j, p * 8 + n, f); if (w !== LIBERI) this.metti(T + PRESI, (s[T + PRESI] + 1) & 255); ev?.push({ t: 'conquista', c: j, p, n, eraDi: w, era: b }); }
-      } else ev?.push({ t: 'passa', c: j });
+      else if (BATTE[n * 8 + difesa(b, f)] || z === FACCE.SPIA) { this.cella(j, p * 8 + n, f & 2); if (w !== LIBERI) this.metti(T + PRESI, (s[T + PRESI] + 1) & 255); ev?.push({ t: 'conquista', c: j, p, n, eraDi: w, era: b }); }
+      else ev?.push({ t: 'passa', c: j });
       if (z) {
-        if (z === FACCE.VENTO) { const bit = 1 << (k < dA ? k : k - dA); if (!(s[T + VENTI] & bit)) { this.metti(T + VENTI, s[T + VENTI] | bit); gratis = 1; ev?.push({ t: 'vento', k, c: j }); } }
+        if (z === FACCE.VENTO) { if (w === p && !s[T + VENTI]) { this.metti(T + VENTI, 1); gratis = 1; ev?.push({ t: 'vento', k, c: j }); } }
         else if (z === FACCE.MURA) { if ((s[j] >> 3) === p && !(s[N + j] & 1)) { this.cella(j, s[j], s[N + j] | 1); ev?.push({ t: 'mura', c: j }); } }
         else if (z === FACCE.ORO) { if ((s[j] >> 3) === p && !(s[N + j] & 2)) { this.cella(j, s[j], s[N + j] | 2); ev?.push({ t: 'oro', c: j }); } }
         else if (z !== FACCE.SPIA && z !== FACCE.MARTELLO) for (let e = 0; e < 4; e++) {

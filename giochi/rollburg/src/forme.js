@@ -4,7 +4,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ORIENTA } from './regole.js';
 
-export const PUNTI = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+import { PUNTI } from './punti.js';
+export { PUNTI };
 export const LATO = 0.74;
 
 // dà a una forma un colore fisso; sq=1 vuol dire «prendi il colore della squadra»
@@ -78,6 +79,24 @@ export function geoPunti(senza = []) {
     for (const [a, b] of PUNTI[k]) { const g = base.clone(), f = k === 1 ? 1.3 : 1; g.scale(f, 1, f); g.applyQuaternion(q); const p = n.clone().multiplyScalar(LATO / 2 - 0.003).addScaledVector(u, a * passo).addScaledVector(v, b * passo); g.translate(p.x, p.y, p.z); pezzi.push(tinta(g, '#ffffff', 1)); } }
   return mergeGeometries(pezzi);
 }
+// faccia forgiata: piastra d'argento coi punti scuri, si riconosce sul dado blu e su quello ambra
+export function geoPiastra(k) {
+  const s = new T.Shape(), h = 0.268, r = 0.075; s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r); s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h); s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r); s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
+  const g = new T.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.008, bevelSegments: 2, curveSegments: 4 }); g.rotateX(-Math.PI / 2); g.translate(0, LATO / 2 - 0.006, 0);
+  const P = [tinta(g, '#E9EEF0')], F = facceDado(), base = new T.SphereGeometry(0.076, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), [u, v] = assi(F[k]), G = GIRO_FACCIA[k].clone().invert(); base.scale(1, 0.24, 1);
+  for (const [a, b] of PUNTI[k]) { const d = base.clone(), f = k === 1 ? 1.3 : 1, p = u.clone().multiplyScalar(a * 0.2).addScaledVector(v, b * 0.2).applyQuaternion(G); d.scale(f, 1, f); d.translate(p.x, LATO / 2 + 0.002, p.z); P.push(tinta(d, '#26323A')); }
+  return mergeGeometries(P);
+}
+export const GIRO_FACCIA = (() => { const F = facceDado(), su = new T.Vector3(0, 1, 0), r = {}; for (let k = 1; k < 7; k++) { const [u] = assi(F[k]), n = F[k], z = new T.Vector3().crossVectors(u, n), m = new T.Matrix4().makeBasis(u, n, z); r[k] = new T.Quaternion().setFromRotationMatrix(m); } void su; return r; })();
+// cinta di mura attorno a un paese: quattro lati bassi con i merli e quattro torrette
+export function geoMura() {
+  const P = [], R = 0.425, H = 0.1, S = 0.05; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, m = scatola(R * 2, H, S, 0, 0, R); m.rotateY(a); P.push(tinta(m, '#D9CDB6', 0, (x, y) => 0.82 + y * 1.8)); for (let j = -3; j <= 3; j++) { const g = scatola(0.062, 0.035, S, j * 0.112, H, R); g.rotateY(a); P.push(tinta(g, '#EFE4CD')); } const t = new T.CylinderGeometry(0.062, 0.07, 0.17, 8); t.translate(R, 0.085, R); t.rotateY(a); P.push(tinta(t, '#E4D8C0', 0, (x, y) => 0.84 + y)); const c = new T.ConeGeometry(0.075, 0.07, 8); c.translate(R, 0.205, R); c.rotateY(a); P.push(tinta(c, '#ffffff', 1)); }
+  return mergeGeometries(P);
+}
+// borchie d'ottone sul bordo davanti: tante quante ne vale il paese
+export function geoBorchia() { const g = new T.CylinderGeometry(0.046, 0.052, 0.03, 14); g.translate(0, 0.012, 0); return g; }
+// riva e onde dei laghi
+export function geoRiva() { const b = tinta(geoCornice(0.474, 0.43, 0.07), '#EAF6F2'), P = [b]; for (const [x, z, l] of [[-0.12, -0.14, 0.13], [0.15, 0.04, 0.11], [-0.09, 0.2, 0.1]]) { const o = []; for (let i = 0; i <= 8; i++) { const u = i / 8; o.push([x + (u - 0.5) * l * 2, z + Math.sin(u * Math.PI * 2) * 0.014, 0.012 * Math.sin(Math.PI * u)]); } const f = []; for (let i = 0; i < 8; i++) { const [a, c, w] = o[i], [d, e, v] = o[i + 1]; f.push([[a, 0, c + w], [d, 0, e + v], [d, 0, e - v], [a, 0, c - w]]); } P.push(tinta(facce(f), '#EAF6F2')); } return mergeGeometries(P); }
 // come girare il dado 0 per ottenere ciascuna delle 24 posizioni
 export const GIRI = (() => {
   const F = facceDado();

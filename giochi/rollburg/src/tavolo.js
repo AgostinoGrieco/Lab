@@ -35,7 +35,7 @@ export class Tavolo {
     const vita = ++this.vita; this.cfg = cfg; this.occupato = false; this.dito = this.coda = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.scelto = false;
     for (const m of mosse) { this.p.gioca(m); this.p.n = 0; this.mosse.push(m); }
     this.r = caso((cfg.seme || 1) * 31 + this.mosse.length); this.cervello = cfg.livello ? new Cervello(this.terra) : null;
-    this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); };
+    this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.mostraCifre(); await this.scena.pausa(260); if (vita === this.vita) this.prossimo();
   }
@@ -69,6 +69,7 @@ export class Tavolo {
     const z = k < 0 ? [] : [1, 2, 3, 4, 5, 6].map((n) => [n, this.terra.simboli[k * 8 + n]]).filter((x) => x[1]); const era = this.facce.hidden; this.facce.hidden = !z.length;
     if (z.length) { this.facce.dataset.sq = this.p.di(k); this.facce.replaceChildren(...z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500)))); } if (era !== this.facce.hidden) this.misura();
   }
+  scoppio(c, z) { const a = this.scena.proietta(c, LATO + 0.35), e = h('div.scoppio', { style: { left: a.x + 'px', top: a.y + 'px' } }, icona('f' + z, 26)); this.radice.append(e); setTimeout(() => e.remove(), 1000); }
   legale(k, d) { const n = this.p.legali(this.buf); return this.buf.subarray(0, n).includes(k * 4 + d); }
   async fai(k, d) {
     if (this.occupato || this.fase !== 'mia') { if (this.occupato && this.fase === 'mia') this.coda = [k, d]; return false; }
