@@ -5,7 +5,7 @@ export const casePerLarghezza = (W, quanti) => (quanti === 1 ? [(W - 1) >> 1] : 
 
 // terra simmetrica (mezzo giro) preparata da un seme; ritorna la definizione, pronta per new Terra()
 export function terraDaSeme(seme, o = {}) {
-  const c = { W: 6, H: 7, dadi: 3, laghi: 0, citta: 0, valoreCitta: 3, liberi: 0, giri: 12, azioni: 3, ...o };
+  const c = { W: 6, H: 7, dadi: 3, laghi: 0, citta: 0, valoreCitta: 3, liberi: 0, giri: 12, azioni: 3, primeAzioni: 4, ...o };
   const r = caso(Math.imul(seme, 2654435761) + 17), { W, H } = c, N = W * H, xs = casePerLarghezza(W, c.dadi);
   const mie = xs.map((x) => (H - 1) * W + x), sue = mie.map((i) => N - 1 - i), occupate = new Set([...mie, ...sue]);
   for (let prova = 0; prova < 400; prova++) {
@@ -19,7 +19,7 @@ export function terraDaSeme(seme, o = {}) {
     const dadi = []; const versi = mie.map(() => (r() * 24) | 0);
     mie.forEach((i, k) => dadi.push({ p: 1, c: i, o: versi[k], facce: c.facce1?.[k] }));
     sue.forEach((i, k) => dadi.push({ p: 2, c: i, o: SPECCHIO[versi[k]], facce: c.facce2?.[k] }));
-    return { W, H, acqua: [...acqua].sort((a, b) => a - b), citta: [...citta].sort((a, b) => a[0] - b[0]), paesi, dadi, giri: c.giri, azioni: c.azioni, primeAzioni: c.primeAzioni, comincia: c.comincia, spareggio: c.spareggio };
+    return { W, H, acqua: [...acqua].sort((a, b) => a - b), citta: [...citta].sort((a, b) => a[0] - b[0]), paesi, dadi, giri: c.giri, azioni: c.azioni, primeAzioni: c.primeAzioni, comincia: c.comincia, spareggio: c.spareggio, ultime: c.ultime };
   }
   throw new Error('terra impossibile');
 }

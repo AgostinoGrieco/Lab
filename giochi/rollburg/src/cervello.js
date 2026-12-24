@@ -73,8 +73,8 @@ export class Cervello extends Partita {
       for (const x of ora) {
         for (const a of x.a) this.gioca(a);
         const segno1 = this.n, conto1 = this.conto, c = this.legali(buf);
-        for (let i = 0; i < (c || 1); i++) {
-          const a = c ? buf[i] : PASSA;
+        for (let i = 0; i <= c; i++) { // ci si può anche fermare prima: vale per tutti, computer e persone
+          const a = i < c ? buf[i] : PASSA;
           this.gioca(a);
           if (!visti.has(this.impronta)) {
             visti.add(this.impronta);

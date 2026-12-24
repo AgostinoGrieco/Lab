@@ -69,6 +69,7 @@ export class Terra {
     this.azioni = d.azioni || 3;
     this.primeAzioni = d.primeAzioni || this.azioni;
     this.giri = d.giri || 12;
+    this.ultime = d.ultime || [this.azioni, this.azioni]; // rotolamenti dell'ultimo giro: chi comincia, chi risponde
     this.comincia = d.comincia || 1;
     this.spareggio = d.spareggio ?? 1;  // a pari paesi vince questo giocatore (0 = pareggio)
     this.vicini = new Int8Array(N * 4).fill(-1);
@@ -224,11 +225,13 @@ export class Partita {
       if (!gratis) this.metti(T + AZIONI, s[T + AZIONI] - 1);
     } else this.metti(T + AZIONI, 0);
     if (s[T + AZIONI] === 0) {
-      this.metti(T, 3 - p); this.metti(T + AZIONI, t.azioni); this.metti(T + VENTI, 0);
-      if (3 - p === t.comincia) {
+      this.metti(T, 3 - p); this.metti(T + VENTI, 0);
+      const primo = 3 - p === t.comincia;
+      if (primo) {
         this.metti(T + GIRO, s[T + GIRO] + 1);
-        if (s[T + GIRO] >= t.giri) { this.metti(T + FINE, 1); ev?.push({ t: 'fine' }); return; }
+        if (s[T + GIRO] >= t.giri) { this.metti(T + AZIONI, t.azioni); this.metti(T + FINE, 1); ev?.push({ t: 'fine' }); return; }
       }
+      this.metti(T + AZIONI, s[T + GIRO] === t.giri - 1 ? t.ultime[primo ? 0 : 1] : t.azioni);
       ev?.push({ t: 'turno', p: 3 - p });
     }
   }

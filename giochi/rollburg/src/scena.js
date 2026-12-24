@@ -1,0 +1,213 @@
+// Il tavolo in tre dimensioni. Disegna solo quando qualcosa cambia, così il telefono non scalda.
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { LATO, PUNTI, GIRI, geoTessera, geoCasa, geoTorre, geoNatura, geoDado, geoPunti, geoCornice, tinta } from './forme.js';
+import { GIRA, SOPRA, caso } from './regole.js';
+
+export const SQUADRE = {
+  0: { tetto: '#9AA29B', tessera: '#E3E0D2' },
+  1: { dado: '#27429A', punti: '#FFF6E4', tetto: '#2C49A6', tessera: '#9FB4E4', ui: '#263E88' },
+  2: { dado: '#F2A12C', punti: '#3B2412', tetto: '#EE8F22', tessera: '#F5C57A', ui: '#A85A08' },
+  3: { tetto: '#8C8A84', tessera: '#CFCBBF' },
+};
+export const AMBIENTI = {
+  prato: { fondo: '#CFE2D8', bordo: '#8DB7B0', cornice: '#A9744C', filo: '#EBC97F', libera: ['#CFDCAB', '#C6D5A0'], acqua: '#5FA9B4', natura: ['chioma', 'pino', 'chioma'], sassi: 0.14 },
+  duna: { fondo: '#EBD9BE', bordo: '#C99F78', cornice: '#8F5B41', filo: '#F0CC86', libera: ['#F3E2BF', '#ECD9B1'], acqua: '#58A8A6', natura: ['cactus', 'cactus', 'sasso'], sassi: 0.3 },
+  neve: { fondo: '#DCE7EE', bordo: '#9DB6C8', cornice: '#5E7389', filo: '#D9E6EE', libera: ['#F4F7F7', '#E9EFF1'], acqua: '#8CC3D8', natura: ['neve', 'neve', 'pino'], sassi: 0.12 },
+  laguna: { fondo: '#A9DAD6', bordo: '#4F9FA6', cornice: '#C49A6C', filo: '#F4E3B0', libera: ['#F5E9C9', '#EFE1BB'], acqua: '#3E9FB0', natura: ['palma', 'palma', 'sasso'], sassi: 0.15 },
+  sera: { fondo: '#8C93B8', bordo: '#4C5480', cornice: '#3B3454', filo: '#E8B96A', libera: ['#D3CFD9', '#C8C4D1'], acqua: '#4B6FA6', natura: ['pino', 'chioma', 'pino'], sassi: 0.15 },
+};
+const ACQUA = -0.082;
+const alza = (n) => (n ? 0.02 + n * 0.03 : 0);
+const curva = { lineare: (t) => t, esce: (t) => 1 - (1 - t) ** 3, entraEsce: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), cade: (t) => t * t * (1.9 - 0.9 * t), rimbalza: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
+const ASSI = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1)], SEGNO = [-1, -1, 1, 1];
+const M = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), K = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0), RITTO = new T.Quaternion();
+
+function materiale(o = {}) {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, ...o });
+  // il colore della squadra tinge solo le parti segnate (tetti, bandiere, corpo del dado)
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSq;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = color.rgb * mix(vec3(1.0), instanceColor.rgb, aSq);\n#endif'); };
+  m.customProgramCacheKey = () => 'squadra'; return m;
+}
+
+export class Scena {
+  constructor(canvas, { riduci = false } = {}) {
+    this.canvas = canvas; this.riduci = riduci; this.velocita = 1;
+    this.moti = new Set(); this.sporco = true; this.spenta = false; this.dpr = Math.min(2, window.devicePixelRatio || 1); this.lenti = 0; this.suona = () => {};
+    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping;
+    this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, 1, 90);
+    this.incl = 64; this.margine = { su: 0, giu: 0, lato: 10 }; this.raggio = new T.Raycaster();
+    this.#luci(); this.#terra(); this.#fisse();
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.spenta = true; this.persa?.(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.spenta = false; this.#ambiente(); this.r.shadowMap.needsUpdate = true; this.disegna(); });
+    this.giro = this.giro.bind(this);
+  }
+  #luci() {
+    const sole = this.sole = new T.DirectionalLight('#FFF0DA', 2.2); sole.position.set(-8, 14, 6.4); sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048);
+    sole.shadow.bias = -0.0005; sole.shadow.normalBias = 0.02; sole.shadow.radius = 3; this.sc.add(sole, sole.target);
+    this.cielo = new T.HemisphereLight('#D9E9F3', '#B99F82', 0.72); this.sc.add(this.cielo); this.#ambiente();
+  }
+  #ambiente() { // luce diffusa e riflessi morbidi sui dadi, calcolati una volta
+    const s = new T.Scene(), g = new T.SphereGeometry(10, 24, 16), p = g.attributes.position, c = [], a = new T.Color('#C9DCE4'), b = new T.Color('#FBF6EA'), d = new T.Color('#96836C');
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 10; K.copy(a).lerp(y > 0 ? b : d, Math.abs(y)); c.push(K.r, K.g, K.b); }
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); s.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+    const lampada = (x, y, z, w, h, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(k, k * 0.96, k * 0.9), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    lampada(-5, 7, 3, 5, 3, 8); lampada(6, 5, -5, 2, 5, 2.6); lampada(1, 8, -4, 4, 2, 4);
+    const pm = new T.PMREMGenerator(this.r); this.sc.environment?.dispose?.(); this.sc.environment = pm.fromScene(s, 0.02, 0.1, 50).texture; this.sc.environmentIntensity = 0.36; pm.dispose();
+  }
+  #terra() {
+    const g = new T.CircleGeometry(1, 48, 0, Math.PI * 2); g.rotateX(-Math.PI / 2); this.geoFondo = new T.RingGeometry(0, 1, 48, 14); this.geoFondo.rotateX(-Math.PI / 2);
+    this.geoFondo.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(this.geoFondo.attributes.position.count * 3), 3));
+    this.fondo = new T.Mesh(this.geoFondo, new T.MeshBasicMaterial({ vertexColors: true })); this.fondo.position.y = -0.62; this.fondo.scale.setScalar(26);
+    this.ombra = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: '#1E3242', opacity: 0.24 })); this.ombra.position.y = -0.6; this.ombra.receiveShadow = true;
+    this.sc.add(this.fondo, this.ombra);
+  }
+  #fisse() { // forme che non cambiano da una terra all'altra
+    this.G = { tessera: geoTessera(), casa: geoCasa(), torre: geoTorre(), dado: geoDado(), punti: geoPunti(), cornice: geoCornice(), sbuffo: tinta(new T.IcosahedronGeometry(0.06, 1), '#ffffff', 1) };
+    this.mat = { tessera: materiale({ roughness: 0.5 }), casa: materiale({ roughness: 0.62, side: T.FrontSide }), dado: materiale({ roughness: 0.24 }), punti: materiale({ roughness: 0.35 }), natura: materiale({ roughness: 0.8, flatShading: false }), sbuffo: new T.MeshBasicMaterial({ color: '#FFF8EA', transparent: true, opacity: 0.85 }), oro: new T.MeshStandardMaterial({ color: '#E3B758', metalness: 0.45, roughness: 0.32 }) };
+    this.sbuffi = new T.InstancedMesh(this.G.sbuffo, this.mat.sbuffo, 48); this.sbuffi.frustumCulled = false; for (let i = 0; i < 48; i++) this.sbuffi.setMatrixAt(i, ZERO); this.primoSbuffo = 0; this.sc.add(this.sbuffi);
+    this.segni = new T.InstancedMesh(this.G.cornice, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 64); this.segni.frustumCulled = false; this.segni.renderOrder = 3; this.segni.count = 0; this.sc.add(this.segni); // caselle evidenziate
+  }
+
+  // ---------- costruzione di una terra
+  mostra(terra, ambiente = 'prato', seme = 1) {
+    const { W, H, N } = terra, A = AMBIENTI[ambiente] || AMBIENTI.prato; this.t = terra; this.A = A;
+    this.moti.clear();
+    if (this.campo) { this.sc.remove(this.campo); this.campo.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.userData.mia) o.geometry.dispose(); }); }
+    const g = this.campo = new T.Group(); this.sc.add(g);
+    this.sc.background = new T.Color(A.bordo);
+    { const p = this.geoFondo.attributes.position, c = this.geoFondo.attributes.color, a = new T.Color(A.fondo), b = new T.Color(A.bordo); for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)); K.copy(a).lerp(b, T.MathUtils.smoothstep(d, 0.14, 0.62)); c.setXYZ(i, K.r, K.g, K.b); } c.needsUpdate = true; }
+    const X = (c) => (c % W) - (W - 1) / 2, Z = (c) => ((c / W) | 0) - (H - 1) / 2; this.X = X; this.Z = Z;
+    // vassoio
+    const vass = new RoundedBoxGeometry(W + 0.42, 0.5, H + 0.42, 5, 0.2), base = new T.Mesh(vass, new T.MeshStandardMaterial({ color: A.cornice, roughness: 0.6 })); base.position.y = -0.35; base.castShadow = base.receiveShadow = true; base.userData.mia = 1; g.add(base);
+    { const f = (o, w, h, r) => { o.moveTo(-w + r, -h); o.lineTo(w - r, -h); o.quadraticCurveTo(w, -h, w, -h + r); o.lineTo(w, h - r); o.quadraticCurveTo(w, h, w - r, h); o.lineTo(-w + r, h); o.quadraticCurveTo(-w, h, -w, h - r); o.lineTo(-w, -h + r); o.quadraticCurveTo(-w, -h, -w + r, -h); return o; }, s = f(new T.Shape(), W / 2 + 0.115, H / 2 + 0.115, 0.12); s.holes.push(f(new T.Path(), W / 2 + 0.085, H / 2 + 0.085, 0.1)); const filo = new T.Mesh(new T.ShapeGeometry(s, 6).rotateX(-Math.PI / 2), this.mat.oro.clone()); filo.material.color.set(A.filo); filo.position.y = -0.096; filo.receiveShadow = true; filo.userData.mia = 1; g.add(filo); }
+    const inst = (geo, mat, n, ombre = true) => { const m = new T.InstancedMesh(geo, mat, Math.max(1, n)); m.castShadow = ombre; m.receiveShadow = true; m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3); for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO); g.add(m); return m; };
+    this.tess = inst(this.G.tessera, this.mat.tessera, N); this.cas = inst(this.G.casa, this.mat.casa, N * 6); this.tor = inst(this.G.torre, this.mat.casa, N);
+    this.dadi = inst(this.G.dado, this.mat.dado, terra.D); this.punti = inst(this.G.punti, this.mat.punti, terra.D, false);
+    const citta = []; for (let i = 0; i < N; i++) if (terra.valore[i] > 1) citta.push(i);
+    this.cit = null; this.nCitta = new Map(citta.map((c, i) => [c, i])); if (citta.length) { this.cit = new T.InstancedMesh(this.G.cornice, this.mat.oro, citta.length); this.cit.receiveShadow = true; this.cit.frustumCulled = false; g.add(this.cit); }
+    // natura
+    const r = caso(seme * 7 + 3), tipi = [...new Set([...A.natura, 'sasso'])], posti = Object.fromEntries(tipi.map((t) => [t, []])); this.nat = {}; this.natDi = Array.from({ length: N }, () => []);
+    for (let c = 0; c < N; c++) { if (terra.acqua[c]) continue; const quanti = r() < 0.24 ? 0 : 1 + ((r() * 2.6) | 0), giro = r() * 6.28; for (let i = 0; i < quanti; i++) { const tipo = r() < A.sassi ? 'sasso' : A.natura[(r() * A.natura.length) | 0], a = giro + (i / quanti) * 6.28 + r() * 0.7, d = quanti === 1 ? r() * 0.16 : 0.21 + r() * 0.07; this.natDi[c].push([tipo, posti[tipo].length]); posti[tipo].push([X(c) + Math.cos(a) * d, Z(c) + Math.sin(a) * d, 1.15 + r() * 0.5, r() * 6.28]); } }
+    for (const t of tipi) if (posti[t].length) { this.nat[t] = inst(this.G['n_' + t] ||= geoNatura(t), this.mat.natura, posti[t].length); this.nat[t].userData.posti = posti[t]; }
+    this.vis = Array.from({ length: N }, () => ({ p: 0, n: 0, f: 0, h: 0, k: new T.Color(), nat: 1, casa: 1 }));
+    this.pose = Array.from({ length: terra.D }, () => ({ c: 0, x: 0, y: 0, z: 0, q: new T.Quaternion(), sy: 1, o: 0 }));
+    for (let k = 0; k < terra.D; k++) { const s = SQUADRE[k < terra.dA ? 1 : 2]; this.dadi.setColorAt(k, K.set(s.dado)); this.punti.setColorAt(k, K.set(s.punti)); }
+    const l = Math.hypot(W, H) / 2 + 1.2; Object.assign(this.sole.shadow.camera, { left: -l, right: l, top: l, bottom: -l, near: 4, far: 34 }); this.sole.shadow.camera.updateProjectionMatrix();
+    this.segna([]); this.inquadra(); this.r.shadowMap.needsUpdate = true;
+  }
+  coloreCella(c, p) { const a = this.A.libera, W = this.t.W; return this.t.acqua[c] ? this.A.acqua : p ? SQUADRE[p].tessera : a[((c % W) + ((c / W) | 0)) % 2]; }
+  altezza(c) { return this.vis[c].h; }
+  // mette tutto com'è nella partita, senza animazioni
+  allinea(p) {
+    for (let c = 0; c < this.t.N; c++) { const v = this.vis[c]; v.p = p.padrone(c); v.n = p.numero(c); v.f = p.segni(c); v.h = this.t.acqua[c] ? ACQUA : alza(v.n); v.k.set(this.coloreCella(c, v.p)); v.nat = v.p ? 0 : 1; v.casa = p.occ[c] >= 0 ? 0 : 1; this.#cella(c); }
+    for (let k = 0; k < this.t.D; k++) { const c = p.casella(k), o = p.verso(k), d = this.pose[k]; Object.assign(d, { c, o, x: this.X(c), y: this.vis[c].h + LATO / 2, z: this.Z(c), sy: 1 }); d.q.copy(GIRI[o]); this.#dado(k); }
+    this.disegna();
+  }
+  #cella(c) {
+    const v = this.vis[c], x = this.X(c), z = this.Z(c);
+    this.tess.setMatrixAt(c, M.makeTranslation(x, v.h, z)); this.tess.setColorAt(c, v.k); this.tess.instanceMatrix.needsUpdate = this.tess.instanceColor.needsUpdate = true;
+    const i = this.nCitta.get(c); if (i !== undefined) { this.cit.setMatrixAt(i, M.makeTranslation(x, v.h + 0.004, z)); this.cit.instanceMatrix.needsUpdate = true; }
+    this.#case(c); if (this.natDi[c].length) this.#natura(c);
+  }
+  #case(c) {
+    const v = this.vis[c], x = this.X(c), z = this.Z(c), P = v.p && v.n > 1 ? PUNTI[v.n] : [], gr = [0, 1, 1.42, 1.22, 1.2, 1.04, 0.98][v.n];
+    for (let i = 0; i < 6; i++) {
+      const e = P[i]; if (!e || v.casa <= 0) { this.cas.setMatrixAt(c * 6 + i, ZERO); continue; }
+      const u = Math.max(0, Math.min(1, v.casa * (1 + 0.12 * P.length) - i * 0.12)), k = gr * (v.casa >= 1 ? 1 : curva.rimbalza(u)), o = v.n === 6 ? 0.29 : 0.265;
+      this.cas.setMatrixAt(c * 6 + i, M.compose(V.set(x + e[0] * (v.n === 6 ? 0.235 : 0.255), v.h - 0.004, z + e[1] * o + 0.012), RITTO, S.set(k, k, k))); this.cas.setColorAt(c * 6 + i, K.set(SQUADRE[v.p].tetto));
+    }
+    if (v.p && v.n === 1 && v.casa > 0) { const k = 1.22 * (v.casa >= 1 ? 1 : curva.rimbalza(v.casa)); this.tor.setMatrixAt(c, M.compose(V.set(x, v.h - 0.004, z + 0.02), RITTO, S.set(k, k, k))); this.tor.setColorAt(c, K.set(SQUADRE[v.p].tetto)); } else this.tor.setMatrixAt(c, ZERO);
+    this.cas.instanceMatrix.needsUpdate = this.cas.instanceColor.needsUpdate = this.tor.instanceMatrix.needsUpdate = this.tor.instanceColor.needsUpdate = true;
+  }
+  #natura(c) { const v = this.vis[c]; for (const [t, i] of this.natDi[c]) { const m = this.nat[t], [x, z, k, a] = m.userData.posti[i], s = k * v.nat; m.setMatrixAt(i, s <= 0.001 ? ZERO : M.compose(V.set(x, v.h - 0.004, z), Q.setFromAxisAngle(S.set(0, 1, 0), a), S.set(s, s, s))); m.instanceMatrix.needsUpdate = true; } }
+  #dado(k) { const d = this.pose[k]; M.compose(V.set(d.x, d.y - (1 - d.sy) * LATO / 2, d.z), RITTO, S.set(1 + (1 - d.sy) * 0.4, d.sy, 1 + (1 - d.sy) * 0.4)); const R = new T.Matrix4().makeRotationFromQuaternion(d.q); M.multiply(R); this.dadi.setMatrixAt(k, M); this.punti.setMatrixAt(k, M); this.dadi.instanceMatrix.needsUpdate = this.punti.instanceMatrix.needsUpdate = true; }
+
+  // ---------- movimento
+  moto(ms, fn, c = curva.lineare, ritardo = 0) {
+    if (this.riduci) { ms = Math.min(ms, 90); ritardo *= 0.4; }
+    return new Promise((ok) => { this.moti.add({ t0: -1, ms: Math.max(1, ms), ritardo, fn, c, ok }); this.disegna(); });
+  }
+  pausa(ms) { return this.moto(ms, () => {}); }
+  finisciSubito() { for (let g = 0; g < 60 && this.moti.size; g++) for (const m of [...this.moti]) { m.fn(m.c(1), 1); this.moti.delete(m); m.ok(); } this.disegna(); }
+  disegna() { this.sporco = true; if (!this.inCoda) { this.inCoda = true; requestAnimationFrame(this.giro); } }
+  giro(ora) {
+    this.inCoda = false; const dt = Math.min(64, ora - (this.prima || ora)); this.prima = ora;
+    if (this.moti.size) {
+      for (const m of [...this.moti]) { if (m.t0 < 0) { m.t0 = 0; m.e = -m.ritardo; } else m.e += dt * this.velocita; if (m.e < 0) continue; const u = Math.min(1, m.e / m.ms); m.fn(m.c(u), u); if (u >= 1) { this.moti.delete(m); m.ok(); } }
+      this.sporco = true;
+      if (dt > 24 && dt < 64) { if (++this.lenti > 40 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.5); this.lenti = 0; this.misura(this.w, this.hh); } } else if (this.lenti > 0) this.lenti -= 0.25;
+    } else this.prima = 0;
+    if (this.sporco && !this.spenta && this.w) { this.sporco = false; this.r.shadowMap.needsUpdate = true; this.r.render(this.sc, this.cam); this.dopo?.(); }
+    if (this.moti.size) this.disegna();
+  }
+  sbuffo(c, colore, quanti = 7) {
+    if (this.riduci) return; const x = this.X(c), z = this.Z(c), y = this.vis[c].h;
+    for (let i = 0; i < quanti; i++) { const j = this.primoSbuffo = (this.primoSbuffo + 1) % 48, a = (i / quanti) * 6.28 + 0.3, r = 0.42, k = 0.7 + (i % 3) * 0.25; this.sbuffi.setColorAt(j, K.set(colore)); this.moto(360, (u) => { const e = 1 - u; this.sbuffi.setMatrixAt(j, u >= 1 ? ZERO : M.compose(V.set(x + Math.cos(a) * (r + u * 0.22), y + 0.05 + u * 0.1, z + Math.sin(a) * (r + u * 0.22)), RITTO, S.setScalar(k * e))); this.sbuffi.instanceMatrix.needsUpdate = true; if (this.sbuffi.instanceColor) this.sbuffi.instanceColor.needsUpdate = true; }, curva.esce); }
+  }
+  // un dado rotola di una casella
+  async rotola(k, a, d, o, ms = 235) {
+    const p = this.pose[k], da = p.c, x0 = this.X(da), z0 = this.Z(da), x1 = this.X(a), z1 = this.Z(a), y0 = this.vis[da].h, q0 = GIRI[p.o].clone(), asse = ASSI[d], L = LATO; p.c = a;
+    if (this.vis[da].p) this.costruisci(da); else this.vis[da].casa = 1;
+    await this.moto(ms, (u) => { const th = u * Math.PI / 2, c = Math.cos(th), s = Math.sin(th), av = (1 - c + s) / 2, y1 = this.vis[a].h; p.x = x0 + (x1 - x0) * av; p.z = z0 + (z1 - z0) * av; p.y = y0 + (y1 - y0) * u + (L / 2) * (c + s) + 0.05 * Math.sin(Math.PI * u); p.q.setFromAxisAngle(asse, SEGNO[d] * th).multiply(q0); p.sy = 1; this.#dado(k); }, curva.cade);
+    p.o = o; p.q.copy(GIRI[o]); this.#dado(k);
+  }
+  posa(k) { const p = this.pose[k]; return this.moto(170, (u, t) => { p.sy = 1 - 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.5); p.y = this.vis[p.c].h + LATO / 2; this.#dado(k); }); }
+  costruisci(c, ms = 340) { const v = this.vis[c]; v.casa = 0.001; return this.moto(ms, (u, t) => { v.casa = t; this.#case(c); }); }
+  tingi(c, p, n, f, ms = 220) { // la casella cambia padrone o numero
+    const v = this.vis[c], k0 = v.k.clone(), k1 = new T.Color(this.coloreCella(c, p)), h0 = v.h, h1 = this.t.acqua[c] ? ACQUA : alza(n), n0 = v.nat, n1 = p ? 0 : 1; v.p = p; v.n = n; v.f = f;
+    return this.moto(ms, (u, t) => { v.k.copy(k0).lerp(k1, Math.min(1, u * 1.4)); v.h = h0 + (h1 - h0) * u - 0.045 * Math.sin(Math.PI * t); v.nat = n0 + (n1 - n0) * Math.min(1, u * 1.6); this.#cella(c); this.#appoggia(c); }, curva.esce);
+  }
+  #appoggia(c) { for (let k = 0; k < this.pose.length; k++) { const p = this.pose[k]; if (p.c === c && !p.vola) { p.y = p.alto ? this.vis[c].h + LATO / 2 + p.alto : this.vis[c].h + LATO / 2; this.#dado(k); } } }
+  vola(q, a) { // un dado battuto torna a casa con un salto
+    const p = this.pose[q], x0 = p.x, y0 = p.y, z0 = p.z, x1 = this.X(a), z1 = this.Z(a), y1 = this.vis[a].h + LATO / 2, alto = 1.1 + Math.hypot(x1 - x0, z1 - z0) * 0.16, q0 = p.q.clone(), asse = new T.Vector3(z1 - z0, 0.0001, x0 - x1).normalize(); p.c = a; p.vola = 1; this.vis[a].casa = 0; this.#case(a);
+    return this.moto(430, (u) => { p.x = x0 + (x1 - x0) * u; p.z = z0 + (z1 - z0) * u; p.y = y0 + (y1 - y0) * u + alto * 4 * u * (1 - u); p.q.setFromAxisAngle(asse, -u * Math.PI * 2).multiply(q0); if (u >= 1) { p.q.copy(q0); p.vola = 0; } this.#dado(q); }, curva.entraEsce).then(() => this.posa(q));
+  }
+  solleva(k, si) { const p = this.pose[k]; if (!p) return; const a0 = p.alto || 0, a1 = si ? 0.13 : 0; if (a0 === a1) return; return this.moto(120, (u) => { p.alto = a0 + (a1 - a0) * u; p.y = this.vis[p.c].h + LATO / 2 + p.alto; this.#dado(k); }, curva.esce); }
+  // racconta una mossa, evento per evento
+  async racconta(ev, partita, ms = 235) {
+    const coda = [];
+    for (const e of ev) {
+      if (e.t === 'rotola') {
+        const b = ev.find((x) => x.t === 'batte'), f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.pose[e.k].alto = 0; this.suona('rotola');
+        if (b) coda.push(this.pausa(ms * 0.55).then(() => { this.suona('batte'); return this.vola(b.q, b.a); }));
+        const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, this.vis[e.a].f, 200); this.#case(e.a); }));
+        await r; this.suona(f ? (f.t === 'conquista' ? 'conquista' : 'fonda') : 'posa', e.n); this.sbuffo(e.a, f ? SQUADRE[f.p].tessera : '#FFF8EA', f?.t === 'conquista' ? 11 : 7); coda.push(this.posa(e.k));
+      } else if (e.t === 'crollaMura') { this.vis[e.c].f &= 2; this.#cella(e.c); this.sbuffo(e.c, '#CFC8B8', 9); this.suona('crolla'); }
+      else if (e.t === 'cala' || e.t === 'sparisce') { this.sbuffo(e.c, '#8B857B', 9); this.suona('cannone'); coda.push(this.tingi(e.c, e.t === 'cala' ? this.vis[e.c].p : 0, e.t === 'cala' ? e.n : 0, this.vis[e.c].f)); }
+      else if (e.t === 'mura') { this.vis[e.c].f |= 1; this.#cella(e.c); this.suona('mura'); }
+      else if (e.t === 'oro') { this.vis[e.c].f |= 2; this.#cella(e.c); this.suona('oro'); }
+      else if ((e.t === 'fonda' && e.coloni) || (e.t === 'cresce' && e.bandiera)) { coda.push(this.tingi(e.c, e.p, e.n, this.vis[e.c].f)); if (!this.pose.some((p) => p.c === e.c)) coda.push(this.costruisci(e.c)); this.suona('fonda', e.n); }
+    }
+    await Promise.all(coda);
+  }
+  // cornici colorate su alcune caselle: [{c, colore}]
+  segna(lista) { this.segnati = lista; const m = this.segni; m.count = Math.min(64, lista.length); lista.slice(0, 64).forEach((e, i) => { m.setMatrixAt(i, M.makeTranslation(this.X(e.c), this.vis[e.c].h + 0.012, this.Z(e.c))); m.setColorAt(i, K.set(e.colore)); }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; this.disegna(); }
+  // chi ha vinto fa saltare i suoi paesi, a onda dal centro
+  async festa(p) {
+    const W = this.t.W, P = []; for (let c = 0; c < this.t.N; c++) { if (this.vis[c].p !== p) continue; const d = Math.hypot((c % W) - (W - 1) / 2, ((c / W) | 0) - (this.t.H - 1) / 2), h0 = this.vis[c].h; P.push(this.moto(420, (u, t) => { this.vis[c].h = h0 + (this.riduci ? 0 : 0.22 * Math.sin(Math.PI * t)); this.#cella(c); this.#appoggia(c); }, curva.lineare, 90 * d)); } await Promise.all(P);
+  }
+
+  // ---------- inquadratura e tocco
+  misura(w, h) { this.w = w; this.hh = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); if (this.t) this.inquadra(); this.disegna(); }
+  inquadra(m) {
+    if (m) Object.assign(this.margine, m); if (!this.w || !this.t) return; const { su, giu, lato } = this.margine, { W, H } = this.t, cam = this.cam, e = this.incl * Math.PI / 180;
+    const lw = this.w - lato * 2, lh = Math.max(80, this.hh - su - giu); cam.aspect = this.w / this.hh; cam.clearViewOffset(); let dist = 24, cz = 0, yc = 0;
+    const angoli = []; for (const x of [-W / 2 - 0.2, W / 2 + 0.2]) for (const z of [-H / 2 - 0.2, H / 2 + 0.2]) for (const y of z < 0 ? [-0.2, 0.75] : [-0.55]) angoli.push(new T.Vector3(x, y, z));
+    for (let g = 0; g < 24; g++) { cam.position.set(0, Math.sin(e) * dist, Math.cos(e) * dist + cz); cam.lookAt(0, 0, cz); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); let mx = 0, a = 9, b = -9; for (const p of angoli) { V.copy(p).project(cam); mx = Math.max(mx, Math.abs(V.x)); a = Math.min(a, V.y); b = Math.max(b, V.y); } yc = (a + b) / 2; const f = Math.max((mx * this.w) / lw, ((b - a) / 2 * this.hh) / lh); if (Math.abs(f - 1) < 0.002) break; dist *= f; }
+    const centro = su + lh / 2, ora = (1 - yc) / 2 * this.hh; cam.setViewOffset(this.w, this.hh, 0, ora - centro, this.w, this.hh); cam.far = dist + 40; cam.near = Math.max(1, dist - 14); cam.updateProjectionMatrix(); this.disegna(); this.dopoInquadra?.();
+  }
+  terraSotto(x, y) { this.raggio.setFromCamera(new T.Vector2((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2), this.cam); const R = this.raggio.ray, t = (0.1 - R.origin.y) / R.direction.y; return { x: R.origin.x + R.direction.x * t, z: R.origin.z + R.direction.z * t }; }
+  proietta(c, alto = 0) { V.set(this.X(c), this.vis[c].h + alto, this.Z(c)).project(this.cam); return { x: (V.x + 1) / 2 * this.w, y: (1 - V.y) / 2 * this.hh }; }
+  passoSchermo() { const a = this.proietta(0), b = this.proietta(1); return Math.abs(b.x - a.x); }
+  tocca(x, y) {
+    this.raggio.setFromCamera(new T.Vector2((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2), this.cam); const R = this.raggio.ray; let dado = -1, meglio = 1e9; const B = new T.Box3(), P = new T.Vector3();
+    this.pose.forEach((p, k) => { B.min.set(p.x - LATO / 2, p.y - LATO / 2, p.z - LATO / 2); B.max.set(p.x + LATO / 2, p.y + LATO / 2, p.z + LATO / 2); if (R.intersectBox(B, P)) { const d = P.distanceTo(R.origin); if (d < meglio) { meglio = d; dado = k; } } });
+    const t = (0.08 - R.origin.y) / R.direction.y, px = R.origin.x + R.direction.x * t, pz = R.origin.z + R.direction.z * t, cx = Math.floor(px + this.t.W / 2), cy = Math.floor(pz + this.t.H / 2);
+    return { dado, casella: cx >= 0 && cy >= 0 && cx < this.t.W && cy < this.t.H ? cy * this.t.W + cx : -1 };
+  }
+  // in quale direzione va un gesto del dito, tenendo conto della prospettiva
+  direzione(c, dx, dy) { const o = this.proietta(c); let m = -1, best = 0.5; for (let d = 0; d < 4; d++) { V.set(this.X(c) + [0, 1, 0, -1][d], this.vis[c].h, this.Z(c) + [-1, 0, 1, 0][d]).project(this.cam); const x = (V.x + 1) / 2 * this.w - o.x, y = (1 - V.y) / 2 * this.hh - o.y, k = (x * dx + y * dy) / (Math.hypot(x, y) * Math.hypot(dx, dy)); if (k > best) { best = k; m = d; } } return m; }
+}
+export { curva };
