@@ -111,7 +111,7 @@ function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita
 function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadraCon(margineMenu(), PADRONE, true); else app.pagina?.misurata?.(); }
 
 (async () => {
-  await apri(deposito()); if (M.partita) try { if (M.partita.regole !== REGOLE || !M.partita.mosse.length) throw 0; giroAMeta(); } catch { M.partita = null; } // di regole vecchie, o rovinata usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);
+  await apri(deposito()); if (M.partita) try { if (M.partita.regole !== REGOLE) throw 0; giroAMeta(); } catch { M.partita = null; } /* di regole vecchie, o rovinata */ usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);
   await Promise.all(['600 20px Titolo', '700 17px Testo'].map((f) => document.fonts.load(f).catch(() => {})));
   let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.append(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
   scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();

@@ -14,7 +14,7 @@ const FORMATI = {
 const BLU = '#263E88', AMBRA = '#F2A63C', MENTA = '#A9D6C1', VERDE = '#2C6B4A', CARTA = '#F3EEE1', SCURO = '#1F2A30', AVORIO = '#FBF9F3', COTTO = '#A8430A';
 // ogni scena: titolo nelle due lingue, colore di fondo e della scritta, come arrivarci
 const SCENE = {
-  1: { t: ['Dadi\nsenza fortuna', 'Dice\nwithout luck'], c: BLU, s: AVORIO, fa: 'meta' },
+  1: { t: ['I dadi non si tirano:\nsi fanno rotolare', 'Don’t throw the dice.\nRoll them your way'], c: BLU, s: AVORIO, fa: 'rotola', orologio: true },
   2: { t: ['Il numero alto vince.\nMa l’1 batte il 6', 'High number wins.\nBut a 1 beats a 6'], c: AMBRA, s: SCURO, fa: 'uno', orologio: true },
   3: { t: ['Il numero sopra\ndiventa un paese', 'The number on top\nbecomes a village'], c: MENTA, s: SCURO, fa: 'scelta' },
   4: { t: ['Otto avversari,\notto modi di giocare', 'Eight rivals,\neight ways to play'], c: COTTO, s: AVORIO, fa: 'rivali' },
@@ -29,6 +29,18 @@ const FA = {
   async partita(p, o) { await riprendi(p, await giocata(o)); if (o.giro < 13) await p.waitForFunction(() => { const T = __gioco.tavolo; return T.fase === 'mia' && !T.occupato; }, null, { timeout: 30000 }); await p.waitForTimeout(600); },
   // a metà partita, col rivale seduto al tavolo che dice la sua (se non c'è posto per farlo sedere sta zitto)
   async meta(p, o, l) { const { seme = 21, giro = 6, opz = { H: 6, giri: 10, laghi: 2 }, livello = 6 } = o || {}; await FA.partita(p, { seme, giro, opz, livello }); await p.evaluate((x) => { const T = __gioco.tavolo; T.umore('felice'); if (T.scena.posto) T.parla(x, 60000); }, (await testi())[`b${livello}i`][l === 'it' ? 0 : 1]); await p.waitForTimeout(500); },
+  // un dado a metà di un rotolamento, coi paesi che si è appena lasciato dietro: è la prima cosa da capire del gioco. Tavolo quasi vuoto, partita vera
+  async rotola(p, o) {
+    const { seme = 7101, n = 9, m = 5, ms = 130, freccia = true } = o || {}, x = await giocata({ seme, giro: 4, opz: { W: 4, H: 5, dadi: 2, giri: 6 }, livello: 1 }); x.partita.mosse.length = n; x.partita.cfg.tipo = 'prima'; await riprendi(p, x); // il campo della prima partita: è piccolo, e i dadi sono grandi
+    for (let i = 0; i < 120; i++) await p.evaluate(() => __scatto(33));
+    await p.evaluate((m) => { __gioco.tavolo.scena.lenti = -1e9; __gioco.tavolo.fai(m >> 2, m & 3); }, m); for (let t = 0; t < ms; t += 10) await p.evaluate(() => __scatto(10));
+    if (freccia) await p.evaluate((m) => { // l'arco che fa il dado mentre rotola: sull'immagine piccola dello store il movimento si deve capire lo stesso
+      const T = __gioco.tavolo, S = T.scena, W = T.terra.W, a = T.p.casella(m >> 2), da = a - [-W, 1, W, -1][m & 3], q = S.proietta(da, 0.5), z = S.proietta(a, 0.5), v = Math.sign(z.x - q.x) || 1, L = Math.abs(z.x - q.x), C = { x: (q.x + z.x) / 2, y: (q.y + z.y) / 2 };
+      const via = [C.x - v * L * 0.74, C.y - L * 0.66], cima = [C.x + v * L * 0.36, C.y - L * 1.74], fine = [C.x + v * L * 0.87, C.y - L * 0.22], g = Math.atan2(fine[1] - cima[1], fine[0] - cima[0]), r = L * 0.23, P = (d, l) => `${(fine[0] + Math.cos(g + d) * l).toFixed(1)} ${(fine[1] + Math.sin(g + d) * l).toFixed(1)}`;
+      const fusto = `M${via}Q${cima} ${fine[0] - Math.cos(g) * r * 0.8} ${fine[1] - Math.sin(g) * r * 0.8}`, punta = `M${P(0, r)}L${P(2.3, r * 1.2)}L${P(-2.3, r * 1.2)}Z`, tratto = (colore, largo) => `<g stroke="${colore}" stroke-width="${L * largo}"><path d="${fusto}"/><path d="${punta}" fill="${colore}"/></g>`;
+      const e = document.createElement('div'); e.innerHTML = `<svg style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none" fill="none" stroke-linecap="round" stroke-linejoin="round">${tratto('#263E88', 0.21)}${tratto('#FBF9F3', 0.1)}</svg>`; document.body.append(e);
+    }, m);
+  },
   // il momento in cui l'1 fa volare via il 6: si rigioca una partita vera fino a lì e si ferma l'orologio a metà del volo
   async uno(p, o) {
     const { seme = 7, laghi = 0, n = 33, m = 10, ms = 650, H = 6 } = o || {} /* a 650 il dado che vola mostra il suo 6 */, x = await giocata({ seme, giro: 11, opz: { H, giri: H < 7 ? 10 : 12, ...(laghi ? { laghi } : {}) } }); x.partita.mosse.length = n; await riprendi(p, x);

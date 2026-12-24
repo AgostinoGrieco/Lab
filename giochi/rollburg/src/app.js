@@ -12,6 +12,7 @@ export const clic = (fn) => (e) => { suoni.sveglia(); suoni.suona('tasto'); fn(e
 // Due tocchi in fretta: il secondo cade su ciò che è appena comparso, e «Rompicapo» due volte apriva la pagina dell'acquisto. Lo stesso a chi tocca il tavolo mentre il risultato sale da solo.
 // Per meno di mezzo secondo ciò che è nuovo non risponde, a meno che il dito non si sia spostato: chi sa già dove andare non aspetta. L'ora è quella del tocco, così vale anche se il telefono era occupato
 const dito = { x: -99, y: -99, dentro: false, vale: true }, nuovo = { t: -1e9, solo: false };
+app.nuovo = nuovo; // lo leggono le prove, per toccare quando toccherebbe una persona
 export const compare = () => { nuovo.t = performance.now(); nuovo.solo = !dito.dentro; };
 export function ascoltaDito() {
   addEventListener('pointerdown', (e) => {

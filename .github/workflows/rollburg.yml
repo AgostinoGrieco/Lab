@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: giochi/rollburg/package-lock.json }
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: 'giochi/rollburg/android/**/*.gradle*' }
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
@@ -79,7 +79,8 @@ jobs:
       - name: Costruisce l'app
         run: |
           mkdir -p ../foto
-          ./gradlew --no-daemon ${{ matrix.pacchetto == 'release' && 'assembleRelease' || 'assembleDebug' }} ${{ matrix.nome == 'telefono' && 'bundleRelease' || '' }}
+          # il magazzino delle librerie ogni tanto risponde «troppe richieste»: si aspetta e si riprova
+          for g in 1 2 3 4; do ./gradlew --no-daemon ${{ matrix.pacchetto == 'release' && 'assembleRelease' || 'assembleDebug' }} ${{ matrix.nome == 'telefono' && 'bundleRelease' || '' }} && break; [ $g -lt 4 ] || exit 1; sleep $((g * 50)); done
           (find app/build/outputs -name '*.apk' -o -name '*.aab') | xargs ls -la | tee ../foto/misure.txt
         working-directory: giochi/rollburg/android
       - name: Accende il telefono simulato
@@ -126,6 +127,8 @@ jobs:
           cp strumenti/telefono/prova-ios.js ios/App/App/public/
           sed -i '' 's#</body>#<script src="prova-ios.js"></script></body>#' ios/App/App/public/index.html
           grep -c prova-ios ios/App/App/public/index.html
+          # l'iPad simulato si porta dietro decine di servizi di iPadOS e lascia al Mac a noleggio poco fiato: con la tela 3D a piena finezza non rispondeva più. Qui la si disegna con meno punti; tutto il resto è uguale
+          if [ '${{ matrix.forma }}' = ipad ]; then sed -i '' 's#<head>#<head><script>window.__punti = devicePixelRatio; Object.defineProperty(window, "devicePixelRatio", { value: 1 })</script>#' ios/App/App/public/index.html; grep -c __punti ios/App/App/public/index.html; fi
           # solo qui: la prova chiede le foto a un programma sullo stesso Mac, e senza questo permesso l'iPhone non glielo lascia fare
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist
           xcodebuild -version

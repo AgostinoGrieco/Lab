@@ -1,8 +1,12 @@
 // Il dito vero sbaglia: tocca due volte, resta giù, ritocca lo stesso dado, tocca mentre qualcosa compare. E chi chiede meno movimento deve poter seguire lo stesso.
 import { apri, caso, ok, fine, aMeta, STATI } from './base.mjs';
-// il centro di un tasto, per nome. Poi due tocchi veri nello stesso punto, a un decimo di secondo l'uno dall'altro
+// il centro di un tasto, per nome
 const dove = (x, sel, scritta) => x.p.evaluate(([sel, s]) => { const e = [...document.querySelectorAll(sel)].filter((b) => b.offsetParent && (!s || b.innerText.trim().startsWith(s))).at(-1); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [sel, scritta]);
-const due = async (x, sel, scritta, attesa = 100) => { await x.ferma(); await x.dorme(450); const q = await dove(x, sel, scritta); if (!q) throw new Error('non trovo ' + (scritta || sel)); await x.p.touchscreen.tap(...q); await x.p.waitForTimeout(attesa); await x.p.touchscreen.tap(...q); await x.dorme(500); };
+// un tocco vero che porta scritta l'ora in cui è avvenuto: così due tocchi distano sempre lo stesso, anche se la macchina che fa le prove è lenta
+const tocco = async (x, [a, b], ora) => { const c = (x.dita ||= await x.p.context().newCDPSession(x.p)); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a, y: b }], timestamp: ora / 1000 }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: (ora + 25) / 1000 }); };
+const ora = (x) => x.p.evaluate(() => performance.timeOrigin + performance.now()), comparso = (x) => x.p.evaluate(() => performance.timeOrigin + __gioco.app.nuovo.t);
+// due tocchi nello stesso punto, a 150 millesimi di secondo l'uno dall'altro
+const due = async (x, sel, scritta) => { await x.ferma(); await x.dorme(450); const q = await dove(x, sel, scritta); if (!q) throw new Error('non trovo ' + (scritta || sel)); const t = await ora(x); await tocco(x, q, t); await x.p.waitForTimeout(90); await tocco(x, q, t + 150); await x.dorme(500); };
 const finita = (x, dati) => x.gioco((d) => { const T = __gioco.tavolo; T.fase = 'finita'; T.finita(T.esito = { vince: d.mio ? T.io : 3 - T.io, mio: d.mio, punti: d.punti, p: T.p, cfg: T.cfg, mosse: T.mosse }); }, dati);
 
 await caso('due tocchi in fretta non premono quello che è appena comparso', async () => {
@@ -18,18 +22,18 @@ await caso('due tocchi in fretta non premono quello che è appena comparso', asy
 });
 await caso('chi tocca mentre il risultato sale da solo non lo perde, e un tocco altrove passa subito', async () => {
   const x = await apri({ w: 412, h: 915, dati: { partita: await aMeta({ giro: 3 }) } }), { p } = x; await x.premi('Riprendi'); await x.libero(); await x.dorme(500);
-  await finita(x, { mio: false, punti: [12, 20] }); await x.gioco(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch { /* infinita */ } })); const q = await dove(x, '.foglio .bottoni button', 'Menu'); await p.touchscreen.tap(...q); await x.dorme(200); ok(/^Ha vinto/.test(await x.foglio()), 'il tocco che cade sul foglio appena salito non vale');
-  await x.dorme(450); await p.touchscreen.tap(...q); await x.dorme(300); ok(await p.evaluate(() => __gioco.app.pagina?.classList.contains('inizio')), 'poco dopo sì');
-  await x.dorme(450); const a = await dove(x, '.voce', 'Partita libera'); await p.touchscreen.tap(...a); await x.gioco(() => document.getAnimations().forEach((z) => { try { z.finish(); } catch { /* infinita */ } })); const b = await dove(x, '.visi .scelta', 'Leggenda'); await p.touchscreen.tap(...b); await x.dorme(100); ok((await p.evaluate(() => __gioco.M.ultimoLivello)) === 8, 'chi sa dove andare e sposta il dito non aspetta'); await x.chiudi();
+  await finita(x, { mio: false, punti: [12, 20] }); await x.gioco(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch { /* infinita */ } })); const q = await dove(x, '.foglio .bottoni button', 'Menu'); await tocco(x, q, (await comparso(x)) + 200); await x.dorme(200); ok(/^Ha vinto/.test(await x.foglio()), 'il tocco che cade sul foglio appena salito non vale');
+  await x.dorme(450); await x.subito(...q); await x.dorme(300); ok(await p.evaluate(() => __gioco.app.pagina?.classList.contains('inizio')), 'poco dopo sì');
+  await x.dorme(450); const a = await dove(x, '.voce', 'Partita libera'); await tocco(x, a, await ora(x)); await x.dorme(120); await x.gioco(() => document.getAnimations().forEach((z) => { try { z.finish(); } catch { /* infinita */ } })); const b = await dove(x, '.visi .scelta', 'Leggenda'); await tocco(x, b, (await comparso(x)) + 200); await x.dorme(120); ok((await p.evaluate(() => __gioco.M.ultimoLivello)) === 8, 'chi sa dove andare e sposta il dito non aspetta'); await x.chiudi();
 });
 await caso('un dado che si è appena mosso resta acceso se lo si tocca', async () => {
   const x = await apri({ dati: { partita: await aMeta({ giro: 3 }), saMete: 2, saSotto: 2 } }), { p } = x; await x.premi('Riprendi'); await x.libero(); const m = await p.evaluate(() => { const T = __gioco.tavolo; T.p.legali(T.buf); return [T.buf[0] >> 2, T.buf[0] & 3]; }); await x.rotola(...m); await x.libero();
-  const tocca = () => p.evaluate((k) => __gioco.scena.proietta(__gioco.tavolo.p.casella(k), 0.74), m[0]).then((q) => p.touchscreen.tap(q.x, q.y)).then(() => x.dorme(150)), stato = () => p.evaluate(() => [__gioco.tavolo.sel, document.querySelectorAll('.num').length]);
+  const tocca = () => p.evaluate((k) => __gioco.scena.proietta(__gioco.tavolo.p.casella(k), 0.74), m[0]).then((q) => x.subito(q.x, q.y)).then(() => x.dorme(150)), stato = () => p.evaluate(() => [__gioco.tavolo.sel, document.querySelectorAll('.num').length]);
   await tocca(); let s = await stato(); ok(s[0] === m[0] && s[1] > 0, 'toccato dopo la mossa resta acceso, coi suoi numeri: ' + s); await tocca(); s = await stato(); ok(s[0] === -1, 'toccato ancora si spegne'); await tocca(); s = await stato(); ok(s[0] === m[0], 'e poi si riaccende');
   await x.tocca('.riga .lato'); await x.dorme(500); await tocca(); s = await stato(); ok(s[0] === m[0], 'lo stesso dopo «Annulla»: ' + s); await x.chiudi();
 });
 await caso('in due, chi tocca i dadi dell’altro legge a chi tocca', async () => {
-  const x = await apri({ dati: { saMete: 2, saSotto: 2, partita: await aMeta({ giro: 3, livello: 2, io: 2, cfg: { tipo: 'due', livello: 0 } }) } }), { p } = x; await x.premi('Riprendi'); await x.libero(); await x.gioco(() => __gioco.tavolo.dici('')); const q = await p.evaluate(() => { const T = __gioco.tavolo, k = T.p.s && [...Array(T.terra.D).keys()].find((k) => T.p.di(k) !== T.io); return __gioco.scena.proietta(T.p.casella(k), 0.74); }); await p.touchscreen.tap(q.x, q.y); await x.dorme(150); ok((await x.dritta()) === 'Tocca al blu', 'risposta: ' + (await x.dritta())); await x.chiudi();
+  const x = await apri({ dati: { saMete: 2, saSotto: 2, partita: await aMeta({ giro: 3, livello: 2, io: 2, cfg: { tipo: 'due', livello: 0 } }) } }), { p } = x; await x.premi('Riprendi'); await x.libero(); await x.gioco(() => __gioco.tavolo.dici('')); const q = await p.evaluate(() => { const T = __gioco.tavolo, k = T.p.s && [...Array(T.terra.D).keys()].find((k) => T.p.di(k) !== T.io); return __gioco.scena.proietta(T.p.casella(k), 0.74); }); await x.subito(q.x, q.y); await x.dorme(150); ok((await x.dritta()) === 'Tocca al blu', 'risposta: ' + (await x.dritta())); await x.chiudi();
 });
 await caso('col dito ancora giù quando tocca al rivale, la sua mossa non si disfa', async () => {
   const x = await apri({ dati: { auto: true, saMete: 2, saSotto: 2, partita: await aMeta({ giro: 3 }) } }), { p } = x; await x.premi('Riprendi'); await x.libero();

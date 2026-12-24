@@ -1,5 +1,5 @@
 // Ogni pagina e ogni foglio su nove misure di schermo: niente fuori, niente tagliato, tasti da 48, scritte leggibili.
-import { apri, caso, ok, fine, guasti, STATI, FOTO } from './base.mjs';
+import { apri, caso, ok, fine, guasti, aMeta, STATI, FOTO } from './base.mjs';
 const MISURE = ['320x568', '344x882', '360x640', '412x915', '673x890', '829x690', '768x1024', '915x412', '780x360'], scelte = process.argv.slice(2).filter((x) => /\d+x\d+/.test(x));
 const VISTE = {
   menu: (S) => S.inizio(), impostazioni: (S) => { S.inizio(); S.impostazioni(); }, negozio: (S) => { S.inizio(); S.negozio(); }, libera: (S) => { S.inizio(); S.libera(); }, due: (S) => { S.inizio(); S.due(); }, fucina: (S) => { S.inizio(); S.fucina(() => {}); },
@@ -29,5 +29,12 @@ if (!scelte.length) await caso('iPhone pieghevole', async () => {
   for (const [nome, vai] of [...Object.entries(VISTE), ['partita', (S) => S.giocaTerra(0, 5)], ['pausa', (S) => S.pausa()], ['lezione', (S) => S.lezione(0)]]) { await x.p.evaluate(`(${vai})(__gioco.S)`); await x.dorme(['viaggio', 'partita'].includes(nome) ? 700 : 100); await x.ferma(); for (const g of [...(await guasti(x.p)), ...(await sotto()).map((e) => 'sotto la fotocamera: ' + e)]) male.push(`${nome}: ${g}`); if (process.env.FOTO) { await x.piano(); await x.dorme(200); await x.foto(`duo-${nome}`); await x.corri(); } }
   ok(!male.length, 'chiuso: ' + (male.length ? male.slice(0, 8).join('; ') : 'ogni vista a posto, niente sotto la fotocamera'));
   await bordi(24, 0, 24); await x.p.setViewportSize({ width: 669, height: 951 }); await x.dorme(900); ok((await x.gioco(() => __barre.at(-1))) === 'mostrate StatusBar' && !(await x.gioco(() => document.documentElement.hasAttribute('data-foro'))), 'aperto: ora e segnale tornano'); await x.chiudi();
+});
+await caso('lingua, suoni e vibrazione: valgono quelli scelti, da subito e anche riaprendo', async () => {
+  const finti = () => { window.__suoni = window.__scosse = 0; const n = () => ({ gain: { value: 1 }, playbackRate: { value: 1 }, connect() {}, start() { window.__suoni++; } }); window.AudioContext = class { sampleRate = 8000; state = 'running'; destination = {}; resume() {} suspend() {} createGain() { return n(); } createDynamicsCompressor() { return n(); } createBufferSource() { return n(); } createBuffer(c, k) { const d = new Float32Array(k); return { getChannelData: () => d }; } }; navigator.vibrate = () => ++window.__scosse; };
+  const parla = (x) => x.p.evaluate(() => document.querySelector('.piede .primo').innerText.trim());
+  for (const [telefono, scelta, atteso] of [['it', null, 'Gioca'], ['en', null, 'Play'], ['it', 'en', 'Play'], ['en', 'it', 'Gioca']]) { const x = await apri({ w: 344, h: 700, lingua: telefono, dati: { lingua: scelta } }); ok((await parla(x)) === atteso, `telefono in ${telefono}, scelta ${scelta || 'nessuna'}: «${await parla(x)}»`); await x.chiudi(); }
+  for (const acceso of [true, false]) { const x = await apri({ w: 344, h: 700, prima: finti, dati: { suoni: acceso, vibra: acceso, partita: await aMeta({ giro: 3 }) } }); await x.premi('Riprendi'); await x.libero(); const m = await x.p.evaluate(() => { const T = __gioco.tavolo; T.p.legali(T.buf); return [T.buf[0] >> 2, T.buf[0] & 3]; }); await x.rotola(...m); await x.dorme(400); const [s, v] = await x.p.evaluate(() => [__suoni, __scosse]); ok(acceso ? s > 1 && v > 0 : !s && !v, `suoni e vibrazione ${acceso ? 'accesi' : 'spenti'}: ${s} suoni, ${v} vibrazioni`); await x.chiudi(); }
+  const x = await apri({ w: 344, h: 700, tieni: true, dati: { lingua: null } }); await x.gioco(() => __gioco.S.impostazioni()); await x.premi('Lingua'); await x.dorme(300); ok(/^Settings/.test(await x.foglio()), 'dalle impostazioni si passa all’inglese'); await x.gioco(() => dispatchEvent(new Event('pagehide'))); await x.dorme(400); await x.p.reload(); await x.pronta(); ok((await parla(x)) === 'Play', 'e riaprendo resta'); await x.chiudi();
 });
 await fine();

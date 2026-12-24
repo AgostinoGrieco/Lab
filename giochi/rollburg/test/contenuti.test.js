@@ -78,3 +78,8 @@ test('testi: nessuna voce scritta due volte (la seconda cancella la prima) e nes
   const codice = readdirSync(src).filter((f) => f.endsWith('.js') && f !== 'testi.js').map(leggi).join('\n'), composte = /^(l\dd?|con\d|b\d[ivp][23]?|il\d|f\dd?|libro\d|reg_\w+|tipo_\w+|tocca[12])$/;
   assert.deepEqual(K.filter((k) => !composte.test(k) && !new RegExp(`['"\`]${k}['"\`]`).test(codice)), [], 'mai usate');
 });
+
+test('nessun pezzo di codice finito dentro un commento', () => { // è successo: un commento in mezzo a una riga lunga aveva spento lingua, suoni e vibrazione all'avvio, e nessuna prova se n'era accorta
+  const src = new URL('../src/', import.meta.url), male = []; for (const f of readdirSync(src).filter((f) => f.endsWith('.js'))) readFileSync(new URL(f, src), 'utf8').split('\n').forEach((r, i) => { const c = r.match(/(?<![:'"`\\/])\/\/(?!\/)(.*)$/)?.[1]; if (c && /[\w.]+\([^()]*\)\s*;|\bconst \w+ =|=> \{|\bawait |\breturn /.test(c)) male.push(`${f}:${i + 1} ${c.slice(0, 80)}`); });
+  assert.deepEqual(male, []);
+});

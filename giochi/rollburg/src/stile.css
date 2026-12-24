@@ -219,6 +219,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 /* telefono in orizzontale: comandi ai lati */
 @media (max-height: 700px) and (orientation: portrait) { .scorre { padding-top: 18px; } .scorre:has(> .tabellone) { padding-top: 14px; gap: 9px; } .esito h2 { font-size: 30px; } .parla .volto { --m: 62px !important; } .parla p { padding: 8px 12px; } .tabellone { font-size: 36px; } .scelte, .dove { gap: 9px; } .etichetta { margin-bottom: 4px; } .visi { gap: 6px; } .visi .scelta { padding: 5px 1px 6px; gap: 1px; } .visi .volto { width: 36px; height: 40px; } .spiega { margin-top: 6px; } }
 @media (max-width: 380px) { .visi { gap: 4px; margin: 0 -8px; } .visi .scelta { letter-spacing: -.025em; } .giro { font-size: 13px; letter-spacing: -.01em; white-space: normal; text-align: center; line-height: 1.02; min-width: 0; } .conto { column-gap: 4px; } .punteggio { padding: 0 9px; } .alto { gap: 8px; } }
+@media (max-width: 359px) { .visi { gap: 3px; margin: 0 -12px; } .visi .scelta { letter-spacing: -.04em; } }
 @media (max-width: 340px) { .riga { gap: 8px; grid-template-columns: 70px 84px minmax(0, 1fr); } .resto { min-width: 84px; padding-left: 4px; padding-right: 4px; } .riga .primo { font-size: 18px; padding: 0 4px; } .facce[data-n="3"] .faccia span { display: none; } .facce[data-n="3"] .faccia { padding: 0 12px; } .fumetto.dentro { font-size: 13px; line-height: 1; padding: 0 8px; } }
 @media (orientation: landscape) and (max-height: 560px) {
   .tavolo { --col: clamp(162px, 23vw, 190px); }
