@@ -56,7 +56,7 @@ npm run ready
 In Rintocco the player builds the instrument and then plays it with one pull. Bells hang on a tower; each ringing bell passes the sound to the nearest silent bell in reach, and every step up in pitch raises the multiplier. The melody you hear is the tower you built. The game is played in turns, works offline and has no ads, purchases or accounts.
 ```
 
-8. Nei paesi lascia fuori Cina continentale e Vietnam: [per i giochi chiedono una licenza](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/).
+8. Nei paesi conviene lasciare fuori il Vietnam, che [chiede una licenza per i giochi](https://www.pocketgamer.biz/vietnam-issues-decree-1472024-to-regulate-online-games-and-internet-services). Nelle regole di Google non l'ho trovato scritto: è una prudenza.
 
 ### Risposte per «Contenuti dell'app»
 
@@ -91,7 +91,8 @@ open ios/App/App.xcodeproj
 4. In [App Store Connect](https://appstoreconnect.apple.com) crea l'app con il codice `app.rintocco.game`, copia i testi da `store/listing/` e carica le schermate grandi e medie.
 5. Metti un indirizzo di assistenza con un contatto vero: va bene la stessa pagina della privacy, che contiene la tua email.
 6. Rispondi alla domanda [«trader» per l'Unione europea](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/). Senza risposta l'app non si vede in Europa.
-7. Nelle note per la revisione incolla:
+7. Nei paesi lascia fuori Cina continentale e Vietnam: [per i giochi chiedono una licenza](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/).
+8. Nelle note per la revisione incolla:
 
 ```text
 Rintocco is an original turn-based puzzle. The player hangs bells on a tower and pulls a rope: each ringing bell passes the sound to the nearest silent bell in reach, so the tower the player builds becomes a melody and a score.

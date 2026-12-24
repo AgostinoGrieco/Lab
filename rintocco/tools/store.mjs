@@ -51,9 +51,9 @@ const SHOTS = [
     await enter(p)
     const s = await spots(p), run = JSON.parse(await p.evaluate(() => JSON.stringify(window.rintocco.game.run)))
     const free = run.slots.flatMap((b, i) => (b ? [] : [i])).sort((a, b) => Math.abs(s.hooks[a][0] - 195) + Math.abs(s.hooks[a][1] - s.cards[0].y * 0.62) - Math.abs(s.hooks[b][0] - 195) - Math.abs(s.hooks[b][1] - s.cards[0].y * 0.62))
-    const c = s.cards[1]; await drag(p, [c.x + c.w / 2, c.y + c.h / 2], [s.hooks[free[0]][0], s.hooks[free[0]][1] + 46], false); await p.waitForTimeout(700)
+    const c = s.cards[0]; await drag(p, [c.x + c.w / 2, c.y + c.h / 2], [s.hooks[free[0]][0], s.hooks[free[0]][1] + 46], false); await p.waitForTimeout(700)
   } },
-  { text: ['24 talismani cambiano\nle regole', '24 charms\nbend the rules'], run: () => moment('F2', 'mulino', 'charm', 8), go: async (p) => { await p.click('.btn.gold'); await p.waitForSelector('.low-sheet'); await p.waitForTimeout(1300); await p.locator('.pick').nth(1).click(); await p.waitForTimeout(400) } },
+  { text: ['24 talismani\ncambiano le regole', '24 charms\nbend the rules'], run: () => moment('F2', 'mulino', 'charm', 8), go: async (p) => { await p.click('.btn.gold'); await p.waitForSelector('.low-sheet'); await p.waitForTimeout(1300); await p.locator('.pick').nth(1).click(); await p.waitForTimeout(400) } },
   { text: ['Ogni notte\nha le sue sorprese', 'Every night\nhas its surprises'], run: () => ({ ...moment('F2', 'mulino', 'pull', 8), free: 0 }), go: async (p) => { await enter(p); await pullRope(p, 0); await rung(p, 6) } },
   { text: ['Dal tramonto\nall’alba', 'From dusk\nto dawn'], run: () => ({ ...moment('F1', 'campanile', 'pull', 12), free: 0, omen: null }), go: async (p) => { await enter(p); await p.evaluate(() => { window.rintocco.stage.moodTo = 0.97; window.rintocco.stage.litTo = 1 }); await p.waitForTimeout(1800); await pullRope(p, 1); await rung(p, 14) } },
   { text: ['4 torri, 21 campane,\n8 livelli', '4 towers, 21 bells,\n8 levels'], run: () => null, go: async (p, it) => { await p.getByText(it ? 'Gioca' : 'Play', { exact: true }).click(); await p.waitForTimeout(700); await p.locator('.tower').nth(1).click(); await p.waitForTimeout(400) } },

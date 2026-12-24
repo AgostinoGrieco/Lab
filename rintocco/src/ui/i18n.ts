@@ -130,7 +130,7 @@ const UI = {
   meltOne: ['Fondi 1 campana per un’altra corda', 'Melt 1 bell for one more rope'], meltMore: ['Fondi {n} campane per un’altra corda', 'Melt {n} bells for one more rope'],
   stranded1: ['Mancano {n} punti, ma puoi ancora farcela: tocca una campana che serve poco e fondila. Avrai il bronzo per un’altra corda.', '{n} points short, but you can still make it: tap a bell you can do without and melt it. That buys one more rope.'],
   stranded: ['Mancano {n} punti, ma puoi ancora farcela: tocca le campane che servono poco e fondine {k}. Avrai il bronzo per un’altra corda.', '{n} points short, but you can still make it: tap bells you can do without and melt {k} of them. That buys one more rope.'],
-  replaces: ['Prende il posto di quella appesa, che si fonde: +1 bronzo', 'Takes the place of the bell there, which melts: +1 bronze'], swaps: ['Si scambiano di posto', 'They trade places'],
+  replaces: ['Quella appesa si fonde: +1 bronzo', 'The old bell melts: +1 bronze'], swaps: ['Si scambiano di posto', 'They trade places'],
   tuneUp: ['Numero +1', 'Number +1'], tuneDown: ['Numero −1', 'Number −1'], melt: ['Fondi', 'Melt'], number: ['Numero {n}', 'Number {n}'], grown: ['cresciuta di {n}', 'grown by {n}'], left: ['ancora {n} rintocchi', '{n} rings left'],
   now: ['Ora vale {n}', 'Worth {n} now'], steps: ['suono a {n} passi', 'reach {n}'], step1: ['suono a 1 passo', 'reach 1'],
   cleared: ['Traguardo superato!', 'Target reached!'], oneRope: ['Con una corda sola!', 'With a single rope!'], pay: ['+{n} bronzi', '+{n} bronze'], spare: ['{n} corde avanzate', '{n} ropes to spare'], spare1: ['1 corda avanzata', '1 rope to spare'],
