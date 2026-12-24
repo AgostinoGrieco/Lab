@@ -38,8 +38,19 @@ Conviene partire da Android, che costa poco, e pagare Apple quando si vede che c
 ## Date che contano nel 2027
 - 1° febbraio: dichiarazione di commerciante per tutti gli account Google.
 - 1° marzo: indirizzo e telefono pubblici su Google Play.
-- Aprile: Xcode 27 per l'App Store; immagini anche per i pieghevoli nei due store (già pronte in `store/`).
+- Aprile: Xcode 27 per l'App Store (il progetto è già a posto) e immagini anche per l'iPhone pieghevole (si rifanno con un comando, vedi sotto).
 - Agosto: Android 17 e regole per pieghevoli e schermi grandi (il gioco si adatta già a tutte le forme).
+
+## Immagini e filmato per le schede
+In `store/immagini` ci sono icona, grafica in evidenza e otto schermate per Google Play, in italiano e in inglese. Le altre misure pesano troppo per stare qui e si rifanno col gioco vero (serve Playwright):
+```
+npm run build
+node strumenti/vetrina/schermate.cjs <cartella> telefono,tablet,medio,iphone,ipad,duo,duoaperto it,en
+node strumenti/vetrina/grafica.cjs <cartella>
+node strumenti/vetrina/filmato.cjs <cartella> it
+node strumenti/vetrina/filmato.cjs <cartella> it unisci
+```
+Obbligatorie per Apple: `medio` (iPhone) e `ipad`. Obbligatorie da aprile 2027: `duo` e `duoaperto`. Il filmato dura meno di 30 secondi, come chiede l'App Store; Google Play vuole invece il collegamento a un video su YouTube, ed è facoltativo.
 
 ## Prima di ogni invio
 ```
