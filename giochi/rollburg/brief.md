@@ -21,7 +21,7 @@ Capire in dieci secondi che il numero sopra il dado conta, e scoprire dopo dieci
 4. Il dado battuto torna alla sua riga di casa.
 5. Vince chi ha più paesi alla fine dei giri (dodici nelle partite libere, da otto a dodici nel Viaggio); a pari paesi vince chi ha cominciato. Il caso non c'è mai: la posizione di partenza è uguale per tutti e due.
 6. Terre: l'acqua non si attraversa; una città vale tre paesi e ha le mura (si difende come un numero in più); un paese libero si prende come gli altri.
-7. Simboli delle facce forgiate (Viaggio, Fucina e partite libere coi dadi forgiati): mura = il paese si difende come un numero in più; vento = un rotolamento in regalo, solo sui propri paesi e una volta a turno; gli altri sei sono descritti nel gioco. Nessuno si compra: si vincono giocando, e il rivale ha le stesse possibilità.
+7. Simboli delle facce forgiate (Viaggio, Fucina e partite libere coi dadi forgiati): mura = il paese si difende come un numero in più; vento = un rotolamento in regalo, solo sui propri paesi e una volta a turno; gli altri sei sono descritti nel gioco. Nessuna faccia si compra: si forgiano vincendo, e il rivale ne ha sempre altrettante. Vento, spia e martello compaiono nelle regioni e nella Fucina del gioco completo (precisato il 24/12/2026 dopo la terza revisione).
 
 ## Libero
 Terreni, facce speciali, modalità, colori, suoni, testi, prezzi.

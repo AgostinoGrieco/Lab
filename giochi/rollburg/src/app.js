@@ -23,7 +23,7 @@ export function apriFoglio(contenuto, { velo = true, chiudibile = true, classe =
   const f = h('div.foglio' + (classe ? '.' + classe : ''), { role: 'dialog', 'aria-modal': 'true' }, h('div.scorre', {}, tutto.slice(0, n)), n < tutto.length ? h('div.fondo', {}, tutto.slice(n)) : null);
   app.foglio = h('div', {}, velo && h('div.velo', { on: { click: () => chiudibile && congeda() } }), f); app.foglio.chiudibile = chiudibile; app.radice.append(app.foglio); return f;
 }
-export function spegniVetrina() { app.vetrina++; app.scena.finisciSubito(); app.scena.velocita = 1; }
+export function spegniVetrina() { app.vetrina++; app.scena.finisciSubito(); app.scena.velocita = 1; app.scena.ospite.siede(0); }
 // a che giro è la partita lasciata a metà; 0 se non c'è o se non ha ancora un giro intero
 export function giroAMeta() { const x = M.partita; if (!x) return 0; const p = new Partita(new Terra(x.cfg.def)); for (const m of x.mosse) { p.gioca(m); p.n = 0; } return p.giro ? p.giro + 1 : 0; }
 export function apriTavolo(quale, cfg, mosse, aperte) {

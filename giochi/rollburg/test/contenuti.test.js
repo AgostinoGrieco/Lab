@@ -71,3 +71,10 @@ test('le terre libere non finiscono mai, nemmeno dopo cento partite di fila, e n
 test('in italiano davanti al numero 1 l’articolo si accorcia, davanti agli altri no', () => {
   for (const z of [1, 2, 3, 4, 5, 6, 7, 8]) { const uno = t(`f${z}d`, 1), sei = t(`f${z}d`, 6); assert.match(uno, /Quando esce l’1/); assert.match(sei, /Quando esce il 6/); assert.doesNotMatch(uno, /\bil 1\b/); }
 });
+
+test('testi: nessuna voce scritta due volte (la seconda cancella la prima) e nessuna rimasta senza uso', () => {
+  const src = new URL('../src/', import.meta.url), leggi = (f) => readFileSync(new URL(f, src), 'utf8'), K = [...leggi('testi.js').matchAll(/(?<=[ {,])([A-Za-z]\w*): \['/g)].map((m) => m[1]);
+  assert.ok(K.length > 300, 'le voci si leggono: ' + K.length); assert.deepEqual(K.filter((k, i) => K.indexOf(k) !== i), [], 'doppie');
+  const codice = readdirSync(src).filter((f) => f.endsWith('.js') && f !== 'testi.js').map(leggi).join('\n'), composte = /^(l\dd?|con\d|b\d[ivp]|il\d|f\dd?|libro\d|reg_\w+|tipo_\w+|tocca[12])$/;
+  assert.deepEqual(K.filter((k) => !composte.test(k) && !new RegExp(`['"\`]${k}['"\`]`).test(codice)), [], 'mai usate');
+});

@@ -12,8 +12,9 @@ import { plastico } from './plastico.js';
 export const statoRegione = (r) => (M.viaggio[REGIONI[r].id] ||= { passo: 0, facce: [], margini: {}, giro: 0, perse: 0 });
 export const compresa = (r) => REGIONI[r].gratis || M.sbloccato;
 export const aperta = (r) => r === 0 || M.sbloccato || statoRegione(r - 1).passo >= 5 || statoRegione(r - 1).giro > 0; // chi ha comprato comincia da dove vuole
-// la prossima terra: nella regione dove si è giocato per ultimo, se ne ha ancora, poi nelle altre in ordine
-export function prossima() { for (const r of [M.regione, ...REGIONI.keys()]) { if (!REGIONI[r]) continue; const s = statoRegione(r); if (s.passo < TERRE && s.giro === 0 && compresa(r) && aperta(r)) return { r, i: s.passo }; } return null; }
+// la prossima terra: nella regione dove si è giocato per ultimo, se ne ha ancora, poi nelle altre in ordine; quelle ricominciate da capo vengono dopo quelle mai finite
+export function prossima() { const L = [...REGIONI.keys()].filter((r) => statoRegione(r).passo < TERRE && compresa(r) && aperta(r)), r = L.includes(M.regione) ? M.regione : L.find((r) => statoRegione(r).giro === 0) ?? L[0]; return r === undefined ? null : { r, i: statoRegione(r).passo }; }
+export const quanteTerre = (chiuse) => REGIONI.filter((_, r) => compresa(r) !== !!chiuse).length * TERRE; // quelle che si possono giocare, o quelle che restano nel gioco completo
 const posto = (k) => t(['dadoSx', 'dadoCe', 'dadoDx'][k]);
 const nomeDado = (k, dadi) => (dadi === 2 ? t(['dadoSx', 'dadoDx'][k]) : posto(k));
 const rigaFacce = (L, p, dadi) => h('div.facceriga', {}, L.length ? L.map(([k, n, z]) => bottone('facciona', [faccia(n, { p, forgiata: true, misura: 40 }), h('span', {}, icona('f' + z, 18), t('f' + z))], (e) => { const d = e.currentTarget.closest('.foglio').querySelector('.spiega'); d.textContent = `${nomeDado(k, dadi)}. ${t('f' + z + 'd', n)}`; d.hidden = false; suona('tasto'); })) : h('span.vuoto', {}, t('dadiLisci')));
@@ -30,8 +31,8 @@ S.viaggio = () => {
       !si ? bottone('chiuso', [h('span', {}, t('chiusaRegione')), icona('freccia', 20)], clic(() => S.negozio())) : !ap ? h('p.poi', {}, t('primaVinci')) : n >= TERRE ? bottone('ricomincia', t('rifaiRegione'), clic(() => rifai(r))) : null));
   });
   const el = h('section.pagina.elenco.viaggio', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('viaggio'))), corpo); mostraPagina(el, S.viaggio);
-  // prima la regione dove si gioca, poi le altre una alla volta: la pagina si apre subito anche su un telefono lento
-  const mia = via ? carte.find((c) => c.r === via.r) : carte[0], centra = () => mia.posto.closest('.regione').scrollIntoView({ block: 'center' }); dipingi(mia, el); centra();
+  // prima la regione dove si gioca (finite tutte quelle aperte, la prima che resta), poi le altre una alla volta: la pagina si apre subito anche su un telefono lento
+  const mia = carte.find((c) => (via ? c.r === via.r : c.stato.chiusa)) || carte[0], centra = () => mia.posto.closest('.regione').scrollIntoView({ block: 'center' }); dipingi(mia, el); centra();
   el.misurata = () => { for (const c of carte) dipingi(c, el); }; (async () => { for (const c of carte) if (c !== mia) { await new Promise((ok) => requestAnimationFrame(ok)); if (!el.isConnected) return; dipingi(c, el); } })();
 };
 function dipingi({ r, posto, tappe, stato }, pagina) {
@@ -56,11 +57,11 @@ S.terra = (r, i) => {
 };
 S.giocaTerra = (r, i, meno) => { M.regione = r; const R = REGIONI[r], { def, seme } = defViaggio(r, i, mieFacce(r, i)); apriTavolo(app.tavolo, { tipo: 'viaggio', r, i, livello: Math.max(1, R.terre[i].liv - (meno ? 1 : 0)), seme, ambiente: R.id, def }); };
 
-// dopo una vittoria nuova si forgia; ritorna true se la forgia va mostrata
+// dopo una vittoria nuova si forgia; con l'ottava la regione è conquistata
 export function chiudiTerra(cfg, vinta, punti) {
   const s = statoRegione(cfg.r); if (!vinta) { if (cfg.i === s.passo) s.perse++; salva(); return false; }
   s.margini[cfg.i] = Math.max(s.margini[cfg.i] || 0, punti[0] - punti[1]); if (cfg.i !== s.passo) { salva(); return false; }
-  s.passo++; s.perse = 0; salva(); return s.passo < TERRE;
+  s.passo++; s.perse = 0; salva(); return s.passo < TERRE ? 'forgia' : 'conquista';
 }
 S.forgia = (r) => {
   const s = statoRegione(r), n = s.facce.length + 1; if (n > s.passo || s.passo >= TERRE) return S.viaggio(); // n: la vittoria che aspetta la sua faccia

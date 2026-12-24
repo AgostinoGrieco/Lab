@@ -11,10 +11,10 @@
 | Squadre di dadi diverse da scegliere | Era un'idea del primo brief. Al suo posto ci sono le facce forgiate: stessa varietà, e i due rivali restano sempre pari |
 
 ## Punti deboli che conosciamo già
-- **Le prime ore sono facili.** Chi tocca sempre il numero più vistoso vince quasi sempre le prime sei terre di Prato. È voluto, per imparare, ma chi è già bravo può annoiarsi: per lui la strada giusta è la partita libera dal 5° avversario in su.
+- **Le prime ore sono facili.** Chi tocca sempre il numero più vistoso vince quasi sempre le prime tre terre di Prato e circa due volte su tre dalla quarta alla sesta; nelle ultime due non basta più (22 e 11 volte su 100). È voluto, per imparare, ma chi è già bravo può annoiarsi: per lui la strada giusta è la partita libera dal 5° avversario in su.
 - **La Fucina si capisce poco prima di comprare.** Un revisore l'ha detto chiaro: aperto a tutti c'è già molto, e i 4,99 € la prima settimana non li pagherebbe.
 - **Contro la Leggenda la Duna è più facile** di Prato e Laguna, e la forza stimata non ne tiene conto.
-- **Il gioco si può leggere tutto.** Il codice sta in un repository pubblico, avversari e rompicapo compresi. Prima dell'uscita conviene renderlo privato. Il rovescio: le prove automatiche sui telefoni simulati oggi sono gratuite perché è pubblico, e da privato quelle su iPhone potrebbero diventare a pagamento.
+- **Il gioco si può leggere tutto.** Il codice sta in un repository pubblico, avversari e rompicapo compresi: oggi chi sa usare GitHub può avere senza pagare anche la parte da 4,99 €. Prima dell'uscita va reso privato, e lo può fare solo il titolare. Il rovescio: le prove automatiche sui telefoni simulati oggi sono gratuite perché è pubblico, e da privato quelle su iPhone potrebbero diventare a pagamento.
 
 ## Non è ancora provato
 | Che cosa | Che cosa sappiamo oggi |

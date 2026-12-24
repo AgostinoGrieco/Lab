@@ -30,7 +30,7 @@ export function geoTessera() {
   return tinta(g, '#ffffff', 1, (x, y) => (y > -0.045 ? 1 : 0.86 - 0.42 * Math.min(1, (-y - 0.045) / 0.26)));
 }
 // casa: muri chiari, tetto della squadra con la facciata verso chi guarda
-export function geoCasa() {
+export function geoCasa(conCamino = true) {
   const w = 0.105, d = 0.115, h = 0.12, c = 0.135, ex = 0.03, ez = 0.022, s = 0.022, W = w + ex, D = d + ez, k = (c / w) * ex, yb = h - k;
   const muri = facce([
     [[-w, 0, d], [w, 0, d], [w, h, d], [0, h + c, d], [-w, h, d]], [[w, 0, -d], [-w, 0, -d], [-w, h, -d], [0, h + c, -d], [w, h, -d]],
@@ -42,7 +42,7 @@ export function geoCasa() {
     [[0, h + c, -D], [0, h + c + s, -D], [W, yb + s, -D], [W, yb, -D]], [[-W, yb, -D], [-W, yb + s, -D], [0, h + c + s, -D], [0, h + c, -D]]]);
   const porta = facce([[[-0.026, 0, d + 0.002], [0.026, 0, d + 0.002], [0.026, 0.075, d + 0.002], [-0.026, 0.075, d + 0.002]]]);
   const camino = scatola(0.034, 0.09, 0.034, 0.055, h + 0.055, -0.04);
-  return mergeGeometries([tinta(muri, '#FFF3DC'), tinta(tetto, '#ffffff', 1), tinta(porta, '#6B4A33'), tinta(camino, '#E6D3B4')]);
+  return mergeGeometries([tinta(muri, '#FFF3DC'), tinta(tetto, '#ffffff', 1), tinta(porta, '#6B4A33'), ...(conCamino ? [tinta(camino, '#E6D3B4')] : [])]);
 }
 // torre: il paese da 1, l'unico che fa cadere il 6
 export function geoTorre() {

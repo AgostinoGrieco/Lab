@@ -50,6 +50,10 @@ Chi compra non diventa più forte. Nel Viaggio il rivale ha sempre tante facce f
 
 Un rimborso su iPhone richiude il gioco (per ora provato solo con uno store finto: va rifatto con un acquisto di prova). Su Android no: Google toglie l'acquisto dall'elenco, ma un elenco vuoto capita anche a chi ha solo cambiato account, e nel dubbio il gioco resta aperto. È una perdita piccola, scelta apposta.
 
+**Da sapere prima di vendere: oggi il codice è pubblico.** Chi sa usare GitHub può prendersi il gioco intero, parte da 4,99 € compresa, senza pagare. Prima dell'uscita il repository va reso privato, oppure il gioco va spostato in uno privato: lo decide e lo fa solo il titolare. Da privato, le prove automatiche sugli iPhone simulati possono diventare a pagamento.
+
+**Quando il gioco propone l'acquisto:** una volta sola da solo, nel foglio della vittoria che chiude le 16 terre aperte a tutti. Per il resto si trova dove finisce la parte aperta: le regioni chiuse sulla mappa, gli altri rompicapo, i dadi forgiati, le sfide vecchie. Mai una finestra che si apre da sé.
+
 ## Che cosa non c'è, e perché
 - **Pubblicità.** Con soli video facoltativi varrebbe circa 6 € ogni 1.000 download (stima nostra), e [Google paga da 70 € in su](https://support.google.com/admob/answer/2772208?hl=en): servirebbero quasi 12.000 download per il primo pagamento. In cambio chiede una finestra di consenso, un sito e il permesso di tracciamento. Si può riconsiderare sopra i 10.000 download.
 - **Monete, casse, energia, attese, serie da non perdere, offerte a tempo.** Alzano l'età consigliata (da 7 a 16 anni secondo i casi, [regole PEGI](https://pegi.info/news/pegi-expands-age-rating-criteria-interactive-risk-categories)) e sono nel mirino delle nuove regole europee.

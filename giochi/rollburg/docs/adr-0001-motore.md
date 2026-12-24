@@ -7,7 +7,7 @@ JavaScript puro in moduli, three.js per la grafica 3D, Capacitor per farne un'ap
 
 ## Perché
 - Le stesse regole e lo stesso avversario girano in tre posti: nella pagina da provare sul telefono, nell'app, e nelle migliaia di partite simulate per il bilanciamento. Non esistono due copie delle regole.
-- La pagina pesa meno di un megabyte e si apre con un tocco: chi deve giudicare il gioco non installa niente.
+- La pagina pesa circa 1,2 megabyte e si apre con un tocco: chi deve giudicare il gioco non installa niente.
 - In una prova misurata qui, la ricerca delle mosse in JavaScript è da 15 a 50 volte più veloce del linguaggio di Godot: conta, perché il computer avversario pensa sul telefono.
 - L'app Android è già stata costruita su Linux, senza Mac e senza Android Studio. Per iOS serve un Mac solo per compilare e firmare, come con qualunque altro motore.
 

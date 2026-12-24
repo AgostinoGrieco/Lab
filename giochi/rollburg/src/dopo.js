@@ -16,14 +16,14 @@ import { statoRegione } from './mappa.js';
 const fotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
 // riquadro da mettere nel foglio di fine partita: si riempie da solo quando il conto è pronto
 export function riquadroSfuggita(e) {
-  let z = null; const T = app.tavolo, vita = T.vita, testo = h('p', {}, t('cercoSf')), nome = h('span', {}, t('sfuggita')), conti = h('div.confronto', { 'aria-hidden': 'true' }, riga('laTua', ['–', '–'], T.io), riga('laMigliore', ['–', '–'], T.io));
+  let z = null; const T = app.tavolo, vita = T.vita, testo = h('p', {}, t('cercoSf')), nome = h('span', {}, t(e.mio ? 'tuaPartita' : 'sfuggita')) /* chi ha vinto non legge per prima cosa che ha sbagliato */, conti = h('div.confronto', { 'aria-hidden': 'true' }, riga('laTua', ['–', '–'], T.io), riga('laMigliore', ['–', '–'], T.io));
   const vedi = bottone('secondo', t('mostrami'), clic(() => mostra(T, z)), { disabled: true }), qui = bottone('secondo', t('daQui'), clic(() => { const parte = e.mosse.slice(0, z.da); apriTavolo(T, { ...e.cfg, tipo: 'prova', origine: e.cfg.origine || e.cfg.tipo, salva: false, parte }, parte); }), { disabled: true }), tasti = h('div.bottoni', {}, vedi, qui);
   const el = h('section.sfuggita', { 'aria-busy': 'true' }, h('h3', {}, icona('lampada', 20), nome), testo, conti, tasti); // ha già la sua misura: il foglio non salta quando arriva la risposta
   (async () => {
     const g = rivedi(T.terra, e.mosse, T.io); let x; await app.scena.pausa(500);
     do { const q = performance.now(); do x = g.next(); while (!x.done && performance.now() - q < 7); if (!x.done) await fotogramma(); if (!el.isConnected && T.vita !== vita) return; } while (!x.done);
     z = x.value; el.removeAttribute('aria-busy'); if (!z) { nome.textContent = t('sfuggitaNo'); testo.textContent = t('nessunaSf'); conti.remove(); tasti.remove(); T.saluta(); return; } // il foglio è più corto: il tavolo si riprende il posto
-    testo.textContent = t(z.decisivo ? 'sfDecisiva' : 'sfuggitaT', z.giro + 1); if (z.decisivo) conti.remove(); else { conti.removeAttribute('aria-hidden'); conti.replaceChildren(riga('laTua', z.conLaTua, T.io), riga('laMigliore', z.conQuesta, T.io)); } vedi.disabled = qui.disabled = false;
+    if (e.mio) nome.textContent = t('ancoraMeglio'); testo.textContent = t(e.mio ? 'sfMeglio' : z.decisivo ? 'sfDecisiva' : 'sfuggitaT', z.giro + 1, z.paesi); if (e.mio || z.decisivo) { conti.remove(); T.saluta(); } /* chi ha vinto 15 a 15 non capirebbe un «14 a 15» come consiglio */ else { conti.removeAttribute('aria-hidden'); conti.replaceChildren(riga('laTua', z.conLaTua, T.io), riga('laMigliore', z.conQuesta, T.io)); } vedi.disabled = qui.disabled = false;
   })(); return el;
 }
 const riga = (nome, [miei, suoi], io) => h('div', {}, h('span', {}, t(nome)), h('b', {}, h('i.gettone.g' + io), String(miei)), h('b', {}, String(suoi), h('i.gettone.g' + (3 - io))));

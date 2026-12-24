@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { tinta } from './forme.js';
+import { tinta, geoCasa } from './forme.js';
 
 const NERO = '#2A1608', CORPO = '#E4590F', BIANCO = '#FFFDF6', X = (x) => (x - 32) / 48, Y = (y) => (41 - y) / 48;
 export const DAVANTI = 0.43; // dove sta la faccia, dal centro della testa
@@ -32,7 +32,7 @@ function tesa(c, w, d, y, s, piega) { const g = new T.SphereGeometry(1, 40, 14),
 const anello = (c, x, y, r, s, z) => { const g = new T.TorusGeometry(r / 48, s / 96, 10, 28); g.translate(X(x), Y(y), z); return tinta(g, c); };
 const farina = (x, y, r) => palla(BIANCO, X(x), Y(y), Z - 0.012, r / 48, r / 48, 0.03, 12);
 
-const CAPPELLI = [ // dall'apprendista alla leggenda. `l` = parti di metallo, lucide
+const CAPPELLI = [ // dall'apprendista alla leggenda, e per ultimo il padrone di casa. `l` = parti di metallo, lucide
   () => { const p = cupola('#3C8560', 0.535, 0.31, 0.485, 0.4, { storta: 0.05 }), f = fascia('#275C42', 0.515, 0.085, 0.455, 0.385); return { o: [p, f, tratto([[33.5, 8.5], [35.5, 4], [38.5, 1.5]], 3.8, '#3C8560', 0)] }; },
   () => ({ o: [tesa('#DDAF3E', 0.7, 0.62, 0.42, 0.036, 0.055), palla('#F2CF6B', 0, 0.45, 0, 0.375, 0.35, 0.355, 28), palla('#8F5B41', 0, 0.485, 0, 0.386, 0.062, 0.366, 28), tratto([[37.5, 56], [45, 58.2], [52.5, 60.5]], 2.6, '#DDAF3E', Z + 0.045, 4)] }),
   () => ({ o: [fascia('#E2DCCB', 0.5, 0.17, 0.44, 0.41), palla(BIANCO, -0.23, 0.6, 0.03, 0.225, 0.2, 0.24), palla(BIANCO, 0.02, 0.65, 0.05, 0.26, 0.23, 0.27), palla(BIANCO, 0.25, 0.6, 0.02, 0.215, 0.2, 0.23), palla(BIANCO, 0.02, 0.6, -0.18, 0.34, 0.2, 0.22), farina(15.5, 51, 2.6), farina(19.5, 55.5, 1.6), farina(49, 50.5, 2.2)] }),
@@ -43,7 +43,9 @@ const CAPPELLI = [ // dall'apprendista alla leggenda. `l` = parti di metallo, lu
     return { o: [tinta(F([[-w, b, d], [0, b, d], su]), BIANCO), tinta(F([[0, b, d], [w, b, d], su]), '#E9E3D3'), tinta(F([[w, b, d], [w, b, -d], su]), '#DCD5C2'), tinta(F([[-w, b, -d], [-w, b, d], su]), '#F4EFE2'), tinta(F([[w, b, -d], [-w, b, -d], su]), '#E9E3D3'), ...[1, -1].flatMap((s) => [tinta(F([[-0.53 * s, 0.345, 0.445 * s], [0.53 * s, 0.345, 0.445 * s], [0.6 * s, 0.505, 0.5 * s], [-0.6 * s, 0.505, 0.5 * s]].flatMap((p, i, q) => (i < 2 ? [q[0], q[i + 1], q[i + 2]] : []))), '#E4DDCB'), tinta(F([[0.53 * s, 0.345, 0.445 * s], [0.53 * s, 0.345, -0.445 * s], [0.6 * s, 0.505, -0.5 * s], [0.6 * s, 0.505, 0.5 * s]].flatMap((p, i, q) => (i < 2 ? [q[0], q[i + 1], q[i + 2]] : []))), '#D9D2BF'), tinta(F([[0.6 * s, 0.505, 0.5 * s], [0.6 * s, 0.505, -0.5 * s], [0.45 * s, 0.42, -0.36 * s], [0.45 * s, 0.42, 0.36 * s]].flatMap((p, i, q) => (i < 2 ? [q[0], q[i + 1], q[i + 2]] : []))), '#B9B09A'), tinta(F([[-0.6 * s, 0.505, 0.5 * s], [0.6 * s, 0.505, 0.5 * s], [0.45 * s, 0.42, 0.36 * s], [-0.45 * s, 0.42, 0.36 * s]].flatMap((p, i, q) => (i < 2 ? [q[0], q[i + 1], q[i + 2]] : []))), '#B9B09A')]), riga(-0.14, 0.52, 0.2), riga(-0.1, 0.6, 0.13), anello('#26323A', 23, 42, 8.4, 2.8, Z + 0.03), anello('#26323A', 41, 42, 8.4, 2.8, Z + 0.03), tratto([[31, 41], [32, 40.3], [33, 41]], 2.6, '#26323A', Z + 0.035, 4)] }; },
   () => { const P = [], l = [fascia('#B98A2B', 0.475, 0.115, 0.425, 0.385)]; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, k = pianta(Math.sin(a), Math.cos(a)), x = Math.sin(a) * k * 0.435, z = Math.cos(a) * k * 0.385, alto = i % 2 ? 0.29 : 0.37, g = new T.ConeGeometry(0.2, alto, 20, 1); g.scale(1, 1, 0.26); g.translate(0, alto / 2, 0); g.rotateX(0.12); g.rotateY(a); g.translate(x, 0.42, z); P.push(tinta(g, '#EBC155')); P.push(palla('#F6DC8A', x * 1.1, 0.42 + alto, z * 1.12, 0.032, 0.032, 0.032, 10)); }
     return { o: [cupola('#8E2A3C', 0.41, 0.24, 0.36, 0.4), palla('#C8321F', 0, 0.46, 0.452, 0.06, 0.06, 0.035, 14), palla('#27429F', -0.205, 0.385, 0.418, 0.04, 0.04, 0.03, 12), palla('#27429F', 0.205, 0.385, 0.418, 0.04, 0.04, 0.03, 12), palla('#F6F3EA', 0, -0.44, 0.23, 0.36, 0.23, 0.3, 28), ...[-1, 1].flatMap((s) => [palla('#FBF9F1', s * 0.25, -0.335, 0.22, 0.29, 0.185, 0.27, 24), palla('#F6F3EA', s * 0.455, -0.24, 0.14, 0.1, 0.19, 0.25)])], l: [...l, ...P] }; },
+  () => ({ o: [[-0.25, 0.17, 1], [0.17, 0.22, 1], [-0.1, -0.2, 1.22], [0.3, -0.14, 1.16]].map(([x, z, alta]) => { const g = geoCasa(false), c = g.attributes.color, s = g.attributes.aSq, k = new T.Color('#3355C4'); for (let i = 0; i < c.count; i++) if (s.getX(i) > 0.5) c.setXYZ(i, c.getX(i) * k.r, c.getY(i) * k.g, c.getZ(i) * k.b); g.scale(1.75, 1.6 * alta, 1.75); g.rotateY(0.3); g.translate(x, 0.475, z); return g; }) }), // quello dell'icona: un paese in testa, quattro case come i punti di un dado
 ];
+export const PADRONE = CAPPELLI.length; // sta nel menu e guarda la partita che si gioca da sola
 // le sei espressioni: occhi aperti (e dove guardano) o chiusi, bocca. `a` = quanto sporge la bocca (sulla barba di più)
 const due = (f) => [f(0), f(18)];
 const UMORI = {
@@ -60,8 +62,8 @@ export const NOMI_UMORI = Object.keys(UMORI);
 // Una testa pronta: { gruppo, umore(nome), guarda(dx, dy), butta() }. Larga 1, il centro nell'origine, la faccia verso z.
 export function testa(livello, materia) {
   const gruppo = new T.Group(), mio = [], agg = (g, m, dove = gruppo) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; dove.add(o); mio.push(g); return o; };
-  const forma = new RoundedBoxGeometry(1, 0.96, 0.86, 6, 0.2), p = forma.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = Math.max(0, Math.min(1, (y - 0.3) / 0.18)); if (t) p.setXYZ(i, p.getX(i) * (1 - 0.3 * t), 0.3 + (y - 0.3) * 0.5, p.getZ(i) * (1 - 0.3 * t)); } // in cima si stringe, se no gli angoli bucano il cappello
-  const corpo = tinta(forma, CORPO, 0, (x, y) => 1 - 0.32 * Math.max(0, Math.min(1, (y - 0.27) / 0.08))); // un filo d'ombra sotto la tesa
+  const forma = new RoundedBoxGeometry(1, 0.96, 0.86, 6, 0.2), p = forma.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = livello === PADRONE ? 0 : Math.max(0, Math.min(1, (y - 0.3) / 0.18)); if (t) p.setXYZ(i, p.getX(i) * (1 - 0.3 * t), 0.3 + (y - 0.3) * 0.5, p.getZ(i) * (1 - 0.3 * t)); } // in cima si stringe, se no gli angoli bucano il cappello
+  const corpo = tinta(forma, CORPO, 0, livello === PADRONE ? null : (x, y) => 1 - 0.32 * Math.max(0, Math.min(1, (y - 0.27) / 0.08))); // un filo d'ombra sotto la tesa
   const fatti = {}, cappello = (triste) => { const { o, l } = CAPPELLI[livello - 1](triste), g = new T.Group(); agg(mergeGeometries(o), materia.opaco, g); if (l) agg(mergeGeometries(l), materia.lucido, g); gruppo.add(g); return g; };
   agg(corpo, materia.pelle); const solo = livello === 6, veste = [cappello(false), solo && cappello(true)], a = livello === 8 ? 0.105 : 0;
   const occhi = agg(mergeGeometries(due((x) => palla('#FFF9EC', X(23 + x), Y(42), Z - 0.004, 7 / 48, 7 / 48, 0.058))), materia.occhi);

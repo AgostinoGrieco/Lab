@@ -44,7 +44,7 @@ export class Tavolo {
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
   }
-  riprende() { this.fase = this.p.turno !== this.io || this.p.finita ? 'conferma' : 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); if (this.fase === 'conferma') this.avvisa(); else this.seFermo(); }
+  riprende() { this.fase = this.p.turno !== this.io || this.p.finita ? 'conferma' : 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); if (this.fase === 'conferma') this.avvisa(); else { if (this.guida && !this.cfg.livello) this.dici(t('tocca' + this.io), 2600); this.seFermo(); } }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.scena.ospite.siede(0); this.radice.hidden = true; }
   // dove c'è posto il rivale si siede in cima al tavolo, altrimenti la sua faccia sta nella barra
   misura() {
@@ -67,8 +67,9 @@ export class Tavolo {
     this.p.n = 0; this.segni = []; this.salva();
     if (this.p.finita) return this.finale();
     if (this.cfg.livello && this.p.turno !== this.io) return this.turnoRivale();
-    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); this.mostraNovita(); if (this.guida && !this.mosse.length) this.dici(this.cfg.livello ? t('cominciTu', this.p.azioni) : t('cominciaP', t(this.io === 1 ? 'blu' : 'arancio'), this.p.azioni), 5000); else if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(this.cfg.livello ? t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua') : `${t('tocca' + this.io)}. ${t('ultimaPari', t(this.terra.spareggio === 1 ? 'blu' : 'arancio'))}`, 5000); else if (this.guida && !this.cfg.livello) this.dici(t('tocca' + this.io), 2600); if (this.occhio) this.mostraPericoli(true); this.seFermo();
+    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); this.mostraNovita(); if (this.guida && !this.mosse.length) this.dici(this.cfg.livello ? t('cominciTu', this.p.azioni) : t('cominciaP', t(this.io === 1 ? 'blu' : 'arancio'), this.p.azioni), 5000); else if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(this.cfg.livello ? t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua') : `${t('tocca' + this.io)}. ${t('ultimaPari', t(this.terra.spareggio === 1 ? 'blu' : 'arancio'))}`, 5000); else if (this.guida && !this.cfg.livello) this.dici(this.solita()); if (this.occhio) this.mostraPericoli(true); this.seFermo();
   }
+  solita() { return this.guida && this.cfg && !this.cfg.livello && this.fase === 'mia' && !this.segni.length ? t('tocca' + this.io) : ''; } // in due: a chi tocca resta scritto finché non muove
   // tutti i dadi chiusi in un angolo: capita di rado, ma il turno si deve poter chiudere
   seFermo() { if (this.guida && this.fase === 'mia' && !this.p.legali(this.buf)) this.dici(t('nessunaMossa')); }
   // ---------- quadro dei punti

@@ -264,9 +264,10 @@ export class Scena {
   get vassoio() { return { su: this.punto(0, -0.1, -this.t.H / 2 - 0.21).y, giu: this.punto(0, -0.55, this.t.H / 2 + 0.21).y }; }
   // come inquadra, ma col rivale seduto in cima al tavolo, se c'è posto. Dove l'altezza non avanza e le caselle sono grandi (pieghevole aperto, tablet) il tavolo si stringe un po' per lui,
   // e se non basta si rannicchia lui. Le caselle però non diventano mai più piccole che su un telefono chiuso: piuttosto la sua faccia resta nella barra
-  inquadraCon(m, livello) {
+  inquadraCon(m, livello, comodo) { // `comodo`: nel menu non si gioca, e il tavolo può cedergli un po' di posto
     this.spostamento = (this.spostamento || 0) + 1; this.posto = 0; this.inquadra(m); if (!livello) { this.ospite.siede(0); return false; } const { su, giu } = this.margine, v = this.vassoio, avanza = v.su - su + (this.hh - giu - v.giu);
     const siede = (p) => { this.ospite.siede(livello, p); this.posto = p - 12; this.inquadra({ ...m, su: su + p - 12 }); }, p = Math.round(Math.min(150, this.w * 0.4, avanza * 0.42)), q = Math.round(Math.min(118, this.passoSchermo() * 1.55));
+    if (comodo) { const intero = this.passoSchermo(); for (const px of [116, 106, 96, 86, 76]) if (px <= intero * 2.1) { siede(px); if (this.passoSchermo() >= intero * 0.86) return true; } }
     if (p >= 76 && avanza > p + 40) { siede(p); return true; } for (const px of this.w >= 600 ? [q, 84] : [q]) if (px <= q && px >= (this.w >= 600 ? 84 : 90)) { siede(px); if (this.passoSchermo() >= (this.w >= 600 ? 50 : 54)) return true; } this.posto = 0; this.ospite.siede(0); this.inquadra(m); return false;
   }
   // il tavolo passa da un'inquadratura a un'altra senza scatti, col rivale che cambia misura insieme. L'ultimo spostamento chiesto ferma quelli di prima

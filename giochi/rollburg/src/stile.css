@@ -243,5 +243,15 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 @media (orientation: landscape) and (max-height: 440px) { .visi .volto { --m: 38px !important; } }
 @media (orientation: landscape) and (max-height: 370px) { .scorre { padding-top: 8px; } .fondo { padding-bottom: 10px; } .foglio:has(.visi) h2 { font-size: 22px; } .scelte { margin-top: -10px; } .visi { gap: 6px; } .visi .volto { --m: 31px !important; } .spiega { margin-top: 6px; } } /* pieghevole chiuso e coricato: la frase sull'avversario resta sopra il tasto */
 
+/* schermo largo ma non basso (pieghevole aperto e coricato, tablet, computer): nel menu il tavolo sta accanto alle voci e può essere grande */
+@media (orientation: landscape) and (min-width: 780px) and (min-height: 561px) {
+  .inizio { --bordo: max(0px, calc(50% - 600px)); padding: 0 var(--bordo); } .inizio .testata { width: calc(100% - 392px); padding-top: calc(var(--su) + 20px); } .inizio .piede { position: absolute; right: var(--bordo); top: 0; bottom: 0; margin: 0; width: calc(392px + var(--dx) - 12px); max-width: none; padding: var(--su) calc(var(--dx) + 28px) var(--giu) 0; align-content: center; }
+}
+/* pieghevole aperto: il risultato va su due colonne, così sopra restano il tavolo e il rivale */
+@media (min-width: 640px) and (min-height: 561px) and (max-height: 960px) {
+  .foglio:has(.tabellone ~ .sfuggita) { max-width: min(700px, calc(100% - 24px)); } .scorre:has(> .tabellone ~ .sfuggita) { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 10px 22px; align-content: center; align-items: center; }
+  .scorre > .tabellone ~ .sfuggita { grid-column: 2; grid-row: 1 / span 4; } .scorre > .tabellone ~ .prova { grid-column: 1 / -1; }
+}
+
 /* privacy e licenze */
 .info .riga-imp:last-of-type { border-bottom: 0; } .info ul { padding-left: 20px; margin-top: 8px; display: grid; gap: 8px; } .info p { margin-top: 8px; } .info a { color: inherit; text-decoration: none; } .info pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 Testo, sans-serif; padding: 12px 0; -webkit-user-select: text; user-select: text; } .versione { font-size: 13px; color: var(--sec); }

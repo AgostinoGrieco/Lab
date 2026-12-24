@@ -33,4 +33,9 @@ await caso('la partita finisce mentre la pausa è aperta', async () => {
   await p.waitForFunction(() => { const T = __gioco.tavolo; if (T.fase !== 'finita') return false; T.scena.fretta = 0.02; return true; }, null, { timeout: 40000, polling: 20 }); await x.premi('Continua'); const f = await x.gioco(() => ({ foglio: !!__gioco.app.foglio, menu: !!__gioco.app.pagina, tavolo: !__gioco.app.tavolo.radice.hidden })); ok(!f.foglio && !f.menu && f.tavolo, '«Continua» durante la festa lascia al tavolo, non porta al menu: ' + JSON.stringify(f));
   await x.gioco(() => { __gioco.scena.fretta = 1; }); await p.waitForSelector('.foglio .tabellone', { timeout: 20000 }); ok(/(Hai vinto|Ha vinto)/.test(await x.foglio()), 'e finita la festa il risultato arriva: ' + (await x.foglio()).slice(0, 40)); await x.chiudi();
 });
+await caso('in due resta scritto a chi tocca, anche riaprendo a metà turno', async () => {
+  const x = await apri({ tieni: true, dati: { saMete: 2, saSotto: 2, partita: await aMeta({ giro: 3, livello: 2, io: 2, cfg: { tipo: 'due', livello: 0 } }) } }), { p } = x; await x.premi('Riprendi'); await x.libero(); await x.dorme(3200); ok((await x.dritta()) === 'Tocca al blu', 'dopo tre secondi si legge ancora: ' + (await x.dritta()));
+  const muovi = () => p.evaluate(async () => { const T = __gioco.tavolo; T.p.legali(T.buf); await T.fai(T.buf[0] >> 2, T.buf[0] & 3); }); await muovi(); await x.dorme(400); ok(!/Tocca al/.test(await x.dritta()), 'mosso il primo dado la scritta se ne va'); await p.reload(); await x.pronta(); await x.premi('Riprendi'); await x.libero(); ok((await x.dritta()) === 'Tocca al blu', 'riaperta a metà turno lo ridice: ' + (await x.dritta()));
+  await x.gioco(() => { const T = __gioco.tavolo; T.annulla(); }); await x.dorme(400); ok((await x.dritta()) === 'Tocca al blu', 'annullato tutto, è di nuovo l’inizio del turno: ' + (await x.dritta())); await x.chiudi();
+});
 await fine();
