@@ -7,6 +7,7 @@ import { REGIONI, TERRE, defViaggio, proposte, facceRivale } from './viaggio.js'
 import { faccia, piantina } from './figure.js';
 import { volto } from './volti.js';
 import { suona } from './suoni.js';
+import { plastico } from './plastico.js';
 
 export const statoRegione = (r) => (M.viaggio[REGIONI[r].id] ||= { passo: 0, facce: [], margini: {}, giro: 0, perse: 0 });
 export const compresa = (r) => REGIONI[r].gratis || M.sbloccato;
@@ -18,14 +19,26 @@ const nomeDado = (k, dadi) => (dadi === 2 ? t(['dadoSx', 'dadoDx'][k]) : posto(k
 const rigaFacce = (L, p, dadi) => h('div.facceriga', {}, L.length ? L.map(([k, n, z]) => bottone('facciona', [faccia(n, { p, forgiata: true, misura: 40 }), h('span', {}, icona('f' + z, 18), t('f' + z))], (e) => { const d = e.currentTarget.closest('.foglio').querySelector('.spiega'); d.textContent = `${nomeDado(k, dadi)}. ${t('f' + z + 'd', n)}`; d.hidden = false; suona('tasto'); })) : h('span.vuoto', {}, t('dadiLisci')));
 
 S.viaggio = () => {
-  app.tavolo.esci(); app.enigma.esci(); const corpo = h('div.corpo.mappa'), via = prossima(); let vai = null;
+  app.tavolo.esci(); app.enigma.esci(); const corpo = h('div.corpo.mappa'), via = prossima(), carte = [];
   REGIONI.forEach((R, r) => {
-    const s = statoRegione(r), si = compresa(r), ap = aperta(r), n = s.passo; const nodi = h('div.sentiero');
-    R.terre.forEach((_, i) => { const vinta = i < n, ora = i === n && ap && si, b = bottone('tappa' + (vinta ? '.vinta' : ora ? '.ora' : '') + (i === TERRE - 1 ? '.capo' : ''), vinta ? icona('spunta', 22) : i === TERRE - 1 ? icona('bandiera', 24) : String(i + 1), clic(() => (vinta || ora ? S.terra(r, i) : !si ? S.negozio() : null)), { 'aria-label': `${t('terra')} ${i + 1}`, disabled: !(vinta || ora) && si }); if (via && via.r === r && ora) vai = b; nodi.append(b); });
-    corpo.append(h('section.regione.' + R.id, {}, h('div.testa', {}, h('div', {}, h('h3', {}, t(R.id)), h('p', {}, t('reg_' + R.id))), si ? h('span.conta', {}, `${Math.min(n, TERRE)}/${TERRE}`) : icona('lucchetto', 20)), si && ap ? nodi : !si ? bottone('chiuso', [h('span', {}, t('chiusaRegione')), icona('freccia', 20)], clic(() => S.negozio())) : h('p.poi', {}, t('primaVinci')), si && n >= TERRE ? bottone('ricomincia', t('rifaiRegione'), clic(() => rifai(r))) : null));
+    const s = statoRegione(r), si = compresa(r), ap = aperta(r), n = Math.min(TERRE, s.passo), dado = si && ap && n < TERRE ? n : -1, posto = h('div.plastico' + (dado < 0 && n < TERRE ? '.fermo' : ''));
+    const tappe = R.terre.map((_, i) => {
+      const vinta = i < n, ora = i === dado, capo = i === TERRE - 1, qui = ora && via?.r === r, segno = vinta ? icona('spunta', 15) : capo ? icona('bandiera', 15) : String(i + 1);
+      return bottone('tappa' + (vinta ? '.vinta' : '') + (ora ? '.ora' : '') + (capo ? '.capo' : ''), [ora ? null : h('span.targa', {}, segno), qui ? h('span.via', {}, t('gioca')) : null], clic(() => (vinta || ora ? S.terra(r, i) : si ? null : S.negozio())), { 'aria-label': `${t('terra')} ${i + 1}`, disabled: !(vinta || ora) && si });
+    }); posto.append(...tappe); carte.push({ r, posto, tappe, stato: { vinte: n, dado, chiusa: !si || !ap } });
+    corpo.append(h('section.regione.' + R.id, {}, h('div.testa', {}, h('div', {}, h('h3', {}, t(R.id)), h('p', {}, t('reg_' + R.id))), si ? h('span.conta', {}, `${n}/${TERRE}`) : h('span.conta', {}, icona('lucchetto', 18))), posto,
+      !si ? bottone('chiuso', [h('span', {}, t('chiusaRegione')), icona('freccia', 20)], clic(() => S.negozio())) : !ap ? h('p.poi', {}, t('primaVinci')) : n >= TERRE ? bottone('ricomincia', t('rifaiRegione'), clic(() => rifai(r))) : null));
   });
-  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('viaggio'))), corpo), S.viaggio); vai?.scrollIntoView({ block: 'center' });
+  const el = h('section.pagina.elenco.viaggio', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('viaggio'))), corpo); mostraPagina(el, S.viaggio);
+  // prima la regione dove si gioca, poi le altre una alla volta: la pagina si apre subito anche su un telefono lento
+  const mia = via ? carte.find((c) => c.r === via.r) : carte[0], centra = () => mia.posto.closest('.regione').scrollIntoView({ block: 'center' }); dipingi(mia, el); centra();
+  el.misurata = () => { for (const c of carte) dipingi(c, el); }; (async () => { for (const c of carte) if (c !== mia) { await new Promise((ok) => requestAnimationFrame(ok)); if (!el.isConnected) return; dipingi(c, el); } })();
 };
+function dipingi({ r, posto, tappe, stato }, pagina) {
+  const largo = Math.round(posto.clientWidth), x = largo && plastico(r, { ...stato, largo }); if (!x) return; posto.querySelector('canvas')?.remove(); posto.prepend(x.tela); posto.classList.add('pronto'); pagina.style.setProperty('--forma', `${largo} / ${x.alto}`);
+  tappe.forEach((b, i) => { const p = x.punti[i], su = i === stato.dado ? 0.42 : 0.12; Object.assign(b.style, { left: 100 * (p.x - p.w / 2) + '%', width: 100 * p.w + '%', top: 100 * (p.y - p.h * (0.5 + su)) + '%', height: 100 * p.h * (1 + su) + '%' }); });
+  const via = posto.querySelector('.via'); if (!via) return; posto.style.marginTop = ''; const v = via.getBoundingClientRect(), s = posto.previousElementSibling.getBoundingClientRect(), manca = s.right > v.left ? s.bottom + 8 - v.top : 0; if (manca > 0) posto.style.marginTop = Math.ceil(manca) + 'px'; // l'invito non copre mai il nome della regione
+}
 // si perdono le facce forgiate: prima si chiede
 function rifai(r) {
   const s = statoRegione(r); apriFoglio([h('h2', {}, t('rifaiT', t(REGIONI[r].id))), h('p', {}, t('rifaiD', TERRE)),

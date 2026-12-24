@@ -91,7 +91,7 @@ export class Scena {
     // un vassoio invisibile un po' più largo, solo dalla parte dell'ombra, copre le punte dei comignoli, che sembravano sporco
     { const o = new T.Mesh(new RoundedBoxGeometry(W + 0.62, 0.5, H + 0.58, 5, 0.24), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); o.position.set(0.1, -0.35, -0.08); o.castShadow = true; o.userData.mia = 1; g.add(o); }
     { const f = (o, w, h, r) => { o.moveTo(-w + r, -h); o.lineTo(w - r, -h); o.quadraticCurveTo(w, -h, w, -h + r); o.lineTo(w, h - r); o.quadraticCurveTo(w, h, w - r, h); o.lineTo(-w + r, h); o.quadraticCurveTo(-w, h, -w, h - r); o.lineTo(-w, -h + r); o.quadraticCurveTo(-w, -h, -w + r, -h); return o; }, s = f(new T.Shape(), W / 2 + 0.115, H / 2 + 0.115, 0.12); s.holes.push(f(new T.Path(), W / 2 + 0.085, H / 2 + 0.085, 0.1)); const filo = new T.Mesh(new T.ShapeGeometry(s, 6).rotateX(-Math.PI / 2), this.mat.oro.clone()); filo.material.color.set(A.filo); filo.position.y = -0.096; filo.receiveShadow = true; filo.userData.mia = 1; g.add(filo); }
-    const inst = (geo, mat, n, ombre = true) => { const m = new T.InstancedMesh(geo, mat, Math.max(1, n)); m.castShadow = ombre; m.receiveShadow = true; m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3); for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO); g.add(m); return m; };
+    const inst = (geo, mat, n, ombre = true) => { const m = new T.InstancedMesh(geo, mat, Math.max(1, n)); m.castShadow = ombre; m.receiveShadow = true; m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3); for (let i = 0; i < Math.max(1, n); i++) m.setMatrixAt(i, ZERO); g.add(m); return m; };
     this.tess = inst(this.G.tessera, this.mat.tessera, N); this.cas = inst(this.G.casa, this.mat.casa, N * 6); this.tor = inst(this.G.torre, this.mat.casa, N); this.campa = inst(this.G.campanile, this.mat.casa, N);
     this.dadi = inst(this.G.dado, this.mat.dado, terra.D); this.punti = inst(this.G.punti, this.mat.punti, terra.D, false);
     this.forge = []; for (let k = 0; k < terra.D; k++) for (let n = 1; n < 7; n++) if (terra.simboli[k * 8 + n]) this.forge.push({ k, n, giro: new T.Matrix4().makeRotationFromQuaternion(GIRO_FACCIA[n]) });
@@ -109,6 +109,21 @@ export class Scena {
     for (let k = 0; k < terra.D; k++) { const s = SQUADRE[k < terra.dA ? 1 : 2]; this.dadi.setColorAt(k, K.set(s.dado)); this.punti.setColorAt(k, K.set(s.punti)); }
     const l = Math.hypot(W, H) / 2 + 1.2; Object.assign(this.sole.shadow.camera, { left: -l, right: l, top: l, bottom: -l, near: 4, far: 34 }); this.sole.shadow.camera.updateProjectionMatrix();
     this.segna([]); this.inquadra(); this.r.shadowMap.needsUpdate = true;
+  }
+  // Un piccolo plastico fatto coi pezzi del tavolo, copiato su un foglio trasparente: è la mappa del Viaggio.
+  // Si disegna in un angolo della tela di sempre, senza cambiarle misura. `pezzo` risponde come una partita (padrone, numero, segni, occ, casella, verso).
+  // Restituisce, per ogni casella, dove cade il suo centro (da 0 a 1) e quanto è larga e alta.
+  ritratto(tela, terra, pezzo, { ambiente, seme, largo, segni = [], incl = 58 }) {
+    if (this.spenta) return null; const r = this.r, prima = { cam: this.cam, dopo: this.dopoInquadra, posto: this.posto }; this.dopoInquadra = null; this.posto = 0; this.ospite.siede(0);
+    this.mostra(terra, ambiente, seme); this.allinea(pezzo); this.segna(segni);
+    const { W, H } = terra, e = incl * Math.PI / 180, cam = new T.PerspectiveCamera(20, 1, 1, 90), angoli = []; for (const x of [-W / 2 - 0.23, W / 2 + 0.23]) for (const z of [-H / 2 - 0.23, H / 2 + 0.23]) for (const y of z < 0 ? [-0.2, 0.66] : [-0.6, 0.3]) angoli.push(new T.Vector3(x, y, z)); angoli.push(new T.Vector3(W / 2 + 0.66, -0.6, -H / 2), new T.Vector3(W / 2 + 0.6, -0.6, H / 2 - 0.2)); // dove finisce l'ombra
+    let dist = 20, a, b, sx, dx; const guarda = () => { cam.position.set(0, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); a = sx = 9; b = dx = -9; for (const p of angoli) { V.copy(p).project(cam); sx = Math.min(sx, V.x); dx = Math.max(dx, V.x); a = Math.min(a, V.y); b = Math.max(b, V.y); } };
+    for (let g = 0; g < 12; g++) { guarda(); const m = (dx - sx) / 1.98; if (Math.abs(m - 1) < 0.002) break; dist *= m; } guarda();
+    const alto = Math.ceil(largo * (b - a) / 2), k = Math.min(this.dpr, (this.w * this.dpr) / largo, (this.hh * this.dpr) / alto), w = Math.floor(largo * k), h = Math.floor(alto * k), q = this.dpr; cam.setViewOffset(largo, largo, (sx + dx) / 4 * largo, (1 - b) / 2 * largo, largo, alto); cam.aspect = 1; cam.updateProjectionMatrix();
+    const sfondo = this.sc.background, nascosti = [this.fondo, this.tela, ...this.fasce]; this.sc.background = null; for (const m of nascosti) m.visible = false; r.setClearColor(0, 0); r.setViewport(0, 0, w / q, h / q); r.setScissor(0, 0, w / q, h / q); r.setScissorTest(true); r.shadowMap.needsUpdate = true; r.render(this.sc, cam);
+    tela.width = w; tela.height = h; const c = tela.getContext('2d'); c.clearRect(0, 0, w, h); c.drawImage(this.canvas, 0, this.canvas.height - h, w, h, 0, 0, w, h);
+    const punti = Array.from({ length: terra.N }, (_, i) => { const P = (x, z) => { V.set(this.X(i) + x, this.vis[i].h, this.Z(i) + z).project(cam); return [(V.x + 1) / 2, (1 - V.y) / 2]; }, o = P(0, 0), s = P(-0.5, 0), d = P(0.5, 0), n = P(0, -0.5), g = P(0, 0.5); return { x: o[0], y: (n[1] + g[1]) / 2, w: d[0] - s[0], h: g[1] - n[1] }; });
+    r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh); r.setClearColor(0, 1); this.sc.background = sfondo; for (const m of nascosti) m.visible = true; this.segna([]); this.cam = prima.cam; this.dopoInquadra = prima.dopo; this.posto = prima.posto; return { alto, punti };
   }
   // il panno sotto il vassoio, largo quanto il tavolo. Due fasce ricamate: arancio dalla parte del rivale, blu da quella di chi gioca
   #panno(g, A) {
@@ -151,7 +166,7 @@ export class Scena {
       this.cas.setMatrixAt(c * 6 + i, M.compose(V.set(x + e[0] * (v.n === 6 ? 0.265 : 0.255), v.h - 0.004, z + e[1] * o + 0.012), RITTO, S.set(k, k, k))); this.cas.setColorAt(c * 6 + i, K.set(SQUADRE[v.p].tetto));
     }
     if (v.p && v.n === 1 && v.casa > 0) { const k = 1.22 * (v.casa >= 1 ? 1 : curva.rimbalza(v.casa)); this.tor.setMatrixAt(c, M.compose(V.set(x, v.h - 0.004, z + 0.02), RITTO, S.set(k, k, k))); this.tor.setColorAt(c, K.set(SQUADRE[v.p].tetto)); } else this.tor.setMatrixAt(c, ZERO);
-    if (v.p && v.n === 6 && v.casa > 0) { const k = v.casa >= 1 ? 1 : curva.rimbalza(v.casa); this.campa.setMatrixAt(c, M.compose(V.set(x, v.h - 0.004, z + 0.13), RITTO, S.set(k, k, k))); this.campa.setColorAt(c, K.set(SQUADRE[v.p].dado).lerp(K2.set(SQUADRE[v.p].tetto), 0.25)); } else this.campa.setMatrixAt(c, ZERO);
+    if (v.p && v.n === 6 && v.casa > 0) { const k = v.casa >= 1 ? 1 : curva.rimbalza(v.casa); this.campa.setMatrixAt(c, M.compose(V.set(x, v.h - 0.004, z + 0.13), RITTO, S.set(k, k, k))); this.campa.setColorAt(c, K.set(SQUADRE[v.p].dado || SQUADRE[v.p].tetto).lerp(K2.set(SQUADRE[v.p].tetto), 0.25)); } else this.campa.setMatrixAt(c, ZERO);
     this.cas.instanceMatrix.needsUpdate = this.cas.instanceColor.needsUpdate = this.tor.instanceMatrix.needsUpdate = this.tor.instanceColor.needsUpdate = this.campa.instanceMatrix.needsUpdate = this.campa.instanceColor.needsUpdate = true;
   }
   #natura(c) { const v = this.vis[c]; for (const [t, i] of this.natDi[c]) { const m = this.nat[t], [x, z, k, a] = m.userData.posti[i], s = k * v.nat; m.setMatrixAt(i, s <= 0.001 ? ZERO : M.compose(V.set(x, v.h - 0.004, z), Q.setFromAxisAngle(S.set(0, 1, 0), a), S.set(s, s, s))); m.instanceMatrix.needsUpdate = true; } }

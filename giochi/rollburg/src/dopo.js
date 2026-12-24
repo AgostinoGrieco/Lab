@@ -1,6 +1,6 @@
 // Dopo la partita: la mossa sfuggita, da rivedere sul tavolo o da rigiocare. E le statistiche.
 import { app, S, clic, apriTavolo, mostraPagina } from './app.js';
-import { h, icona, bottone } from './ui.js';
+import { h, icona, bottone, stellina } from './ui.js';
 import { t } from './testi.js';
 import { M } from './memoria.js';
 import { Partita, PASSA } from './regole.js';
@@ -8,6 +8,7 @@ import { rivedi } from './analisi.js';
 import { LIVELLI } from './cervello.js';
 import { stima, probabilita } from './forza.js';
 import { SQUADRE } from './scena.js';
+import { volto } from './volti.js';
 import { NOMI_LIBRI, stelleLibro } from './schede.js';
 import { REGIONI, TERRE } from './viaggio.js';
 import { statoRegione } from './mappa.js';
@@ -38,10 +39,10 @@ async function mostra(T, z) {
 
 S.statistiche = () => {
   app.tavolo.esci(); app.enigma.esci(); const F = stima(M.forzaDati), tot = Object.values(M.giocate).reduce((a, b) => a + b, 0), corpo = h('div.corpo', {});
-  corpo.append(h('section.forza', {}, h('h3', {}, t('forza')), F ? h('div.numerone', {}, h('b', {}, String(F.forza)), h('span', {}, '± ' + F.errore)) : null, h('p', {}, F ? t('forzaT', Math.round(100 * probabilita(F.forza, vicino(F.forza))), t('con' + vicino(F.forza))) : t('forzaNo')), F ? h('p.sottile', {}, t('forzaSolo')) : null));
-  corpo.append(h('section', {}, h('h3', {}, t('libera')), h('div.righe', {}, LIVELLI.map(({ id: l }) => { const g = M.giocate[l] || 0, v = M.vinte[l] || 0; return h('div.rigaS', {}, h('span', {}, t('l' + l)), h('div.barra2', {}, h('i', { style: { width: g ? (100 * v) / g + '%' : '0' } })), h('b', {}, g ? `${v}/${g}` : '–')); }))));
+  corpo.append(h('section.scheda.forza', {}, h('h3', {}, t('forza')), F ? h('div.numerone', {}, h('b', {}, String(F.forza)), h('span', {}, '± ' + F.errore)) : null, h('p', {}, F ? t('forzaT', Math.round(100 * probabilita(F.forza, vicino(F.forza))), t('con' + vicino(F.forza))) : t('forzaNo')), F ? h('p.sottile', {}, t('forzaSolo')) : null));
+  corpo.append(h('section.scheda', {}, h('h3', {}, t('libera')), h('div.righe', {}, LIVELLI.map(({ id: l }) => { const g = M.giocate[l] || 0, v = M.vinte[l] || 0; return h('div.rigaS', {}, volto(l, g && v * 2 < g ? 'felice' : 'normale', 34), h('span', {}, t('l' + l)), h('div.barra2', {}, h('i', { style: { width: g ? (100 * v) / g + '%' : '0' } })), h('b', {}, g ? `${v}/${g}` : '–')); }))));
   const st = NOMI_LIBRI.map((_, l) => stelleLibro(l)), terre = REGIONI.reduce((a, _, r) => a + (statoRegione(r).giro ? TERRE : statoRegione(r).passo), 0), giorni = Object.values(M.giorni);
-  corpo.append(h('section.caselle3', {}, dato(terre + '/40', 'terreVinte'), dato('★ ' + st.reduce((a, b) => a + b, 0), 'rompicapo'), dato(String(giorni.length), 'sfideFatte')));
+  corpo.append(h('section.caselle3', {}, dato(terre + '/40', 'terreVinte'), dato([stellina(20), String(st.reduce((a, b) => a + b, 0))], 'rompicapo'), dato(String(giorni.length), 'sfideFatte')));
   void tot; mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('statistiche'))), corpo));
 };
 const dato = (n, k) => h('div', {}, h('b', {}, n), h('span', {}, t(k)));

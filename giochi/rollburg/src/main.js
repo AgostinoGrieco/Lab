@@ -6,7 +6,7 @@ import { Partita, Terra, REGOLE } from './regole.js';
 import { Cervello, LIVELLI } from './cervello.js';
 import { terraDaSeme, TIPI } from './terre.js';
 import { terraLibera } from './libere.js';
-import { h, icona, bottone } from './ui.js';
+import { h, icona, bottone, colonne } from './ui.js';
 import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
 import { apri, M, salva, azzera } from './memoria.js';
 import * as suoni from './suoni.js';
@@ -66,9 +66,9 @@ function sceglie(titolo, livelli, gioca) {
   if (M.forgiati && !M.sbloccato) M.forgiati = false; const torna = () => { S.inizio(); titolo === 'due' ? S.due() : S.libera(); }, cambia = bottone('testuale', '', clic(() => S.fucina(torna))), mostraF = () => { cambia.hidden = !M.forgiati; cambia.textContent = t('facceN', quante()); }; mostraF();
   const dadi = gruppo([false, true], M.forgiati, (v) => (v ? [t('forgiati'), M.sbloccato ? null : icona('lucchetto', 16)] : t('lisci')), (v) => { if (v && !M.sbloccato) { M.forgiati = false; return S.negozio(torna); } M.forgiati = v; mostraF(); });
   const spiega = h('p.spiega', {}, t('tipo_' + (M.ultimaTerra || 'prato'))), chi = h('p.spiega.chi'), presenta = (i) => chi.replaceChildren(h('b', {}, t('l' + i)), ': ' + t('l' + i + 'd') + '.' + (M.giocate[i] ? ' ' + t('vinteSu', M.vinte[i] || 0, M.giocate[i]) + '.' : '')); presenta(M.ultimoLivello);
-  apriFoglio([h('h2', {}, t(titolo)), h('div.scelte', {}, livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.visi', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => [volto(i, 'normale', 44), volto(i, 'felice', 44), h('span', {}, t('l' + i))], (v) => { M.ultimoLivello = v; presenta(v); })), chi),
+  const f = apriFoglio([h('h2', {}, t(titolo)), h('div.scelte', {}, livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.visi', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => [volto(i, 'normale', 44), volto(i, 'felice', 44), h('span', {}, t('l' + i))], (v) => { M.ultimoLivello = v; presenta(v); })), chi),
     h('div.dove', {}, h('div', {}, h('div.etichetta', {}, t('terra')), h('div.file', {}, gruppo(Object.keys(TIPI), M.ultimaTerra || 'prato', (k) => t(k), (v) => { M.ultimaTerra = v; spiega.textContent = t('tipo_' + v); })), spiega), h('div', {}, h('div.etichetta', {}, t('dadi')), h('div.file.dueF', {}, dadi), cambia))),
-    bottone('primo.pieno', t('gioca'), clic(() => { const comincia = (M.volte = (M.volte || 0) + 1) % 2 ? 1 : 2; gioca(terraLibera(M.ultimaTerra || 'prato', comincia, M.forgiati ? structuredClone(M.fucina) : null)); }))]);
+    bottone('primo.pieno', t('gioca'), clic(() => { const comincia = (M.volte = (M.volte || 0) + 1) % 2 ? 1 : 2; gioca(terraLibera(M.ultimaTerra || 'prato', comincia, M.forgiati ? structuredClone(M.fucina) : null)); }))]); if (livelli) colonne(f.querySelector('.visi'));
 }
 const LISTA_LIV = LIVELLI.map((x) => x.id);
 S.libera = () => sceglie('libera', true, (x) => apriTavolo(app.tavolo, { tipo: 'libera', livello: M.ultimoLivello, ...x }));
@@ -101,7 +101,7 @@ function esito(e) {
 
 function applica() { const r = M.riduci ?? matchMedia('(prefers-reduced-motion: reduce)').matches; app.scena.riduci = r; document.body.classList.toggle('piano', r); }
 function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita: esito, registra, pausa: () => S.pausa() }; app.tavolo = new Tavolo(app.scena, app.radice, f); app.enigma = new Enigma(app.scena, app.radice, f); }
-function misura() { app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadra(margineMenu()); }
+function misura() { app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadra(margineMenu()); else app.pagina?.misurata?.(); }
 
 (async () => {
   await apri(deposito()); if (M.partita && M.partita.regole !== REGOLE) M.partita = null; usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);

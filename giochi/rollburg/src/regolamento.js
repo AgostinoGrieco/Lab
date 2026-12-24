@@ -13,6 +13,8 @@ const SEGNI = [
   ['rAcqua', '<rect x="4" y="4" width="20" height="20" rx="4" fill="#5FA9B4"/><path d="M7 12c2-2 3.500-2 5 0s3 2 4.500 0 3-2 4.500 0M7 17.500c2-2 3.500-2 5 0s3 2 4.500 0 3-2 4.500 0" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>'],
 ];
 const dado = (n, p) => faccia(n, { p, misura: 38 }), sfida = (a, b) => h('span.sfida', {}, dado(a, 1), h('i', {}, '›'), dado(b, 2));
+// lo stesso testo delle facce sui dadi, senza un numero preciso: «Quando esce, il paese ha le mura»
+const effetto = (z) => t('f' + z + 'd', '¤').replace(' il ¤', '').replace('¤', t('essa'));
 const parte = (nome, ...x) => h('section', {}, h('h3', {}, t(nome)), x);
 S.regole = () => {
   const torna = inGioco() ? () => S.pausa() : () => S.impostazioni();
@@ -21,7 +23,7 @@ S.regole = () => {
     parte('rBatte', h('p', {}, t('rBatteT')), h('div.sfide', { 'aria-hidden': 'true' }, sfida(5, 4), sfida(3, 2), sfida(1, 6))),
     parte('rDadi', h('p', {}, t('rDadiT'))), parte('rVince', h('p', {}, t('rVinceT'))),
     parte('rTavolo', h('ul', {}, SEGNI.map(([k, d]) => h('li', {}, segno(d), h('span', {}, t(k)))))),
-    parte('rFacce', h('p', {}, t('rFacceT')), h('ul', {}, Object.values(FACCE).filter(Boolean).map((z) => h('li', {}, h('i.simb', {}, icona('f' + z, 24)), h('span', {}, h('b', {}, t('f' + z)), t('f' + z + 'd', t('quelNumero'))))))),
+    parte('rFacce', h('p', {}, t('rFacceT')), h('ul', {}, Object.values(FACCE).filter(Boolean).map((z) => h('li', {}, h('i.simb', {}, icona('f' + z, 24)), h('span', {}, h('b', {}, t('f' + z)), effetto(z)))))),
     parte('rComandi', h('p', {}, t('rComandiT'))),
     h('div.bottoni', {}, bottone('secondo', t('indietro'), clic(torna)), bottone('primo', t(inGioco() ? 'continua' : 'chiudi'), clic(chiudiFoglio)))], { classe: 'regolamento' });
 };
