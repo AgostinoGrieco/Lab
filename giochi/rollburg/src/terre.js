@@ -30,3 +30,5 @@ export function collegata(W, H, acqua) {
   return v.size === N - acqua.size;
 }
 export const nuovaTerra = (seme, o) => new Terra(terraDaSeme(seme, o));
+// le tre terre delle partite libere
+export const TIPI = { prato: {}, laguna: { laghi: 4 }, duna: { citta: 4 } };

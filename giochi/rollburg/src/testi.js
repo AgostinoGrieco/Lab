@@ -57,6 +57,13 @@ const T = {
   v3: ['Tutte le sfide passate', 'Every past challenge'], v3t: ['Quella di oggi è sempre aperta a tutti', 'Today’s is always open to everyone'], v4: ['La Fucina', 'The Forge'], v4t: ['Partita libera con dadi forgiati, uguali per tutti e due', 'Free match with forged dice, the same for both sides'],
   sblocca: ['Sblocca tutto', 'Unlock everything'], ripristina: ['Ho già comprato', 'Restore purchase'], nonOra: ['Non ora', 'Not now'], completo: ['Gioco completo', 'Full game'], graziePieno: ['È tutto aperto, per sempre.', 'Everything is open, for good.'],
   acqFinto: ['Pagina di prova: l’acquisto è finto e non costa niente.', 'Test page: the purchase is fake and costs nothing.'], acqSospeso: ['Pagamento in attesa. Si apre tutto da solo appena lo store conferma.', 'Payment pending. Everything opens by itself once the store confirms.'], acqErrore: ['Lo store non risponde. Non hai pagato niente: riprova più tardi.', 'The store is not answering. You have not paid anything: try again later.'], ripNiente: ['Con questo account non risulta nessun acquisto.', 'No purchase found for this account.'],
+  info: ['Privacy e licenze', 'Privacy and licences'], priv: ['La tua privacy', 'Your privacy'], privLink: ['Informativa completa', 'Full privacy policy'], termini: ['Condizioni d’uso', 'Terms of use'],
+  priv1: ['Il gioco non raccoglie nessun dato su di te. Partite, risultati e impostazioni restano su questo telefono.', 'The game collects no data about you. Matches, results and settings stay on this phone.'],
+  priv2: ['Niente pubblicità, niente account, niente statistiche spedite. Si gioca anche senza internet.', 'No ads, no accounts, no statistics sent anywhere. You can play without internet.'],
+  priv3: ['L’acquisto facoltativo lo gestisce lo store del telefono: il gioco sa soltanto se è valido, non vede chi sei né come paghi.', 'The optional purchase is handled by your phone’s store: the game only knows whether it is valid, not who you are or how you pay.'],
+  priv4: ['Se il telefono fa copie di sicurezza, può finirci anche il salvataggio: le gestiscono Google o Apple.', 'If your phone makes backups, your save may be in them: Google or Apple handle those.'],
+  priv5: ['Quando premi Condividi, il testo va solo dove scegli tu.', 'When you tap Share, the text goes only where you choose.'],
+  licenze: ['Licenze', 'Licences'], licenzeT: ['Caratteri Fraunces e Figtree, grafica 3D con three.js, app con Capacitor.', 'Fraunces and Figtree typefaces, 3D graphics with three.js, app built with Capacitor.'], licenzeTesto: ['Testi completi', 'Full texts'],
   si: ['Sì', 'Yes'], no: ['No', 'No'],
 };
 let i = 0;

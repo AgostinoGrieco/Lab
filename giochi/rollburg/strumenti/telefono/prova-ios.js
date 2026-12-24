@@ -1,0 +1,34 @@
+// Prova dentro l'iPhone simulato: gioca da sola e scrive nel registro. Si aggiunge solo alla copia di prova, mai all'app da pubblicare.
+(() => {
+  const dici = (...a) => console.log('PROVA ' + a.join(' ')), dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), errori = [];
+  const problema = (s) => { errori.push(s); dici('PROBLEMA', s); }, controlla = (ok, che) => (ok ? dici('sì', che) : problema(che));
+  addEventListener('error', (e) => problema('errore nella pagina: ' + e.message + ' ' + (e.filename || '') + ':' + e.lineno)); addEventListener('unhandledrejection', (e) => problema('promessa caduta: ' + (e.reason?.stack || e.reason)));
+  const foto = async (n) => { dici('FOTO', n); await dormi(3500); }; // chi guarda da fuori fotografa in questo tempo
+  const aspetta = async (f, che, s = 60) => { for (let i = 0; i < s * 4; i++) { try { if (f()) return true; } catch { /* non ancora */ } await dormi(250); } problema('aspettavo: ' + che); return false; };
+  const premi = (sel, testo) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null && (!testo || x.textContent.includes(testo))); if (!e) return problema('tasto non trovato: ' + (testo || sel)); e.click(); };
+  const dito = (tipo, x, y) => document.getElementById('campo').dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: tipo === 'pointerup' ? 0 : 1 }));
+  const tocca = async (p) => { dito('pointerdown', p.x, p.y); await dormi(50); dito('pointerup', p.x, p.y); await dormi(200); };
+  async function turno() {
+    const T = __gioco.tavolo; await aspetta(() => T.fase === 'mia' && !T.occupato, 'tocca a me');
+    for (const m of T.cervello.subito(T.p.s, { mosse: 8, risposte: 10 }).a) { if (m === 255) break; const S = T.scena, k = m >> 2, c = T.p.casella(k), j = T.terra.vicini[c * 4 + (m & 3)]; if (T.sel !== k) await tocca(S.proietta(c, 0.74)); await tocca(S.proietta(j, T.p.occ[j] >= 0 ? 0.6 : 0.16)); await aspetta(() => !T.occupato, 'il dado si ferma'); }
+    for (let i = 0; i < 2 && ['mia', 'conferma'].includes(T.fase); i++) { premi('.riga .primo'); await dormi(200); }
+  }
+  (async () => {
+    if (!(await aspetta(() => document.documentElement.dataset.pronto === '1', 'il gioco è pronto'))) return dici('fine: 1 problema');
+    const { S, M } = __gioco, C = globalThis.Capacitor, gl = document.createElement('canvas').getContext('webgl2'), bordo = (l) => { const e = document.createElement('i'); e.style.cssText = `position:fixed;height:env(safe-area-inset-${l})`; document.body.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; };
+    dici('telefono', C?.getPlatform?.(), innerWidth + 'x' + innerHeight, 'punti', devicePixelRatio, 'bordi', bordo('top'), bordo('bottom'), 'grafica', gl ? 'webgl2' : 'NO', 'parti', Object.keys(C?.Plugins || {}).join(','));
+    if (M.partita && M.volteProva) { // seconda apertura: la partita di prima è ancora qui?
+      controlla(M.partita.mosse.length === M.volteProva, `chiudendo e riaprendo la partita è ancora lì (${M.partita.mosse.length} mosse)`); premi('.piede .primo'); await aspetta(() => __gioco.tavolo.fase === 'mia', 'la partita riprende'); await dormi(1500); await foto('08-ripresa');
+      __gioco.scena.fretta = 25; for (let g = 0; g < 14 && __gioco.tavolo.fase !== 'finita'; g++) await turno(); await aspetta(() => document.querySelector('.foglio .tabellone'), 'la partita finisce'); await dormi(3000); await foto('09-fine'); M.volteProva = 0;
+      return dici(`fine: ${errori.length} problemi`);
+    }
+    await dormi(2500); await foto('01-menu'); premi('.piede .primo'); await aspetta(() => __gioco.app.enigma.p, 'la prima lezione'); await dormi(2000); await foto('02-lezione');
+    for (let g = 0; g < 2; g++) { const E = __gioco.app.enigma, c = E.p.casella(0), a = E.scena.proietta(c, 0.4), b = E.scena.proietta(E.terra.vicini[c * 4], 0.3); dito('pointerdown', a.x, a.y); for (let i = 1; i <= 6; i++) { dito('pointermove', a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6); await dormi(30); } dito('pointerup', b.x, b.y); await dormi(2200); }
+    controlla(M.lezioni >= 1 || !!__gioco.app.foglio, 'la prima lezione si finisce trascinando il dado');
+    M.lezioni = 9; S.inizio(); await dormi(500); S.libera(); await dormi(900); await foto('03-scelta'); premi('.foglio .primo'); await aspetta(() => __gioco.tavolo.fase === 'mia', 'la partita comincia'); await turno(); await turno(); await aspetta(() => __gioco.tavolo.fase === 'mia' && !__gioco.tavolo.occupato, 'il rivale ha risposto'); await foto('04-partita');
+    S.pausa(); await dormi(700); await foto('05-pausa'); premi('.foglio .primo'); const n = M.partita.mosse.length; M.volteProva = n;
+    const P = C?.Plugins?.Preferences; if (P) { await dormi(600); const v = (await P.get({ key: 'rollburg-1' })).value; controlla(v && JSON.parse(v).partita?.mosse.length === n, 'il salvataggio sta nella memoria del telefono'); } else problema('manca la memoria del telefono');
+    S.negozio(); await dormi(1200); await foto('06-negozio'); S.info(); await dormi(900); await foto('07-privacy');
+    dici(`prima parte finita: ${errori.length} problemi`);
+  })().catch((e) => { problema(e.stack || e); dici('fine: ' + errori.length + ' problemi'); });
+})();

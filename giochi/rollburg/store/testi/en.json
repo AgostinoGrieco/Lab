@@ -1,0 +1,33 @@
+{
+  "nome": "Rollburg: Dice Without Luck",
+  "sottotitolo": "Turn-based strategy, offline",
+  "breve": "Turn-based strategy: you don’t throw the dice, you roll them along. No ads.",
+  "parole": "board,abstract,puzzle,logic,tactics,two player,conquer,village,daily,challenge,brain,tabletop,pass",
+  "promo": "You don’t throw these dice: they roll from tile to tile, and the number on top becomes a village. Eight opponents, 40 lands, a new challenge every day.",
+  "novita": "First release.",
+  "lunga": [
+    "You don’t throw these dice. You roll them, one tile at a time.",
+    "",
+    "Each die moves to the next tile by tipping over its edge. The number that ends up on top becomes your village, and its pips become houses. A higher number takes a rival village. Only a 1 beats a 6.",
+    "",
+    "Three dice, three rolls a turn, twelve rounds. Whoever owns more villages wins.",
+    "",
+    "NO LUCK AT ALL",
+    "Nothing is random during a match: you see everything your rival sees, and the starting land is the same for both sides. After a match the game looks for the move you missed, shows it to you and lets you play on from there.",
+    "",
+    "WHAT’S INSIDE",
+    "• The Journey: 40 lands in five regions. Every win lets you put a symbol on one face of your dice: walls, cannon, settlers, wind, gold, banner, spy or hammer. Your rival always has as many as you do.",
+    "• Eight opponents, from the Apprentice to the Legend. None of them gets hidden help: they only differ in how far ahead they look.",
+    "• 150 puzzles, each with the fewest possible rolls already worked out.",
+    "• A new challenge every day, the same for everyone. No streaks to protect: skip a day and you lose nothing.",
+    "• Two-player matches on one phone.",
+    "• Short lessons: you learn by doing.",
+    "",
+    "NO TRICKS",
+    "No ads, no coins, no energy, no loot boxes, no accounts. Play without internet. The game collects no data about you.",
+    "",
+    "WHAT’S OPEN AND WHAT YOU CAN UNLOCK",
+    "Open to everyone, with no time limit: the lessons, free matches against every opponent, two-player matches, the challenge of the day, 30 puzzles and the first two regions of the Journey (16 lands).",
+    "One optional purchase adds, for good, the other three regions (24 lands), 120 more puzzles, all past challenges and the Forge, where you play free matches with dice of your own design. No purchase makes you stronger."
+  ]
+}

@@ -1,0 +1,55 @@
+// Prova l'app su un Android acceso (vero o simulato): la apre, tocca, gioca, ruota, ingrandisce le scritte, chiude e riapre.
+// Uso: node strumenti/telefono/prova-android.mjs <file apk> <cartella per le foto>
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const [apk, D = 'foto'] = process.argv.slice(2), APP = 'com.rollburg.app'; mkdirSync(D, { recursive: true });
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', timeout: 180000 }), sh = (s) => adb('shell', s), dormi = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const dici = (...a) => console.log('PROVA', ...a), errori = [], controlla = (ok, che) => { dici(ok ? 'sì' : 'NO', che); if (!ok) errori.push(che); };
+const foto = (n) => writeFileSync(`${D}/${n}.png`, spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 6e7 }).stdout);
+
+let ws = null, nid = 0; const attesa = new Map();
+const manda = (method, params = {}) => new Promise((ok, no) => { const id = ++nid; attesa.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => attesa.delete(id) && no(new Error('nessuna risposta: ' + method)), 60000); });
+async function collega() { // si attacca alla pagina dentro l'app, come fa Chrome con «Ispeziona»
+  ws?.close(); for (let g = 0; g < 60; g++) {
+    try {
+      const pid = sh(`pidof ${APP} || true`).trim().split(' ')[0]; if (!pid) throw new Error('app non ancora aperta'); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+      const L = await (await fetch('http://127.0.0.1:9333/json')).json(), pag = L.find((x) => x.type === 'page' && x.url.includes('localhost')); if (!pag) throw new Error('pagina non ancora pronta');
+      ws = new WebSocket(pag.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+      ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const x = attesa.get(m.id); attesa.delete(m.id); if (x) m.error ? x[1](new Error(m.error.message)) : x[0](m.result); } else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; errori.push('errore nella pagina: ' + (d.exception?.description || d.text)); dici('ERRORE', d.exception?.description || d.text); } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') dici('console', m.params.args.map((a) => a.value || a.description).join(' ')); };
+      await manda('Runtime.enable'); return;
+    } catch { await dormi(1000); }
+  } throw new Error('non riesco a collegarmi alla pagina');
+}
+const val = async (codice) => { const r = await manda('Runtime.evaluate', { expression: `(async () => { ${codice} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+const aspetta = async (cond, che, secondi = 90) => { for (let g = 0; g < secondi * 2; g++) { if (await val(`return !!(${cond})`).catch(() => false)) return true; await dormi(500); } controlla(false, 'aspettavo: ' + che); return false; };
+const dito = (type, x, y) => manda('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+const tocca = async (x, y) => { await dito('touchStart', x, y); await dormi(60); await dito('touchEnd'); await dormi(250); };
+const premi = async (sel, testo) => { const q = await val(`const L = [...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.offsetParent !== null && (!${JSON.stringify(testo || '')} || e.textContent.includes(${JSON.stringify(testo || '')}))); if (!L[0]) return null; L[0].scrollIntoView({ block: 'nearest' }); const b = L[0].getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }`); if (!q) { controlla(false, `tasto «${testo || sel}» in vista`); return; } await tocca(q.x, q.y); await dormi(400); };
+const pronta = () => aspetta(`document.documentElement.dataset.pronto === '1'`, 'il gioco è pronto', 120);
+const apri = async () => { sh(`am start -W -n ${APP}/.MainActivity`); await collega(); await pronta(); };
+const mosse = () => val('return __gioco.M.partita?.mosse.length ?? -1');
+async function turno() { // un turno intero col dito: sceglie il cervello del gioco, tocca la prova
+  await aspetta(`__gioco.tavolo.fase === 'mia' && !__gioco.tavolo.occupato`, 'tocca a me');
+  const L = await val('const T = __gioco.tavolo; return T.cervello.subito(T.p.s, { mosse: 8, risposte: 10 }).a.filter((m) => m !== 255)');
+  for (const m of L) { const q = await val(`const T = __gioco.tavolo, S = T.scena, k = ${m >> 2}, d = ${m & 3}, c = T.p.casella(k), j = T.terra.vicini[c * 4 + d], nem = T.p.occ[j] >= 0; return { a: S.proietta(c, 0.74), b: S.proietta(j, nem ? 0.6 : 0.16), sel: T.sel === k }`); if (!q.sel) await tocca(q.a.x, q.a.y); await tocca(q.b.x, q.b.y); await aspetta('!__gioco.tavolo.occupato', 'il dado si ferma'); }
+  const fase = await val('return __gioco.tavolo.fase'); if (fase === 'mia') { await premi('.riga .primo'); if ((await val('return __gioco.tavolo.fase')) === 'mia') await premi('.riga .primo'); }
+}
+
+const t0 = Date.now(); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0; settings put system font_scale 1.0'); adb('install', '-r', apk); sh(`pm clear ${APP}`); await apri();
+dici('telefono', sh('getprop ro.product.model').trim(), 'Android', sh('getprop ro.build.version.release').trim(), '| pagina', JSON.stringify(await val(`const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'); return { misura: innerWidth + 'x' + innerHeight, punti: devicePixelRatio, browser: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], grafica: x && g.getParameter(x.UNMASKED_RENDERER_WEBGL), bordi: ['top', 'bottom'].map((l) => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ')'; document.body.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; }), parti: Object.keys(Capacitor.Plugins) }`)));
+dici('avvio in secondi', ((Date.now() - t0) / 1000).toFixed(0)); await dormi(4000); foto('01-menu');
+await premi('.piede .primo'); await aspetta(`__gioco.app.enigma.p`, 'la prima lezione'); await dormi(2500); foto('02-lezione');
+for (let g = 0; g < 2; g++) { const q = await val('const E = __gioco.app.enigma, S = E.scena || __gioco.scena, c = E.p.casella(0), j = E.p.t.vicini[c * 4]; return { a: S.proietta(c, 0.4), b: S.proietta(j, 0.3) }'); await dito('touchStart', q.a.x, q.a.y); for (let i = 1; i <= 6; i++) { await dito('touchMove', q.a.x + ((q.b.x - q.a.x) * i) / 6, q.a.y + ((q.b.y - q.a.y) * i) / 6); await dormi(30); } await dito('touchEnd'); await dormi(2500); }
+controlla(await val('return __gioco.M.lezioni >= 1 || !!__gioco.app.foglio'), 'la prima lezione si finisce trascinando il dado'); foto('03-lezione-fatta');
+await val('__gioco.M.lezioni = 9; __gioco.S.inizio()'); await dormi(800); await premi('.voce', 'libera'); await dormi(800); foto('04-scelta'); await premi('.foglio .primo'); await aspetta(`__gioco.tavolo.fase === 'mia'`, 'la partita comincia', 120);
+await turno(); await turno(); await aspetta(`__gioco.tavolo.fase === 'mia' && !__gioco.tavolo.occupato`, 'il rivale ha risposto'); foto('05-partita'); const n1 = await mosse(); controlla(n1 >= 6, `la partita è salvata (${n1} mosse)`);
+sh('input keyevent KEYCODE_BACK'); await dormi(1500); controlla(await val('return !!__gioco.app.foglio'), 'il tasto indietro apre la pausa, non chiude il gioco'); foto('06-pausa'); sh('input keyevent KEYCODE_BACK'); await dormi(1000);
+sh('settings put system user_rotation 1'); await dormi(5000); controlla(await val('return innerWidth > innerHeight'), 'lo schermo ruota'); controlla((await mosse()) === n1, 'ruotando la partita resta'); foto('07-orizzontale'); sh('settings put system user_rotation 0'); await dormi(4000);
+sh('settings put system font_scale 1.3'); await dormi(6000); await collega(); await pronta(); await dormi(2500); foto('08-scritte-grandi-menu'); await premi('.piede .primo'); await dormi(6000); foto('09-scritte-grandi-partita'); sh('settings put system font_scale 1.0'); await dormi(3000);
+sh(`am force-stop ${APP}`); await dormi(1500); await apri(); controlla((await mosse()) === n1, 'chiudendo e riaprendo la partita è ancora lì'); await premi('.piede .primo'); await aspetta(`__gioco.tavolo.fase === 'mia'`, 'la partita riprende'); foto('10-ripresa');
+await val('__gioco.scena.fretta = 25'); for (let g = 0; g < 14 && (await val(`return __gioco.tavolo.fase`)) !== 'finita'; g++) await turno().catch(() => {}); await aspetta(`document.querySelector('.foglio .tabellone')`, 'la partita finisce', 120); await dormi(4000); foto('11-fine');
+await val('__gioco.S.negozio()'); await dormi(1500); foto('12-negozio'); await premi('.foglio .primo'); await dormi(6000); foto('13-acquisto-senza-store'); controlla(!(await val('return __gioco.M.sbloccato')), 'senza store non si sblocca niente');
+await val('__gioco.S.info()'); await dormi(1000); foto('14-privacy');
+if (process.env.PIEGA) { await val('__gioco.S.inizio()'); for (const [i, che] of [['15', 'fold'], ['16', 'unfold']]) { adb('emu', che); await dormi(7000); await collega(); await pronta(); await dormi(2500); foto(`${i}-${che}`); dici(che, await val(`return innerWidth + 'x' + innerHeight`)); } }
+dici(`fine: ${errori.length} problemi, ${((Date.now() - t0) / 1000).toFixed(0)} secondi`); for (const e of errori) dici('PROBLEMA', e.slice(0, 600)); ws.close(); process.exit(errori.length ? 1 : 0);

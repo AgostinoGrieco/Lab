@@ -1,4 +1,4 @@
-# Rollburg — brief (v1, 24/12/2026)
+# Rollburg — brief (v2, 24/12/2026: regole 5-7 completate dopo le misure)
 
 Nome provvisorio: «Rollburg» (libero su App Store e Google Play il 24/12/2026, nessun marchio trovato con una ricerca web; la verifica legale non è fatta).
 Voci del registro: R-0012 (il gioco), R-0013 (store), R-0014 (guadagno).
@@ -15,11 +15,13 @@ Dadi senza fortuna. Il dado si muove rotolando: il numero che resta sopra divent
 Capire in dieci secondi che il numero sopra il dado conta, e scoprire dopo dieci partite che si può pensare tre rotolamenti avanti.
 
 ## Regole bloccate
-1. Tre dadi a testa. A turno, tre rotolamenti con i dadi che vuoi, su caselle vicine (niente diagonali).
+1. Tre dadi a testa (due nelle prime terre del Viaggio). A turno, fino a tre rotolamenti con i dadi che vuoi, su caselle vicine (niente diagonali). Chi comincia ne ha quattro, solo al primo turno.
 2. Dove il dado si ferma nasce un paese grande quanto il numero sopra.
 3. Un paese o un dado rivale si batte solo con un numero più alto. Eccezione: l'1 batte il 6.
 4. Il dado battuto torna alla sua riga di casa.
-5. Dodici giri. Vince chi ha più paesi. Il caso non c'è mai: la posizione di partenza è uguale per tutti e due.
+5. Vince chi ha più paesi alla fine dei giri (dodici nelle partite libere); a pari paesi vince chi ha cominciato. Il caso non c'è mai: la posizione di partenza è uguale per tutti e due.
+6. Terre: l'acqua non si attraversa; una città vale tre paesi; un paese libero si prende come gli altri.
+7. Simboli delle facce forgiate (solo Viaggio, Fucina e partite libere con squadre): mura = il paese si difende come un numero in più; vento = un rotolamento in regalo, solo sui propri paesi e una volta a turno; gli altri sei sono descritti nel gioco. Nessuno si compra: si vincono giocando, e il rivale ha le stesse possibilità.
 
 ## Libero
 Terreni, facce speciali, modalità, colori, suoni, testi, prezzi.

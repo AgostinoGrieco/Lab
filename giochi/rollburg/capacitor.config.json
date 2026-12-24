@@ -6,7 +6,7 @@
   "android": {
     "allowMixedContent": false,
     "captureInput": false,
-    "webContentsDebuggingEnabled": false
+    "minWebViewVersion": 100
   },
   "ios": {
     "contentInset": "never",
@@ -20,5 +20,8 @@
       "style": "LIGHT",
       "hidden": false
     }
+  },
+  "server": {
+    "errorPath": "vecchio.html"
   }
 }

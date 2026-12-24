@@ -141,12 +141,12 @@ export class Cervello extends Partita {
 export const LIVELLI = [
   { id: 1, caso: 0.3, numero: 0 },
   { id: 2, svista: 1, viste: 5 },
-  { id: 3, svista: 0.8, viste: 7 },
+  { id: 3, svista: 0.85, viste: 7 },
   { id: 4, svista: 0.6, viste: 10 },
   { id: 5, svista: 0.35, viste: 24 },
-  { id: 6, svista: 0.2, viste: 30, mosse: 8, risposte: 10 },
-  { id: 7, mosse: 12, risposte: 16 },
-  { id: 8, mosse: 40, seguito: 6, seguitoLargo: 30, piano: true },
+  { id: 6, svista: 0.16, viste: 30, mosse: 8, risposte: 10 },
+  { id: 7, mosse: 14, risposte: 20, seguito: 2, seguitoLargo: 8 },
+  { id: 8, mosse: 40, seguito: 6, seguitoLargo: 30, ancora: 3, ancoraLargo: 14, piano: true },
 ];
 // Gioca a occhio, come chi comincia: un rotolamento alla volta, prende quello che vede subito e ogni tanto muove a caso.
 function aOcchio(c, s, L, r) {

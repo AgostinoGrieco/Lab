@@ -1,0 +1,118 @@
+# Prove automatiche di Rollburg: controlla il gioco, costruisce le app Android e iPhone e le usa davvero su telefoni simulati.
+# Non pubblica niente, non usa chiavi e non lascia da scaricare le app: solo le foto e i registri delle prove.
+# Parte da solo quando cambia il gioco, oppure a mano: Actions > Rollburg > Run workflow.
+name: Rollburg
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'giochi/rollburg/**'
+      - '!giochi/rollburg/docs/**'
+      - '!giochi/rollburg/store/**'
+      - '!giochi/rollburg/**.md'
+      - '.github/workflows/rollburg.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollburg-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: giochi/rollburg
+
+env:
+  CAP_TELEMETRY_DISABLED: 1
+
+jobs:
+  gioco:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: giochi/rollburg/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: node strumenti/controlla.js && node strumenti/controlla-testi.js
+      - run: npm run build
+
+  # Costruisce l'app e la usa col dito su un telefono e su un pieghevole simulati.
+  android:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: telefono, api: '36', modello: pixel_7, piega: '' }
+          - { nome: pieghevole, api: '36', modello: pixel_fold, piega: '1' }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: giochi/rollburg/package-lock.json }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Costruisce l'app di prova e quella per il Play Store (senza firma)
+        run: |
+          mkdir -p ../foto
+          ./gradlew --no-daemon assembleDebug ${{ matrix.piega == '' && 'bundleRelease' || '' }}
+          ls -la app/build/outputs/apk/debug app/build/outputs/bundle/release 2>/dev/null | tee ../foto/misure.txt
+        working-directory: giochi/rollburg/android
+      - name: Accende il telefono simulato
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          immagine="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator platform-tools "$immagine" > /dev/null
+          # Chi crea il telefono e chi lo accende devono guardare nella stessa cartella.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name prova --package "$immagine" --device ${{ matrix.modello }}
+          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swangle -memory 3072 > foto/emulatore.log 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0' || { cat foto/emulatore.log; exit 1; }
+          sleep 45
+      - name: Gioca col dito
+        env: { PIEGA: '${{ matrix.piega }}' }
+        run: node strumenti/telefono/prova-android.mjs android/app/build/outputs/apk/debug/app-debug.apk foto | tee foto/prova.log
+      - if: always()
+        run: timeout 30 adb logcat -d -t 4000 > foto/telefono.log || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'foto-android-${{ matrix.nome }}', path: giochi/rollburg/foto, retention-days: 7 }
+
+  iphone:
+    # Capacitor 9 chiede Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: giochi/rollburg/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Costruisce per il simulatore, senza firma
+        run: |
+          mkdir -p foto
+          cp strumenti/telefono/prova-ios.js ios/App/App/public/
+          sed -i '' 's#</body>#<script src="prova-ios.js"></script></body>#' ios/App/App/public/index.html
+          grep -c prova-ios ios/App/App/public/index.html
+          xcodebuild -version
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > foto/costruzione.log 2>&1 || { grep -E 'error:' foto/costruzione.log | head -40; tail -30 foto/costruzione.log; exit 1; }
+          tail -3 foto/costruzione.log
+      - name: Gioca sugli iPhone simulati
+        run: bash strumenti/telefono/prova-ios.sh foto
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: foto-iphone, path: giochi/rollburg/foto, retention-days: 7 }

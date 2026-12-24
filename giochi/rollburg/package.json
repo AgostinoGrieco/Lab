@@ -6,6 +6,7 @@
   "description": "Gioco di strategia: dadi senza fortuna",
   "license": "UNLICENSED",
   "scripts": {
+    "licenze": "node strumenti/licenze.js",
     "test": "node --test \"test/*.test.js\"",
     "build": "node strumenti/costruisci.js",
     "dev": "node strumenti/costruisci.js --guarda",

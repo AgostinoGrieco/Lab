@@ -2,7 +2,7 @@
 // formati: telefono (Play, 1080×2160), iphone (1320×2868), ipad (2064×2752), tablet (Play 10", 1600×2560), pieghevole (2007×2853)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..', '..'), PAG = 'file://' + path.join(R, 'dist/pagina/index.html');
-const FORMATI = { telefono: [1080, 2160, 2.7], iphone: [1320, 2868, 3], ipad: [2064, 2752, 2], tablet: [1600, 2560, 2], pieghevole: [2007, 2853, 2.4] };
+const FORMATI = { telefono: [1080, 2160, 2.4], iphone: [1320, 2868, 3], ipad: [2064, 2752, 2], tablet: [1600, 2560, 2], pieghevole: [2007, 2853, 2.4] };
 // ogni scena: titolo nelle due lingue, colore di fondo, come arrivarci
 const SCENE = {
   1: { t: ['Dadi senza\nfortuna', 'Dice without\nluck'], c: '#253D86', s: '#FBF9F3', fa: 'meta' },
@@ -38,7 +38,7 @@ const FA = {
   for (const f of formati.split(',')) for (const l of lingue.split(',')) for (const n of scene.split(',')) {
     const [W, H, d] = FORMATI[f], S = SCENE[n], w = Math.round(W / d), h = Math.round(H / d), testa = Math.round(h * 0.2), gw = Math.round(w * 0.86), gh = h - testa; // il gioco occupa il telefono finto fino al bordo in basso
     const c = await b.newContext({ viewport: { width: gw, height: Math.round(gh * 1.0) }, deviceScaleFactor: d, hasTouch: true, locale: l === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message));
-    await p.addInitScript((x) => localStorage.setItem('rollburg-1', JSON.stringify(x)), { v: 1, lezioni: 9, suoni: false, lingua: l, viaggio: VIAGGIO, sbloccato: true, giocate: { 1: 4, 2: 6, 3: 5, 4: 7, 5: 6, 6: 3 }, vinte: { 1: 4, 2: 5, 3: 4, 4: 5, 5: 3, 6: 1 }, forzaDati: {} });
+    await p.addInitScript((x) => localStorage.setItem('rollburg-1', JSON.stringify(x)), { v: 1, lezioni: 9, suoni: false, lingua: l, viaggio: VIAGGIO, sbloccato: true, giocate: {}, vinte: {}, forzaDati: {} });
     await p.goto(PAG); await p.waitForFunction(() => document.documentElement.dataset.pronto === '1'); await FA[S.fa](p); const dentro = (await p.screenshot()).toString('base64'); await c.close();
     const c2 = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d }), q = await c2.newPage();
     await q.setContent(`<style>@font-face{font-family:Titolo;src:url(data:font/woff2;base64,${font})}*{margin:0;box-sizing:border-box}body{width:${w}px;height:${h}px;background:${S.c};overflow:hidden;display:flex;flex-direction:column;align-items:center}h1{height:${testa}px;display:flex;align-items:center;text-align:center;white-space:pre-line;font:600 ${Math.round(Math.min(w * 0.098, h * 0.052))}px/1.12 Titolo;color:${S.s};letter-spacing:-.01em}div{width:${gw}px;height:${gh}px;border-radius:${Math.round(w * 0.075)}px ${Math.round(w * 0.075)}px 0 0;overflow:hidden;box-shadow:0 10px 50px rgba(20,28,34,.35),0 0 0 ${Math.round(w * 0.014)}px #1F2A30}img{width:100%;display:block}</style><h1>${S.t[l === 'it' ? 0 : 1]}</h1><div><img src="data:image/png;base64,${dentro}"></div>`);
