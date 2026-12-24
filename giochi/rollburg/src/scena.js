@@ -126,9 +126,10 @@ export class Scena {
     const punti = Array.from({ length: terra.N }, (_, i) => { const P = (x, z) => { V.set(this.X(i) + x, this.vis[i].h, this.Z(i) + z).project(cam); return [(V.x + 1) / 2, (1 - V.y) / 2]; }, o = P(0, 0), s = P(-0.5, 0), d = P(0.5, 0), n = P(0, -0.5), g = P(0, 0.5); return { x: o[0], y: (n[1] + g[1]) / 2, w: d[0] - s[0], h: g[1] - n[1] }; });
     r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh); r.setClearColor(0, 1); this.sc.background = sfondo; for (const m of nascosti) m.visible = true; this.segna([]); this.cam = prima.cam; this.dopoInquadra = prima.dopo; this.posto = prima.posto; return { alto, punti };
   }
-  // il panno sotto il vassoio, largo quanto il tavolo. Due fasce ricamate: arancio dalla parte del rivale, blu da quella di chi gioca
+  // il panno sotto il vassoio. Due fasce ricamate: arancio dalla parte del rivale, blu da quella di chi gioca. È molto più grande di quanto serve in partita:
+  // quando un foglio copre mezzo schermo il tavolo si rimpicciolisce, e dove il panno finiva si vedeva una striscia più scura
   #panno(g, A) {
-    const L = 40, base = new T.Color(A.panno), chiaro = base.clone().lerp(K.set('#FFFFFF'), 0.42), piano = (w, h, z) => new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2).translate(0, 0, z), n = 92, d = L / n;
+    const L = 100, base = new T.Color(A.panno), chiaro = base.clone().lerp(K.set('#FFFFFF'), 0.42), piano = (w, h, z) => new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2).translate(0, 0, z), n = 230, d = L / n;
     const tela = new T.Mesh(tinta(piano(L, 1, 0), base), this.mat.panno); tela.position.y = -0.612; tela.userData.mia = 1; tela.renderOrder = 0.4; g.add(tela);
     this.fasce = [2, 1].map((p) => {
       const c = new T.Color(SQUADRE[p].tetto).lerp(base, 0.28), P = [tinta(piano(L, 0.05, -0.29), chiaro), tinta(piano(L, 0.05, 0.29), chiaro)]; for (let i = 0; i < n; i++) { const q = new T.Shape(), a = d * 0.36, b = 0.19, x = -L / 2 + d * (i + 0.5); q.moveTo(x - a, 0); q.lineTo(x, -b); q.lineTo(x + a, 0); q.lineTo(x, b); P.push(tinta(new T.ShapeGeometry(q).rotateX(-Math.PI / 2), c)); }
@@ -138,7 +139,7 @@ export class Scena {
   // ogni fascia sta a metà fra il vassoio e i comandi; dove non c'è posto non si mette, e il panno copre tutto
   #stendi() {
     const { H } = this.t, [su, giu] = this.fasce, fine = [], terra = (y) => { this.raggio.setFromCamera(new T.Vector2(0, 1 - (y / this.hh) * 2), this.cam); const R = this.raggio.ray; return R.origin.z + R.direction.z * ((-0.606 - R.origin.y) / R.direction.y); };
-    for (const [m, bordo, limite, v] of [[su, this.punto(0, -0.1, -H / 2 - 0.21).y, this.margine.su - (this.posto || 0), -1], [giu, this.punto(0, -0.55, H / 2 + 0.21).y, this.hh - this.margine.giu, 1]]) { const largo = Math.abs(bordo - limite), z = terra(bordo + v * Math.min(largo / 2, this.passoSchermo() * 1.3)); m.visible = largo > this.passoSchermo() * 0.62 + 16; m.position.z = z; fine.push(m.visible ? z + v * 0.72 : v * 20); }
+    for (const [m, bordo, limite, v] of [[su, this.punto(0, -0.1, -H / 2 - 0.21).y, this.margine.su - (this.posto || 0), -1], [giu, this.punto(0, -0.55, H / 2 + 0.21).y, this.hh - this.margine.giu, 1]]) { const largo = Math.abs(bordo - limite), z = terra(bordo + v * Math.min(largo / 2, this.passoSchermo() * 1.3)); m.visible = largo > this.passoSchermo() * 0.62 + 16; m.position.z = z; fine.push(m.visible ? z + v * 0.72 : v * 70); }
     this.tela.scale.z = fine[1] - fine[0]; this.tela.position.z = (fine[0] + fine[1]) / 2;
   }
   // rimette un dado dov'era un attimo fa: serve a farlo tornare indietro rotolando
