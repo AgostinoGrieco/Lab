@@ -12,8 +12,8 @@ void FOTO; const misure = scelte.length ? scelte : MISURE, uno = async (m, lingu
 });
 for (const m of misure) { await uno(m, 'it', 'avanti'); if (['344x882', '360x640', '780x360', '320x568'].includes(m)) await uno(m, 'en', 'tutto'); }
 // Pieghevole aperto e coricato: il foglio più lungo ci sta tutto, senza l'ultima riga a metà sotto il tasto
-if (!scelte.length) await caso('fogli interi sul pieghevole aperto', async () => {
-  for (const [w, h] of [[890, 673], [829, 690]]) { const x = await apri({ w, h, dati: STATI.avanti }), r = []; for (let l = 1; l <= 8; l++) { await x.gioco((l) => { __gioco.M.ultimoLivello = l; __gioco.S.inizio(); __gioco.S.libera(); }, l); await x.ferma(); r.push(await x.gioco(() => { const e = document.querySelector('.foglio .scorre'); return e.scrollHeight - e.clientHeight; })); } ok(Math.max(...r) <= 1, `${w}x${h}: «Partita libera» si vede intera con ogni avversario (avanzano ${Math.max(...r)} punti)`); await x.chiudi(); }
+if (!scelte.length) await caso('fogli interi sul pieghevole aperto e sui telefoni coricati', async () => {
+  for (const [w, h] of [[890, 673], [829, 690], [882, 344], [915, 412], [780, 360]]) { const x = await apri({ w, h, dati: STATI.avanti }), r = []; for (let l = 1; l <= 8; l++) { await x.gioco((l) => { __gioco.M.ultimoLivello = l; __gioco.S.inizio(); __gioco.S.libera(); }, l); await x.ferma(); r.push(await x.gioco(() => { const e = document.querySelector('.foglio .scorre'); return e.scrollHeight - e.clientHeight; })); } ok(Math.max(...r) <= 1, `${w}x${h}: «Partita libera» si vede intera con ogni avversario (avanzano ${Math.max(...r)} punti)`); await x.chiudi(); }
 });
 // iPhone pieghevole, misure lette sul simulatore. Da chiuso ora e segnale stanno sopra il gioco: si nascondono, e in alto si gira al largo della fotocamera. Da aperto tornano.
 const iphone = () => { const via = (globalThis.__barre = []); globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { SystemBars: { hide: async (o) => { via.push('nascoste ' + o.bar); }, show: async (o) => { via.push('mostrate ' + o.bar); } } } }; };
