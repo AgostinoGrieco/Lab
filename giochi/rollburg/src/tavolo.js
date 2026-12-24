@@ -35,7 +35,7 @@ export class Tavolo {
   }
   // ---------- inizio e fine
   async inizia(cfg, mosse = []) {
-    const vita = ++this.vita; this.cfg = cfg; this.occupato = false; this.dito = this.coda = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.scelto = false;
+    const vita = ++this.vita; this.cfg = cfg; this.occupato = false; this.dito = this.coda = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.bOcchio?.setAttribute('aria-pressed', 'false'); this.scelto = false; this.dici('');
     for (const m of mosse) { this.p.gioca(m); this.p.n = 0; this.mosse.push(m); }
     this.r = caso((cfg.seme || 1) * 31 + this.mosse.length); this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);

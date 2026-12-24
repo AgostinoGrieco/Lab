@@ -18,6 +18,7 @@ export class Enigma extends Tavolo {
     return h('footer.basso', {}, this.dritta = h('div.dritta', { role: 'status' }), this.facce = h('div.facce', { hidden: true }), h('div.riga.enigma', {}, this.bAnnulla = bottone('lato', [icona('annulla'), h('span', {}, t('annulla'))], () => this.annulla()), this.mosseT = h('div.passi', {}, this.passiT = h('b', {}, '0'), this.minimoT = h('span')), this.bDaCapo = bottone('lato', [icona('dacapo'), h('span', {}, t('daCapo'))], () => this.daCapo())));
   }
   preparato() {
+    for (const e of this.radice.querySelectorAll('.salto, .mano')) e.remove(); // ciò che resta di una lezione lasciata a metà
     const c = this.cfg; this.celle = bersagli(c.def); this.segnoMeta = c.meta?.tipo === 'arriva' ? c.meta.c : -1; this.aiutato = false; this.titoloT.textContent = c.titolo; this.sottoT.textContent = c.lezione !== undefined ? '' : t('prendiTutti'); this.sottoT.hidden = c.lezione !== undefined; this.bAiuto.hidden = c.lezione !== undefined; this.radice.classList.toggle('lezione', c.lezione !== undefined); this.mosseT.hidden = c.lezione !== undefined; this.minimoT.textContent = t('minimo', c.minimo); if (c.testo) this.dici(c.testo);
   }
   salva() {}

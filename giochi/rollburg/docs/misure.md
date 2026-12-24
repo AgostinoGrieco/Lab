@@ -1,20 +1,41 @@
 # Misure del gioco (24/12/2026)
 
-Tutte le misure sono partite fra computer, a lati scambiati, rifatte dopo l'ultima modifica alle regole e ai livelli.
-Dicono se il gioco è equilibrato e profondo. **Non dicono se diverte**: quello lo dicono solo le persone, e nessuna persona ci ha ancora giocato.
+Partite fra computer, a lati scambiati, rifatte dopo l'ultima modifica con un comando solo: `node strumenti/misure.js`, che riscrive le tabelle qui sotto.
+Dicono se il gioco è equilibrato e se pensare paga. **Non dicono se diverte**: quello lo dicono solo le persone, e nessuna persona ci ha ancora giocato.
 
-Le soglie sono scritte in `brief.md` prima delle misure. «±» è l'intervallo al 95%.
+Le soglie sono scritte in `brief.md` prima delle misure. «±» è l'intervallo al 95%. Una soglia è passata solo se tutto l'intervallo sta dalla parte giusta, salvo dove è scritto «in media».
 
 ## Riassunto
 
-| Che cosa | Soglia | Misura | Esito |
-|---|---|---|---|
-| Chi comincia vince, terre delle partite libere | 46–54% in media, almeno 2.000 partite | @LIBERE@ | @LIBERE_E@ |
-| Pareggi | 0 | 0 su 12.000 | passata |
-| Ogni livello batte quello sotto | almeno 60% | da 81% a 88% (±3) | passata |
-| Trucchi semplici contro il livello medio (4 e 5) | sotto 20% | @TRUCCHI@ | @TRUCCHI_E@ |
-| Paesi strappati in una partita | almeno 8 | da 21,7 a 25,1 | passata |
-| Sorpassi in una partita | almeno 0,8 | da 1,43 a 2,08 | passata |
-| Chi è sotto a due terzi e poi vince | 20–40% | da 26% a 32% | passata |
-| Rompicapo risolti col minimo dichiarato | tutti | 950 su 950 | passata |
-| Tempo di risposta | sotto 1,5 s su macchina rallentata 4 volte | 0,54 s la mossa più lenta del livello 8 (135 ms qui) | passata |
+<!-- tabella -->
+da rifare
+<!-- /tabella -->
+
+Le 120 terre delle partite libere sono state scelte apposta fra quelle in parità. La misura di chi comincia è fatta con partite nuove, mai usate per sceglierle. Su terre prese a caso chi comincia vince fra il 43% e il 51% delle volte, secondo il tipo di terra.
+
+## Un trucco solo non basta
+
+Quante volte vince chi segue una regola semplice e non pensa ad altro.
+
+<!-- trucchi -->
+da rifare
+<!-- /trucchi -->
+
+## I modi di giocare si riconoscono
+
+Dal 2° al 7° avversario ognuno ha un'abitudine, scritta nella sua descrizione. Qui si vede quanto pesa: con l'abitudine e senza, a parità di tutto il resto.
+
+<!-- abitudini -->
+da rifare
+<!-- /abitudini -->
+
+## Il Viaggio
+
+40 terre, 400 partite l'una fra due computer uguali (±5 per terra): chi gioca vince fra il 47% e il 56% delle volte, in media il 50%. Le ha scelte `node strumenti/genera-terre.js`.
+
+La soglia del brief sulle «squadre di dadi diverse» non serve più: dopo le misure il gioco è cambiato, e i due giocatori hanno sempre lo stesso numero di facce forgiate (nella Fucina proprio gli stessi dadi).
+
+## Che cosa queste misure non dicono
+- Se una persona si diverte e ricomincia da sola: servono 5-10 persone vere e due domande, «ne fai un'altra?» e «perché hai perso?».
+- Se far girare un dado in testa per tre passi stanca chi non è abituato.
+- Quanto è forte l'ultimo avversario contro una persona esperta: qui ha giocato solo contro altri computer.
