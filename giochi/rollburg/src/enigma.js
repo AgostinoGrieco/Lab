@@ -3,6 +3,7 @@ import { Tavolo } from './tavolo.js';
 import { risolvi, risolto, bersagli } from './rompicapo.js';
 import { h, icona, bottone } from './ui.js';
 import { t } from './testi.js';
+import { M, salva } from './memoria.js';
 import { suona } from './suoni.js';
 import { vibra } from './telefono.js';
 
@@ -19,13 +20,13 @@ export class Enigma extends Tavolo {
   }
   preparato() {
     for (const e of this.radice.querySelectorAll('.salto, .mano')) e.remove(); // ciò che resta di una lezione lasciata a metà
-    const c = this.cfg; this.celle = bersagli(c.def); this.segnoMeta = c.meta?.tipo === 'arriva' ? c.meta.c : -1; this.aiutato = false; this.titoloT.textContent = c.titolo; this.sottoT.textContent = c.lezione !== undefined ? '' : t('prendiTutti'); this.sottoT.hidden = c.lezione !== undefined; this.bAiuto.hidden = c.lezione !== undefined; this.radice.classList.toggle('lezione', c.lezione !== undefined); this.mosseT.hidden = c.lezione !== undefined; this.minimoT.textContent = t('minimo', c.minimo); if (c.testo) this.dici(c.testo);
+    const c = this.cfg; this.celle = bersagli(c.def); this.segnoMeta = c.meta?.tipo === 'arriva' ? c.meta.c : -1; this.aiutato = false; this.titoloT.textContent = c.titolo; this.sottoT.textContent = c.lezione !== undefined ? '' : t(c.def.dadi.some((d) => d.p === 2) ? 'prendiPaesi' : 'prendiTutti'); this.sottoT.hidden = c.lezione !== undefined; this.bAiuto.hidden = c.lezione !== undefined; this.radice.classList.toggle('lezione', c.lezione !== undefined); this.mosseT.hidden = c.lezione !== undefined; this.minimoT.textContent = t('minimo', c.minimo); if (c.testo) this.dici(c.testo);
   }
   salva() {}
   solita() { return this.cfg.testo || ''; }
   prossimo() { this.segni = []; this.fase = 'mia'; this.io = 1; this.aggiorna(); if (this.terra.dA === 1) { this.seleziona(0); } this.cfg.pronto?.(this); }
   mostraNumeri() { super.mostraNumeri(); if (this.segnoMeta >= 0 && this.fase === 'mia') this.scena.segna([...(this.scena.segnati || []), { c: this.segnoMeta, colore: '#C8321F' }]); }
-  aggiorna() { this.radice.dataset.turno = 1; this.passiT.textContent = this.mosse.length; this.passiT.classList.toggle('oltre', this.mosse.length > this.cfg.minimo); this.bAnnulla.disabled = !this.segni.length; this.bDaCapo.disabled = !this.segni.length; }
+  aggiorna() { this.radice.dataset.turno = 1; this.radice.classList.toggle('finita', this.fase === 'finita' && this.cfg.lezione === undefined); this.passiT.textContent = this.mosse.length; this.passiT.classList.toggle('oltre', this.mosse.length > this.cfg.minimo); this.bAnnulla.disabled = !this.segni.length; this.bDaCapo.disabled = !this.segni.length; }
   mostraPericoli() {}
   fineTurno() {}
   finitoBene(ev) { const m = this.cfg.meta; return m?.tipo === 'arriva' ? this.p.casella(0) === m.c : m?.tipo === 'batti' ? ev.some((e) => e.t === 'batte') : risolto(this.p, this.celle); }
@@ -34,8 +35,11 @@ export class Enigma extends Tavolo {
     if (!this.finitoBene(ev)) { this.cfg.mossa?.(this, ev); this.spiega(ev); return false; }
     this.fase = 'finita'; this.togliNumeri(); this.scena.segna([]); this.dici(''); this.aggiorna(); if (this.sel >= 0) { this.scena.solleva(this.sel, false); this.sel = -1; } this.mostraFacce(-1); this.bello(); return true;
   }
-  // nelle lezioni, se il dado si ferma su un paese rivale senza prenderlo si dice che numero serviva
-  spiega(ev) { if (this.cfg.lezione === undefined || ev.some((e) => e.t === 'conquista')) return; const p = this.p, c = p.casella(0), n = p.numero(c); if (p.padrone(c) === 2) this.dici(n === 6 ? t('serveSei') : t('serve', n), 3400); }
+  // se il dado si ferma su un paese rivale senza prenderlo si dice che numero serviva: sempre nelle lezioni, le prime volte nei rompicapo
+  spiega(ev) {
+    const lez = this.cfg.lezione !== undefined; if ((!lez && (M.saServe || 0) >= 6) || ev.some((e) => e.t === 'conquista')) return; const p = this.p, c = p.casella(this.mosse.at(-1) >> 2), n = p.numero(c); if (p.padrone(c) !== 2) return;
+    if (!lez) { M.saServe = (M.saServe || 0) + 1; salva(); } this.dici(n === 6 ? t('serveSei') : t('serve', n), 3400);
+  }
   async bello() { const vita = this.vita, e = { enigma: true, passi: this.mosse.length, minimo: this.cfg.minimo, aiutato: this.aiutato, cfg: this.cfg }; this.registra?.(e); suona('vittoria'); vibra('esito'); await this.scena.festa(1); if (vita === this.vita) this.finita(e); }
   daCapo() { if (this.occupato || !this.segni.length || this.fase !== 'mia') return; this.p.annulla(0); this.mosse = []; this.segni = []; suona('tasto'); for (const q of this.scena.pose) q.alto = 0; this.scena.segna([]); this.scena.allinea(this.p); this.sel = -1; this.dici(this.solita()); this.mostraCifre(); this.aggiorna(); if (this.terra.dA === 1) this.seleziona(0); else this.mostraNumeri(); }
   aiuta() { // il prossimo passo migliore da qui: lo calcola lo stesso risolutore che ha controllato il rompicapo

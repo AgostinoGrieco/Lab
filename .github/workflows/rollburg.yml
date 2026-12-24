@@ -44,7 +44,7 @@ jobs:
       # le stesse schermate usate col dito nel Chrome già installato sulla macchina
       - run: npm install --no-save --no-audit --no-fund playwright-core@1.63.0 && LENTO=4 npm run prove # queste macchine sono anche tre volte più lente, e non sempre uguali
 
-  # Costruisce l'app e la usa col dito su telefoni simulati: uno nuovo, un pieghevole, uno del 2022 e uno troppo vecchio.
+  # Costruisce l'app e la usa col dito su telefoni simulati: uno nuovo, un pieghevole, uno del 2022, uno del 2023 e uno troppo vecchio.
   # Il disegno lo fa un programma (swiftshader), non una scheda grafica vera: con un altro programma, swangle, il menu dello stesso telefono simulato esce a pezzi anche senza il tavolo 3D. Su un telefono vero va guardato a occhio.
   android:
     runs-on: ubuntu-26.04
@@ -56,6 +56,7 @@ jobs:
           - { nome: telefono, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release }
           - { nome: pieghevole, api: '36', modello: pixel_fold, grafica: swiftshader, piega: '1', solo: '', pacchetto: release }
           - { nome: del-2022, api: '33', modello: pixel_4, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
+          - { nome: del-2023, api: '34', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
           - { nome: vecchio, api: '30', modello: pixel_2, grafica: swiftshader, piega: '', solo: vecchio, pacchetto: debug }
     steps:
       - uses: actions/checkout@v7
@@ -131,6 +132,7 @@ jobs:
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > foto/costruzione.log 2>&1 || { grep -E 'error:' foto/costruzione.log | head -40; tail -30 foto/costruzione.log; exit 1; }
           tail -3 foto/costruzione.log
       - name: Gioca sul simulatore
+        timeout-minutes: 34 # se si blocca si salvano almeno le foto fatte
         run: bash strumenti/telefono/prova-ios.sh foto ${{ matrix.forma }}
       - uses: actions/upload-artifact@v7
         if: always()

@@ -9,7 +9,7 @@ export const TERRE = 8;
 // W, H, dadi, giri, livello del rivale, laghi, città da 3, paesi liberi
 const T = (W, H, dadi, giri, liv, laghi = 0, citta = 0, liberi = 0) => ({ W, H, dadi, giri, liv, laghi, citta, liberi });
 export const REGIONI = [
-  { id: 'prato', gratis: true, simboli: [COLONI, BANDIERA, MURA], terre: [T(5, 5, 2, 8, 1), T(5, 6, 2, 9, 1), T(5, 6, 3, 9, 2), T(6, 6, 3, 10, 2), T(5, 7, 3, 10, 2, 2), T(6, 6, 3, 10, 3, 2), T(6, 7, 3, 11, 3), T(6, 7, 3, 12, 3, 2)] },
+  { id: 'prato', gratis: true, simboli: [COLONI, BANDIERA, MURA], terre: [T(5, 5, 2, 8, 1), T(5, 6, 2, 9, 2), T(5, 6, 3, 9, 2), T(6, 6, 3, 10, 3), T(5, 7, 3, 10, 3, 2), T(6, 6, 3, 10, 3, 2), T(6, 7, 3, 11, 4), T(6, 7, 3, 12, 4, 2)] },
   { id: 'duna', gratis: true, simboli: [ORO, CANNONE, BANDIERA], terre: [T(5, 6, 2, 9, 2, 0, 1), T(5, 6, 3, 10, 3, 0, 2), T(6, 6, 3, 10, 3, 0, 2), T(5, 7, 3, 10, 3, 0, 3), T(6, 6, 3, 10, 4, 2, 2), T(6, 7, 3, 11, 4, 0, 4), T(6, 7, 3, 12, 4, 2, 2), T(6, 7, 3, 12, 5, 0, 4)] },
   { id: 'neve', simboli: [SPIA, MARTELLO, COLONI], terre: [T(5, 6, 3, 10, 3, 0, 0, 4), T(6, 6, 3, 10, 4, 0, 0, 6), T(5, 7, 3, 10, 4, 2, 0, 4), T(6, 7, 3, 12, 4, 0, 0, 8), T(6, 6, 3, 10, 5, 0, 2, 4), T(6, 7, 3, 12, 5, 4, 0, 4), T(6, 7, 3, 12, 5, 0, 2, 6), T(6, 7, 3, 12, 6, 2, 0, 8)] },
   { id: 'laguna', simboli: [VENTO, MURA, CANNONE], terre: [T(6, 6, 3, 10, 4, 4), T(5, 7, 3, 10, 5, 5), T(6, 7, 3, 12, 5, 6), T(6, 6, 3, 10, 5, 4, 2), T(6, 7, 3, 12, 6, 6, 2), T(6, 7, 3, 12, 6, 8), T(6, 7, 3, 12, 6, 6, 0, 4), T(6, 7, 3, 12, 7, 6, 2, 2)] },

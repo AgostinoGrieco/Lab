@@ -1,6 +1,6 @@
 // Il solo acquisto del gioco: 4,99 €, una volta. Nessuna moneta, nessuna scadenza, nessun abbonamento.
 // Nell'app parla con App Store e Google Play; nella pagina di prova l'acquisto è finto e viene detto.
-import { app, S, clic, apriFoglio, chiudiFoglio, rifaiPagina } from './app.js';
+import { app, S, clic, apriFoglio, congeda, rifaiPagina } from './app.js';
 import { h, icona, bottone } from './ui.js';
 import { t } from './testi.js';
 import { M, salva } from './memoria.js';
@@ -43,7 +43,7 @@ export async function ripristina() { const N = P(); if (!N) return M.sbloccato ?
 
 S.negozio = (dopo) => {
   scriviPrezzo = null;
-  if (M.sbloccato) return apriFoglio([h('div.esito', {}, icona('spunta', 44), h('h2', {}, t('completo')), h('p', {}, t('graziePieno'))), bottone('primo.pieno', t('avanti'), clic(() => { chiudiFoglio(); dopo?.(); }))]);
+  if (M.sbloccato) return apriFoglio([h('div.esito', {}, icona('spunta', 44), h('h2', {}, t('completo')), h('p', {}, t('graziePieno'))), bottone('primo.pieno', t('avanti'), clic(() => { congeda(); dopo?.(); }))]);
   const avviso = h('p.spiega', { hidden: true, role: 'status' }), dici = (s) => { avviso.textContent = s; avviso.hidden = !s; };
   const voce = (i, a, b) => h('li', {}, icona(i, 24), h('span', {}, h('b', {}, t(a)), h('small', {}, t(b))));
   const cifra = h('b', { hidden: true }); (scriviPrezzo = () => { cifra.textContent = nellApp() ? prezzo : DI_PROVA; cifra.hidden = !cifra.textContent; })(); chiediPrezzo();
@@ -51,5 +51,5 @@ S.negozio = (dopo) => {
   const paga = bottone('primo.pieno.due', [h('span', {}, t('sblocca')), cifra], clic(async () => { paga.disabled = true; dici(''); const r = await compra(); paga.disabled = false; arriva(r, 'acqErrore'); }));
   apriFoglio([h('h2', {}, t('giocoCompleto')), h('p', {}, t('unaVolta')),
     h('ul.vantaggi', {}, voce('bandiera', 'v1', 'v1t'), voce('puzzle', 'v2', 'v2t'), voce('calendario', 'v3', 'v3t'), voce('dado', 'v4', 'v4t')), nellApp() ? null : h('p.prova', {}, t('acqFinto')), avviso, paga,
-    h('div.sotto', {}, bottone('testuale', t('ripristina'), clic(async () => { const r = await ripristina(); arriva(r, r === 'niente' ? 'ripNiente' : 'ripErrore'); })), bottone('testuale', t('nonOra'), clic(chiudiFoglio)))], { classe: 'negozio' });
+    h('div.sotto', {}, bottone('testuale', t('ripristina'), clic(async () => { const r = await ripristina(); arriva(r, r === 'niente' ? 'ripNiente' : 'ripErrore'); })), bottone('testuale', t('nonOra'), clic(congeda)))], { classe: 'negozio' });
 };

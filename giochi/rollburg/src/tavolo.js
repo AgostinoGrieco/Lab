@@ -40,7 +40,7 @@ export class Tavolo {
     const chiuse = mosse.length - Math.max(0, Math.min(mosse.length, aperte | 0)); let chi = 0; mosse.forEach((m, i) => { if (i < chiuse) { this.p.gioca(m); this.p.n = 0; } else { chi ||= this.p.turno; this.segni.push(this.p.n); this.p.gioca(m); } this.mosse.push(m); }); // `aperte`: i rotolamenti del turno lasciato a metà, che si possono ancora annullare
     this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : chi || this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
-    this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.scena.ospite.umore('normale');
+    this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = this.ripete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.scena.ospite.umore('normale');
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
   }
@@ -56,9 +56,9 @@ export class Tavolo {
   // Se ci sta, il rivale saluta dal suo posto; altrimenti si alza e parla dentro il foglio. Se il foglio prende quasi tutto lo schermo, il tavolo resta dov'è
   saluta(foglio = this.addio?.foglio, frase = this.addio?.frase) {
     const chiuso = () => !foglio?.isConnected || !!foglio.closest('[hidden]'); if (chiuso()) return; this.addio = { foglio, frase }; this.nuvola?.remove(); const S = this.scena, o = S.ospite, f = foglio.querySelector('.parla'), bordo = parseFloat(getComputedStyle(this.alto).paddingTop) || 8, vita = this.vita;
-    if (f) f.hidden = true; let cima = foglio.offsetTop, px = Math.round(Math.min(130, S.w * 0.34, (cima - bordo) * 0.27)); const nuvola = S.w - px < 420 ? 60 : 8, lui = !!f && this.seduto && px >= 72 && cima - bordo - nuvola - px > 170; // la battuta sta sopra la testa sugli schermi stretti, di fianco sugli altri
+    if (f) f.hidden = true; let cima = foglio.offsetTop, px = Math.round(Math.min(130, S.w * 0.34, (cima - bordo) * 0.27)); const nuvola = S.w - px < 420 ? 60 : 8, lui = !!f && this.seduto && px >= 72 && cima - bordo - nuvola - px > 150; // la battuta sta sopra la testa sugli schermi stretti, di fianco sugli altri
     if (f && !lui) { f.hidden = false; cima = foglio.offsetTop; }
-    o.copri(this.seduto && !lui); const alza = !coricato() && cima - bordo > 200; this.alto.style.visibility = alza || cima < this.alto.getBoundingClientRect().bottom + 4 ? 'hidden' : ''; if (!alza) return; if (!lui) px = 0;
+    o.copri(this.seduto && !lui); const alza = !coricato() && cima - bordo > 186; this.alto.style.visibility = alza || cima < this.alto.getBoundingClientRect().bottom + 4 ? 'hidden' : ''; if (!alza) return; if (!lui) px = 0;
     const posto = lui ? nuvola + px - 12 : 0; S.sposta({ su: bordo + posto, giu: S.hh - cima + 6, px, posto }).then((si) => { if (si && lui && vita === this.vita && !chiuso()) this.parla(frase, 1e8); });
   }
   scopri() { const S = this.scena, da = S.inquadratura; this.nuvola?.remove(); this.alto.style.visibility = ''; S.ospite.copri(false); this.misura(); if (!coricato()) S.sposta(S.inquadratura, da); }
@@ -76,7 +76,7 @@ export class Tavolo {
     const p = this.p, [a, b] = p.punti(), tot = this.terra.valore.reduce((x, v, i) => x + (this.terra.acqua[i] ? 0 : v), 0), mio = this.fase === 'mia' || this.fase === 'conferma';
     this.n1.textContent = a; this.n2.textContent = b; this.st1.style.width = (100 * a) / tot + '%'; this.st2.style.width = (100 * b) / tot + '%';
     const giro = Math.min(this.terra.giri, p.giro + (this.fase === 'conferma' && p.turno === this.terra.comincia ? 0 : 1)); this.giroT.textContent = giro === this.terra.giri ? t('ultimoGiro') : t('giro', giro, this.terra.giri); this.giroT.classList.toggle('ultimo', giro === this.terra.giri);
-    const chi = mio ? this.io : p.turno; this.radice.dataset.turno = chi; this.radice.classList.toggle('attesa', !mio);
+    const chi = mio ? this.io : p.turno; this.radice.dataset.turno = chi; this.radice.classList.toggle('attesa', !mio); this.radice.classList.toggle('finita', this.fase === 'finita');
     const restano = p.finita || this.fase === 'conferma' || (this.fase === 'rivale' && p.turno === this.io) ? 0 : p.azioni; this.restoT.textContent = restano; this.restoP.textContent = t(restano === 1 ? 'rotolamento' : 'rotolamenti'); // anche quelli del rivale, mentre muove
     this.bAnnulla.disabled = !mio || !this.segni.length; this.bFine.disabled = !mio; this.bFine.classList.toggle('pronto', this.fase === 'conferma'); this.bFine.textContent = this.sicuro ? t('chiudoComunque') : t('fineTurno');
   }
@@ -185,7 +185,7 @@ export class Tavolo {
   }
   // ---------- dito
   giu(e) {
-    sveglia(); this.nuvola?.remove(); if (this.radice.hidden) return; if (this.fase === 'rivale') { this.scena.velocita = 5; return; } if (this.fase !== 'mia') return;
+    sveglia(); this.nuvola?.remove(); if (this.radice.hidden) return; if (this.fase === 'rivale' || this.ripete) { this.scena.velocita = 5; return; } if (this.fase !== 'mia') return;
     const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, q = this.scena.tocca(x, y), mio = q.dado >= 0 && this.p.di(q.dado) === this.io; if (this.occhio) { this.occhio = false; this.bOcchio.setAttribute('aria-pressed', 'false'); this.scena.segna([]); this.dici(''); }
     if (this.seduto && q.dado < 0 && q.casella < 0) { const f = this.scena.ospite.riquadro(); if (x > f.sx && x < f.dx && y > f.su && y < f.giu) { this.umore('ahi', 700); this.parla(t('l' + this.cfg.livello), 1500); return; } }
     const terra = this.scena.terraSotto(x, y); this.dito = { id: e.pointerId, x, y, ...q, k: mio ? q.dado : -1, era: mio && this.sel === q.dado, mosso: false, terra };

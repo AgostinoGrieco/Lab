@@ -6,10 +6,10 @@ function strade(p, visita) {
   const chi = p.turno, visti = new Set(), buf = new Uint8Array(64);
   (function avanti() { for (const m of buf.slice(0, p.legali(buf))) { const qui = p.n; p.gioca(m); visita(); if (p.turno === chi && !p.finita && !visti.has(p.impronta)) { visti.add(p.impronta); avanti(); } p.annulla(qui); } })();
 }
-// i miei paesi che il rivale può prendere al prossimo turno: gli stessi che conta la frase «può prenderti fino a N paesi»
+// i miei paesi che posso perdere al prossimo turno, presi dal rivale o cancellati dal suo Cannone: gli stessi che conta la frase «può prenderti fino a N paesi»
 export function pericoli(p, io) {
   const q = new Partita(p.t), r = new Set(), miei = []; q.carica(p.s); if (q.turno === io && !q.finita) q.gioca(PASSA); if (q.finita) return r;
-  for (let c = 0; c < q.t.N; c++) if (q.padrone(c) === io) miei.push(c); strade(q, () => { for (const c of miei) if (q.padrone(c) === 3 - io) r.add(c); }); return r;
+  for (let c = 0; c < q.t.N; c++) if (q.padrone(c) === io) miei.push(c); strade(q, () => { for (const c of miei) if (q.padrone(c) !== io) r.add(c); }); return r;
 }
 // che cosa succede se il dado k rotola verso d: serve per i numeri in anteprima
 export function anteprima(p, k, d) {

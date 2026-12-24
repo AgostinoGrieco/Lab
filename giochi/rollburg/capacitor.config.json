@@ -2,7 +2,7 @@
   "appId": "com.rollburg.app",
   "appName": "Rollburg",
   "webDir": "dist/app",
-  "backgroundColor": "#CFE3D8",
+  "backgroundColor": "#B9D3C6",
   "android": {
     "allowMixedContent": false,
     "captureInput": false,

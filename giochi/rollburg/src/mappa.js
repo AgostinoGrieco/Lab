@@ -1,5 +1,5 @@
 // Il Viaggio: mappa, scheda di una terra, forgia.
-import { app, S, clic, apriFoglio, chiudiFoglio, mostraPagina, apriTavolo } from './app.js';
+import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, apriTavolo } from './app.js';
 import { h, icona, bottone } from './ui.js';
 import { t } from './testi.js';
 import { M, salva } from './memoria.js';
@@ -42,7 +42,7 @@ function dipingi({ r, posto, tappe, stato }, pagina) {
 // si perdono le facce forgiate: prima si chiede
 function rifai(r) {
   const s = statoRegione(r); apriFoglio([h('h2', {}, t('rifaiT', t(REGIONI[r].id))), h('p', {}, t('rifaiD', TERRE)),
-    h('div.bottoni', {}, bottone('secondo', t('rifaiSi'), clic(() => { Object.assign(s, { passo: 0, facce: [], giro: s.giro + 1, perse: 0 }); salva(); S.viaggio(); })), bottone('primo', t('tengo'), clic(chiudiFoglio)))]);
+    h('div.bottoni', {}, bottone('secondo', t('rifaiSi'), clic(() => { Object.assign(s, { passo: 0, facce: [], giro: s.giro + 1, perse: 0 }); salva(); S.viaggio(); })), bottone('primo', t('tengo'), clic(congeda)))]);
 }
 const mieFacce = (r, i) => statoRegione(r).facce.slice(0, i);
 S.terra = (r, i) => {

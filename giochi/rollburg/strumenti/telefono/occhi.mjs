@@ -25,8 +25,8 @@ export function leggiPng(b) {
 export function leggiGrezzo(g) { let o = 0; while (o < 4000 && g.readUInt32LE(o) * g.readUInt32LE(o + 4) * 4 + 16 !== g.length - o) o++; return colori(g.subarray(o + 16), g.readUInt32LE(o), g.readUInt32LE(o + 4), 4, 1); }
 const colori = (v, W, H, B, passo) => (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return null; const i = (y * W + x) * B; return [v[i], v[i + passo], v[i + 2 * passo]]; };
 
-// quanti dadi si vedono. La pagina può cominciare più in basso dello schermo, e di quanto non si sa: si cerca lo spostamento che ne trova di più
-export function dadiInVista(colore, dadi, giuMax = 0) {
-  let visti = 0, giu = 0; for (let y = 0; y <= giuMax && visti < dadi.length; y++) { const n = dadi.filter(([chi, ...P]) => [0, 2, 4, 6].filter((i) => { const c = colore(P[i], P[i + 1] + y); return c && (chi === 'b' ? c[2] - c[0] > 40 : c[0] - c[2] > 80); }).length > 2).length; if (n > visti) { visti = n; giu = y; } }
-  return { visti, tutti: dadi.length, giu };
+// quanti dadi si vedono. La pagina può cominciare più in basso o più a destra dello schermo (l'ora, la fotocamera), e di quanto non si sa: si cerca lo spostamento, uno solo per tutti i dadi, che ne trova di più
+export function dadiInVista(colore, dadi, giuMax = 0, latoMax = 0) {
+  let visti = 0, giu = 0, lato = 0; for (let x = 0; x <= latoMax && visti < dadi.length; x++) for (let y = 0; y <= giuMax && visti < dadi.length; y++) { const n = dadi.filter(([chi, ...P]) => [0, 2, 4, 6].filter((i) => { const c = colore(P[i] + x, P[i + 1] + y); return c && (chi === 'b' ? c[2] - c[0] > 40 : c[0] - c[2] > 80); }).length > 2).length; if (n > visti) { visti = n; giu = y; lato = x; } }
+  return { visti, tutti: dadi.length, giu, lato };
 }

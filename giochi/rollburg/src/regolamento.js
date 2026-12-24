@@ -1,5 +1,5 @@
 // Le regole scritte, da rileggere quando si vuole: dalla pausa e dalle impostazioni.
-import { S, clic, apriFoglio, chiudiFoglio, inGioco } from './app.js';
+import { S, clic, apriFoglio, congeda, inGioco } from './app.js';
 import { h, icona, bottone } from './ui.js';
 import { t } from './testi.js';
 import { FACCE } from './regole.js';
@@ -25,5 +25,5 @@ S.regole = () => {
     parte('rTavolo', h('ul', {}, SEGNI.map(([k, d]) => h('li', {}, segno(d), h('span', {}, t(k)))))),
     parte('rFacce', h('p', {}, t('rFacceT')), h('ul', {}, Object.values(FACCE).filter(Boolean).map((z) => h('li', {}, h('i.simb', {}, icona('f' + z, 24)), h('span', {}, h('b', {}, t('f' + z)), effetto(z)))))),
     parte('rComandi', h('p', {}, t('rComandiT'))),
-    h('div.bottoni', {}, bottone('secondo', t('indietro'), clic(torna)), bottone('primo', t(inGioco() ? 'continua' : 'chiudi'), clic(chiudiFoglio)))], { classe: 'regolamento' });
+    h('div.bottoni', {}, bottone('secondo', t('indietro'), clic(torna)), bottone('primo', t(inGioco() ? 'continua' : 'chiudi'), clic(congeda)))], { classe: 'regolamento' });
 };
