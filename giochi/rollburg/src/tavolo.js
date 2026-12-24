@@ -10,9 +10,11 @@ import { t } from './testi.js';
 import { M, salva } from './memoria.js';
 import { suona, sveglia } from './suoni.js';
 import { vibra } from './telefono.js';
-import { coricato, seme } from './app.js';
+import { coricato, seme, compare } from './app.js';
 
 const fotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
+// quello che il rivale dice all'inizio (i), se vince (v), se perde (p): tre versioni a testa, a turno
+export const battuta = (cfg, che) => t('b' + cfg.livello + che + (cfg.voce ? cfg.voce + 1 : ''));
 const ROSSO = '#C8321F', AVORIO = '#FFFDF6';
 
 export class Tavolo {
@@ -36,13 +38,13 @@ export class Tavolo {
   // ---------- inizio e fine
   // cfg.caso: il numero da cui escono le scelte del rivale, nuovo a ogni partita e salvato con lei
   async inizia(cfg, mosse = [], aperte = 0) {
-    const vita = ++this.vita; this.cfg = cfg; cfg.caso ??= seme(); this.occupato = false; this.esito = null; this.dito = this.coda = this.poi = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.bOcchio?.setAttribute('aria-pressed', 'false'); this.scelto = false; this.dici('');
+    const vita = ++this.vita; this.cfg = cfg; if (cfg.caso === undefined) { cfg.caso = seme(); if (cfg.livello) cfg.voce = M.voce = ((M.voce ?? -1) + 1) % 3; } this.occupato = false; this.esito = null; this.dito = this.coda = this.poi = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.bOcchio?.setAttribute('aria-pressed', 'false'); this.scelto = false; this.dici('');
     const chiuse = mosse.length - Math.max(0, Math.min(mosse.length, aperte | 0)); let chi = 0; mosse.forEach((m, i) => { if (i < chiuse) { this.p.gioca(m); this.p.n = 0; } else { chi ||= this.p.turno; this.segni.push(this.p.n); this.p.gioca(m); } this.mosse.push(m); }); // `aperte`: i rotolamenti del turno lasciato a metà, che si possono ancora annullare
     this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : chi || this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
     this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = this.ripete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 39) : null; this.scena.ospite.umore('normale');
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
-    this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
+    this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(battuta(cfg, 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
   }
   riprende() { this.fase = this.p.turno !== this.io || this.p.finita ? 'conferma' : 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); if (this.fase === 'conferma') this.avvisa(); else { if (this.guida && !this.cfg.livello) this.dici(t('tocca' + this.io), 2600); this.seFermo(); } }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.scena.ospite.siede(0); this.radice.hidden = true; }
@@ -96,7 +98,7 @@ export class Tavolo {
     setTimeout(() => n.classList.add('svanisce'), ms); setTimeout(() => n.remove(), ms + 260); }
   // ---------- scelta e mossa
   seleziona(k) {
-    if (this.sel === k && k >= 0) return; if (this.sel >= 0) this.scena.solleva(this.sel, false); this.sel = k; this.novita = [];
+    if (this.sel === k && k >= 0) return; if (this.sel >= 0) this.scena.solleva(this.sel, false); this.sel = k; this.novita = []; this.daSolo = false;
     if (k >= 0) { this.scena.solleva(k, true); this.scena.ospite.guarda(this.p.casella(k)); suona('scelta'); vibra('lieve'); this.scelto = true; } this.mostraFacce(k); this.mostraNumeri();
   }
   // le facce forgiate del dado toccato, anche di quello rivale. Dove ci sono dadi forgiati la riga ha sempre il suo posto: se comparisse solo al tocco, il tavolo si sposterebbe sotto il dito
@@ -114,7 +116,7 @@ export class Tavolo {
     const visto = this.scena.racconta(ev, p); this.reagisce(ev); await visto; if (vita !== this.vita) return true; vibra(ev.some((e) => e.t === 'batte') ? 'forte' : ev.some((e) => e.t === 'conquista') ? 'medio' : 'lieve');
     this.occupato = false; this.mostraCifre(); if (!chiuso) this.spiegaSotto(k); if (this.dopoMossa?.(ev)) { this.coda = this.poi = null; return true; }
     if (chiuso) { this.coda = null; if (this.sel >= 0) { this.scena.solleva(this.sel, false); this.sel = -1; } if (this.sbriga()) return true; if (M.auto && !p.finita && this.cfg.livello) { await this.scena.pausa(320); if (vita === this.vita && this.fase === 'conferma') this.fineTurno(); } else { if (this.occhio) this.mostraPericoli(true); this.avvisa(); } return true; }
-    if (this.sel === k) { const q = this.scena.pose[k]; q.alto = 0; this.scena.solleva(k, true); }
+    if (this.sel === k) { const q = this.scena.pose[k]; q.alto = 0; this.scena.solleva(k, true); this.daSolo = true; }
     if (!this.inStrada && this.sbriga()) return true; this.mostraNumeri(); if (this.coda) { const c = this.coda; this.coda = null; this.fai(...c); } else if (this.dito) this.trascina(); this.seFermo(); return true;
   }
   // un tasto toccato mentre il dado rotola non va perso: si fa appena si ferma
@@ -135,14 +137,14 @@ export class Tavolo {
     for (const q of S.pose) q.alto = 0; S.allinea(this.p); S.riporta(k, c, o); suona('rotola'); await S.rotola(k, this.p.casella(k), d, this.p.verso(k), 150); if (vita !== this.vita) return;
     this.occupato = false; S.allinea(this.p); this.dopoRitorno(k); if (this.dito) this.trascina();
   }
-  dopoRitorno(k) { this.sel = -1; this.mostraCifre(); this.aggiorna(); this.capo = 0; this.umore(); this.reagisce([]); this.seleziona(k); this.dopoAnnulla?.(); }
+  dopoRitorno(k) { this.sel = -1; this.mostraCifre(); this.aggiorna(); this.capo = 0; this.umore(); this.reagisce([]); this.seleziona(k); this.daSolo = true; this.dopoAnnulla?.(); }
   annulla() {
     if (this.occupato) { this.poi = 'annulla'; return; } if (!this.segni.length || (this.fase !== 'mia' && this.fase !== 'conferma')) return; const k = this.mosse.pop() >> 2; this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.sicuro = false; suona('tasto'); this.scena.segna([]); this.dici(this.solita?.());
     for (const q of this.scena.pose) q.alto = 0; this.scena.allinea(this.p); this.dopoRitorno(k);
   }
   fineTurno() {
-    if (this.occupato) { this.poi = 'fineTurno'; return; } if (this.fase === 'mia') { if (!this.sicuro && this.p.legali(this.buf)) { this.sicuro = true; this.dici(this.p.azioni === 1 ? t('restaUno') : t('restano', this.p.azioni), 3500); this.aggiorna(); setTimeout(() => { if (this.sicuro) { this.sicuro = false; this.aggiorna(); } }, 3500); return; } this.p.gioca(PASSA); this.mosse.push(PASSA); } else if (this.fase !== 'conferma') return;
-    this.sicuro = false; suona('tasto'); this.seleziona(-1); this.togliNumeri(); this.scena.segna([]); this.dici(''); this.fase = 'ferma'; this.prossimo();
+    if (this.occupato) { this.poi = 'fineTurno'; return; } if (this.fase === 'mia') { if (!this.sicuro && this.p.legali(this.buf)) { this.sicuro = true; this.dici(this.p.azioni === 1 ? t('restaUno') : t('restano', this.p.azioni), 3500); this.aggiorna(); compare(); setTimeout(() => { if (this.sicuro) { this.sicuro = false; this.aggiorna(); } }, 3500); return; } this.p.gioca(PASSA); this.mosse.push(PASSA); } else if (this.fase !== 'conferma') return;
+    this.sicuro = false; this.dito = null; suona('tasto'); this.seleziona(-1); this.togliNumeri(); this.scena.segna([]); this.dici(''); this.fase = 'ferma'; this.prossimo();
   }
   // turno completo: quanto si lascia prendere; alla fine, se basta per vincere
   avvisa() {
@@ -192,7 +194,7 @@ export class Tavolo {
     sveglia(); this.nuvola?.remove(); if (this.radice.hidden) return; if (this.fase === 'rivale' || this.ripete) { this.scena.velocita = 5; return; } if (this.fase !== 'mia') return;
     const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, q = this.scena.tocca(x, y), mio = q.dado >= 0 && this.p.di(q.dado) === this.io; if (this.occhio) { this.occhio = false; this.bOcchio.setAttribute('aria-pressed', 'false'); this.scena.segna([]); this.dici(''); }
     if (this.seduto && q.dado < 0 && q.casella < 0) { const f = this.scena.ospite.riquadro(); if (x > f.sx && x < f.dx && y > f.su && y < f.giu) { this.umore('ahi', 700); this.parla(t('l' + this.cfg.livello), 1500); return; } }
-    const terra = this.scena.terraSotto(x, y); this.dito = { id: e.pointerId, x, y, ...q, k: mio ? q.dado : -1, era: mio && this.sel === q.dado, mosso: false, terra };
+    const terra = this.scena.terraSotto(x, y); this.dito = { id: e.pointerId, x, y, ...q, k: mio ? q.dado : -1, era: mio && this.sel === q.dado && !this.daSolo, mosso: false, terra };
     if (mio) { const d = this.scena.pose[q.dado]; this.dito.sx = terra.x - d.x; this.dito.sz = terra.z - d.z; if (!this.occupato) this.seleziona(q.dado); } try { this.scena.canvas.setPointerCapture(e.pointerId); } catch { /* evento finto nelle prove */ }
   }
   muove(e) { const D = this.dito; if (!D || D.id !== e.pointerId || D.k < 0) return; const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (!D.mosso && Math.hypot(x - D.x, y - D.y) < 14) return; D.mosso = true; D.terra = this.scena.terraSotto(x, y); this.trascina(); }
@@ -202,7 +204,7 @@ export class Tavolo {
   }
   su(e, annullato) {
     const D = this.dito; if (!D || D.id !== e.pointerId) return; this.dito = null; if (annullato || D.mosso || this.fase !== 'mia') return;
-    const solo = !this.guida && this.terra.dA === 1; if (D.k >= 0) { if (D.era && !solo) this.seleziona(-1); return; } if (this.sel < 0) { if (D.dado >= 0 && this.terra.simboli.subarray(D.dado * 8, D.dado * 8 + 8).some(Boolean)) { this.mostraFacce(D.dado); return; } if (!this.occupato) this.dici(this.descrivi(D.casella) || t('toccaDado'), 2600); return; }
+    const solo = !this.guida && this.terra.dA === 1; if (D.k >= 0) { this.daSolo = false; if (D.era && !solo) this.seleziona(-1); return; } if (this.sel < 0) { if (D.dado >= 0 && this.guida && !this.cfg.livello) { this.mostraFacce(D.dado); this.dici(t('tocca' + this.io), 2600); return; } if (D.dado >= 0 && this.terra.simboli.subarray(D.dado * 8, D.dado * 8 + 8).some(Boolean)) { this.mostraFacce(D.dado); return; } if (!this.occupato) this.dici(this.descrivi(D.casella) || t('toccaDado'), 2600); return; }
     const c = this.p.casella(this.sel), W = this.terra.W, verso = (j) => { for (let d = 0; d < 4; d++) { const x = (c % W) + [0, 1, 0, -1][d], y = ((c / W) | 0) + [-1, 0, 1, 0][d]; if (x >= 0 && y >= 0 && x < W && y < this.terra.H && y * W + x === j) return d; } return -1; };
     let d = D.dado >= 0 ? verso(this.p.casella(D.dado)) : -1; if (d < 0 && D.casella >= 0) d = verso(D.casella); const meta = this.mete?.get(D.dado >= 0 ? this.p.casella(D.dado) : D.casella); if (d >= 0) this.fai(this.sel, d); else if (meta) this.segui(this.sel, meta.via); else if (D.casella === c) solo || this.seleziona(-1); else this.dici(this.descrivi(D.casella) || t(this.mete?.size ? 'lontanoMete' : 'lontano'), 2600);
   }
@@ -211,7 +213,7 @@ export class Tavolo {
     const vita = this.vita; this.fase = 'rivale'; this.novita = []; this.aggiorna(); if (this.umoreOra === 'normale') this.umore('pensa'); const prima = !this.mosse.length; this.dici(prima ? t('cominciaLui', t('il' + this.cfg.livello)) : t('pensa')); this.r = caso(this.cfg.caso * 31 + this.mosse.length); const t0 = performance.now(), g = turnoComputer(this.cervello, this.p.s, this.cfg.livello, this.r); let x;
     do { const q = performance.now(); do x = g.next(); while (!x.done && performance.now() - q < 9); if (!x.done) await fotogramma(); if (vita !== this.vita) return; } while (!x.done);
     this.pensato = performance.now() - t0; const resto = 380 - this.pensato; if (resto > 0) await this.scena.pausa(resto); if (vita !== this.vita) return; if (!prima) this.dici(this.mosse.length < 20 ? t('accelera') : t('muove'));
-    for (const m of x.value) { const ev = []; this.p.gioca(m, ev); this.mosse.push(m); this.togliCifre(ev); this.aggiorna(); const visto = this.scena.racconta(ev, this.p, 285); this.reagisce(ev); await visto; if (vita !== this.vita) return; this.mostraCifre(); for (const e of ev) if (e.t === 'conquista' && !this.novita.includes(e.c)) this.novita.push(e.c); if (ev.some((e) => e.t === 'batte')) vibra('medio'); await this.scena.pausa(130); if (vita !== this.vita) return; }
+    for (const m of x.value) { const ev = []; this.p.gioca(m, ev); this.mosse.push(m); this.togliCifre(ev); this.aggiorna(); const visto = this.scena.racconta(ev, this.p, 285); this.reagisce(ev); await visto; if (vita !== this.vita) return; this.mostraCifre(); for (const e of ev) if (e.t === 'conquista' && !this.novita.includes(e.c)) this.novita.push(e.c); if (ev.some((e) => e.t === 'batte')) vibra('medio'); await this.scena.pausa(this.scena.riduci ? 420 : 130); if (vita !== this.vita) return; }
     this.scena.velocita = 1; this.dici(''); if (this.umoreOra === 'pensa') this.umore(); this.prossimo();
   }
   async finale() { // prima si segna il risultato, poi si festeggia: chi chiude il gioco durante la festa non perde la vittoria

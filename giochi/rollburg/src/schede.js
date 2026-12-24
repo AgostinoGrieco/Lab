@@ -9,6 +9,7 @@ import { LEZIONI, PRIMA } from './lezioni.js';
 import { terraDaSeme } from './terre.js';
 import { oggi, quale, scrivi, meseDi, DAL } from './giorni.js';
 import { condividi } from './telefono.js';
+import { EDITORE } from './editore.js';
 import LIBRI from './dati/rompicapo.json' with { type: 'json' };
 import GIORNI from './dati/giorni.json' with { type: 'json' };
 
@@ -26,7 +27,7 @@ S.lezione = (i = 0) => {
     tipo: 'lezione', lezione: i, titolo: t('lezT', i + 1, LEZIONI.length), testo: t(L.testo), def: L.def, meta: L.meta, minimo: L.minimo, seme: 3 + i, ambiente: 'prato', salva: false,
     pronto: (e) => { if (L.dito) { e.radice.append(mano); e.cfg.misurato(); } },
     misurato: () => { if (!mano.isConnected) return; const a = app.scena.proietta(L.dito[0], 0.4), b = app.scena.proietta(L.dito[1], 0.3); Object.assign(mano.style, { left: a.x + 'px', top: a.y + 'px' }); mano.style.setProperty('--dx', b.x - a.x + 'px'); mano.style.setProperty('--dy', b.y - a.y + 'px'); }, // anche quando il telefono gira o si apre
-    mossa: (e) => { mano.remove(); if (L.poi) { e.cfg.testo = t(L.poi); e.dici(e.cfg.testo); } },
+    mossa: (e) => { mano.remove(); if (L.poi) { e.cfg.testo = t(e.p.casella(0) === L.strada ? L.poi : 'lez0c'); e.dici(e.cfg.testo); } },
   });
   const salto = bottone('salto', t('saltaLez'), clic(() => { M.lezioni = 9; S.inizio(); })); app.enigma.radice.querySelector('.salto')?.remove(); app.enigma.radice.append(salto); app.enigma.misura(); app.enigma.cfg?.misurato?.();
 };
@@ -63,7 +64,7 @@ export function registraEnigma({ passi, aiutato, cfg }) {
 }
 export function esitoEnigma({ passi, minimo, aiutato, cfg }) {
   if (cfg.lezione !== undefined) return S.dopoLezione(cfg.lezione); const st = stelle(passi, minimo);
-  const riga = passi <= minimo ? t('in1', passi) : t('in2', passi, minimo), testo = `Rollburg · ${cfg.titolo}\n${riga}${aiutato ? ` (${t('conAiuto')})` : ''} ${'★'.repeat(st)}${'☆'.repeat(3 - st)}`;
+  const riga = passi <= minimo ? t('in1', passi) : t('in2', passi, minimo), testo = `Rollburg · ${cfg.titolo}\n${riga}${aiutato ? ` (${t('conAiuto')})` : ''} ${'★'.repeat(st)}${'☆'.repeat(3 - st)}${EDITORE.scarica ? '\n' + EDITORE.scarica : ''}`;
   const rifai = bottone('secondo', t('riprova'), clic(() => { chiudiFoglio(); apriTavolo(app.enigma, cfg); })), L = cfg.l !== undefined && LIBRI[NOMI_LIBRI[cfg.l]];
   const copia = bottone('secondo', [icona('condividi'), t('condividi')], async (e) => { const r = await condividi(testo), b = e.target.closest('button'); if (r === 'copiato') b.textContent = t('copiato'); else if (r === 'amano') b.replaceWith(h('textarea.testo', { readonly: true, rows: 3 }, testo)); });
   apriFoglio([h('div.esito', {}, segnaStelle(st, 42), h('h2', {}, passi <= minimo ? t('perfetto') : t('risoltoT')), h('p', {}, riga + (aiutato ? ` · ${t('conAiuto')}` : '')), cfg.giorno !== undefined && cfg.giorno === oggi() && h('p', {}, t('domani'))),

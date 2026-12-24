@@ -1,5 +1,5 @@
 // Dopo la partita: la mossa sfuggita, da rivedere sul tavolo o da rigiocare. E le statistiche.
-import { app, S, clic, apriTavolo, mostraPagina } from './app.js';
+import { app, S, clic, apriTavolo, mostraPagina, compare } from './app.js';
 import { h, icona, bottone, stellina } from './ui.js';
 import { t } from './testi.js';
 import { M } from './memoria.js';
@@ -29,8 +29,8 @@ export function riquadroSfuggita(e) {
 const riga = (nome, [miei, suoi], io) => h('div', {}, h('span', {}, t(nome)), h('b', {}, h('i.gettone.g' + io), String(miei)), h('b', {}, String(suoi), h('i.gettone.g' + (3 - io))));
 // il foglio del risultato si abbassa per guardare il tavolo, e torna su con un tocco o col tasto indietro del telefono
 function abbassa(T, prima) {
-  const W = app.foglio, f = W.querySelector('.foglio'), b = bottone('primo.ritorno', t('tornaEsito'), clic(() => W.torna())); f.hidden = true; T.scopri(); W.append(b);
-  W.torna = () => { W.torna = null; b.remove(); prima?.(); f.hidden = false; T.saluta(); }; return W;
+  const W = app.foglio, f = W.querySelector('.foglio'), b = bottone('primo.ritorno', t('tornaEsito'), clic(() => W.torna())); f.hidden = true; T.scopri(); W.append(b); compare();
+  W.torna = () => { W.torna = null; b.remove(); prima?.(); f.hidden = false; T.saluta(); compare(); }; return W;
 }
 export const guardaTavolo = () => { abbassa(app.tavolo); };
 // durante la ripetizione il tavolo mostra la partita di allora: barra e numeri compresi. Un tocco la affretta; alla fine resta com'è, finché non si torna al risultato

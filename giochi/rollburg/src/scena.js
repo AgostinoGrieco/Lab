@@ -176,10 +176,10 @@ export class Scena {
 
   // ---------- movimento
   moto(ms, fn, c = curva.lineare, ritardo = 0) {
-    if (this.riduci) { ms = Math.min(ms, 90); ritardo *= 0.4; }
-    return new Promise((ok) => { this.moti.add({ t0: -1, ms: Math.max(1, ms), ritardo, fn, c, ok }); this.disegna(); });
+    return this.riduci ? this.#conta(Math.min(ms, 90), fn, c, ritardo * 0.4) : this.#conta(ms, fn, c, ritardo);
   }
-  pausa(ms) { return this.moto(ms, () => {}); }
+  pausa(ms) { return this.#conta(ms, () => {}, curva.lineare, 0); } // «Riduci movimento» accorcia i movimenti, mai le attese: la mossa del rivale si deve poter seguire
+  #conta(ms, fn, c, ritardo) { return new Promise((ok) => { this.moti.add({ t0: -1, ms: Math.max(1, ms), ritardo, fn, c, ok }); this.disegna(); }); }
   finisciSubito() { for (let g = 0; g < 60 && this.moti.size; g++) for (const m of [...this.moti]) { m.fn(m.c(1), 1); this.moti.delete(m); m.ok(); } this.disegna(); }
   disegna() { this.sporco = true; if (!this.inCoda) { this.inCoda = true; requestAnimationFrame(this.giro); } }
   giro(ora) {
@@ -229,7 +229,7 @@ export class Scena {
   solleva(k, si) { const p = this.pose[k]; if (!p) return; const a0 = p.alto || 0, a1 = si ? 0.13 : 0; if (a0 === a1) return; return this.moto(120, (u) => { p.alto = a0 + (a1 - a0) * u; p.y = this.vis[p.c].h + LATO / 2 + p.alto; this.#dado(k); }, curva.esce); }
   // racconta una mossa, evento per evento
   async racconta(ev, partita, ms = 235) {
-    const coda = [], epoca = this.epoca, viva = () => epoca === this.epoca;
+    const coda = [], epoca = this.epoca, viva = () => epoca === this.epoca; if (this.riduci) ms = 90;
     for (const e of ev) {
       if (e.t === 'rotola') {
         const b = ev.find((x) => x.t === 'batte'), gigante = b && e.n === 1, f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.pose[e.k].alto = 0; this.ospite.guarda(e.a); this.suona('rotola');
@@ -248,7 +248,7 @@ export class Scena {
   segna(lista) { this.segnati = lista; const m = this.segni; m.count = Math.min(64, lista.length); lista.slice(0, 64).forEach((e, i) => { m.setMatrixAt(i, M.makeTranslation(this.X(e.c), this.vis[e.c].h + 0.012, this.Z(e.c))); m.setColorAt(i, K.set(e.colore)); }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; this.disegna(); }
   // chi ha vinto fa saltare i suoi paesi, a onda dal centro
   async festa(p) {
-    const W = this.t.W, P = []; for (let c = 0; c < this.t.N; c++) { if (this.vis[c].p !== p) continue; const d = Math.hypot((c % W) - (W - 1) / 2, ((c / W) | 0) - (this.t.H - 1) / 2), h0 = this.vis[c].h; P.push(this.moto(420, (u, t) => { this.vis[c].h = h0 + (this.riduci ? 0 : 0.22 * Math.sin(Math.PI * t)); this.#cella(c); this.#appoggia(c); }, curva.lineare, 90 * d)); } await Promise.all(P);
+    const W = this.t.W, P = []; for (let c = 0; c < this.t.N; c++) { if (this.vis[c].p !== p) continue; const d = Math.hypot((c % W) - (W - 1) / 2, ((c / W) | 0) - (this.t.H - 1) / 2), h0 = this.vis[c].h; P.push(this.moto(420, (u, t) => { this.vis[c].h = h0 + (this.riduci ? 0 : 0.22 * Math.sin(Math.PI * t)); this.#cella(c); this.#appoggia(c); }, curva.lineare, 90 * d)); } P.push(this.pausa(700)); await Promise.all(P); /* il risultato non sale prima che si sia vista l'ultima mossa */
   }
 
   // ---------- inquadratura e tocco
@@ -265,7 +265,7 @@ export class Scena {
   // come inquadra, ma col rivale seduto in cima al tavolo, se c'è posto. Dove l'altezza non avanza e le caselle sono grandi (pieghevole aperto, tablet) il tavolo si stringe un po' per lui,
   // e se non basta si rannicchia lui. Le caselle però non diventano mai più piccole che su un telefono chiuso: piuttosto la sua faccia resta nella barra
   inquadraCon(m, livello, comodo) { // `comodo`: nel menu non si gioca, e il tavolo può cedergli un po' di posto
-    this.spostamento = (this.spostamento || 0) + 1; this.posto = 0; this.inquadra(m); if (!livello) { this.ospite.siede(0); return false; } const { su, giu } = this.margine, v = this.vassoio, avanza = v.su - su + (this.hh - giu - v.giu);
+    this.spostamento = (this.spostamento || 0) + 1; this.inMoto = false; this.posto = 0; this.inquadra(m); if (!livello) { this.ospite.siede(0); return false; } const { su, giu } = this.margine, v = this.vassoio, avanza = v.su - su + (this.hh - giu - v.giu);
     const siede = (p) => { this.ospite.siede(livello, p); this.posto = p - 12; this.inquadra({ ...m, su: su + p - 12 }); }, p = Math.round(Math.min(150, this.w * 0.4, avanza * 0.42)), q = Math.round(Math.min(118, this.passoSchermo() * 1.55));
     if (comodo) { const intero = this.passoSchermo(); for (const px of [116, 106, 96, 86, 76]) if (px <= intero * 2.1) { siede(px); if (this.passoSchermo() >= intero * 0.86) return true; } }
     if (p >= 76 && avanza > p + 40) { siede(p); return true; } for (const px of this.w >= 600 ? [q, 84] : [q]) if (px <= q && px >= (this.w >= 600 ? 84 : 90)) { siede(px); if (this.passoSchermo() >= (this.w >= 600 ? 50 : 54)) return true; } this.posto = 0; this.ospite.siede(0); this.inquadra(m); return false;

@@ -8,6 +8,7 @@ const misura = (f) => { const b = readFileSync(new URL(f, R)); if (b[0] === 0x89
 
 for (const [k, n] of [['nome', 'nome di chi pubblica'], ['email', 'email di assistenza']]) voce(!!EDITORE[k], n, 'src/editore.js');
 for (const [k, n] of [['privacy', 'indirizzo web della privacy'], ['termini', 'indirizzo web delle condizioni']]) voce(/^https:\/\/\S+$/.test(EDITORE[k]), n, 'src/editore.js, dopo aver messo la pagina in rete');
+voce(/^https:\/\/\S+$/.test(EDITORE.scarica), 'indirizzo da cui si scarica, per «Condividi»', 'src/editore.js, dopo aver creato la scheda negli store');
 for (const f of ['store/privacy.md', 'store/termini.md']) { const n = (L(f).match(/\[(DATA|DATE|NOME[^\]]*|NAME|INDIRIZZO|ADDRESS|EMAIL)\]/g) || []).length; voce(!n, `${f}: dati veri`, `restano ${n} parti fra parentesi quadre`); }
 for (const f of readdirSync(new URL('docs/', R)).filter((x) => x.endsWith('.md'))) { const n = L('docs/' + f).match(/@[A-Z_]{4,}@/g); if (n) voce(false, `docs/${f}: numeri da riempire`, n.join(' ')); }
 
