@@ -5,7 +5,8 @@ dist/
 *.p12
 *.mobileprovision
 .env*
-app/android/app/build/
-app/android/build/
-app/android/.gradle/
-app/android/local.properties
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/

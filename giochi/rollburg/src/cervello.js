@@ -2,7 +2,7 @@
 // e non riceve mai aiuti: i livelli cambiano solo quanto lontano guarda e quanto spesso si distrae.
 import { Partita, SOPRA, GIRA, PASSA, FACCE, LIBERI, batte, difesa, caso } from './regole.js';
 
-export const PESI = { casa: 10, solido: [0, 0.6, 1.2, 2, 3.2, 4.8, 6], vicino: 2.2, vicino2: 0.7, vuota: 1, presa: 1.7, faccia: 0.45, calo: 0.85 };
+export const PESI = { casa: 10, solido: [0, 0.6, 1.2, 2, 3.2, 4.8, 6], vicino: 2.2, vicino2: 0.7, vuota: 1, presa: 1.7, faccia: 0.45, calo: 0.85, resta: 0.35 };
 
 const B = new Uint8Array(64);
 for (let a = 1; a < 7; a++) for (let b = 0; b < 7; b++) B[a * 8 + b] = batte(a, b) ? 1 : 0;
@@ -62,7 +62,7 @@ export class Cervello extends Partita {
     const { t } = this; this.nodi++;
     if (this.finita) { const [a, b] = this.punti(), v = this.vincitore(), d = p === 1 ? a - b : b - a; return d * 10 + (v === p ? 1e5 : v === 0 ? 0 : -1e5); }
     let x = 0; for (let k = 0; k < t.dA; k++) x += this.portata(k); for (let k = t.dA; k < t.D; k++) x -= this.portata(k);
-    const v = this.conto + x * (0.35 + 0.65 * this.tardi);
+    const v = this.conto + x * (this.w.resta + (1 - this.w.resta) * this.tardi);
     return p === 1 ? v : -v;
   }
   // tutte le fini di turno diverse fra loro, ognuna con le mosse per arrivarci
@@ -112,6 +112,7 @@ export class Cervello extends Partita {
             if (!this.finita) { let q = -1e18; for (const y of this.finali(p, o.seguitoLargo || 14)) if (y.v > q) q = y.v; v = 0.4 * v + 0.6 * q; }
             if (v < peggio) peggio = v;
             this.annulla(s1); this.conto = c1;
+            if (o.piano) yield;
           }
           e.x = peggio;
         }

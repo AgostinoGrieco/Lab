@@ -1,0 +1,24 @@
+{
+  "appId": "com.rollburg.app",
+  "appName": "Rollburg",
+  "webDir": "dist/app",
+  "backgroundColor": "#CFE3D8",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  },
+  "zoomEnabled": false,
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT",
+      "hidden": false
+    }
+  }
+}

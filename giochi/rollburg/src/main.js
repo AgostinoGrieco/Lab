@@ -10,7 +10,7 @@ import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
 import { apri, M, salva, azzera } from './memoria.js';
 import * as suoni from './suoni.js';
 import { deposito, ascoltaIndietro, ascoltaPausa, accendiVibra } from './telefono.js';
-import { app, S, clic, seme, apriFoglio, chiudiFoglio, mostraPagina, apriTavolo, inGioco } from './app.js';
+import { app, S, clic, seme, apriFoglio, chiudiFoglio, mostraPagina, apriTavolo, inGioco, coricato } from './app.js';
 import { esitoEnigma } from './schede.js';
 import { oggi, scrivi } from './giorni.js';
 import { prossima, chiudiTerra } from './mappa.js';
@@ -34,13 +34,14 @@ S.inizio = () => {
     h('div.piede', {}, bottone('primo', M.lezioni < 5 ? t('gioca') : M.partita ? t('riprendi') : t('gioca'), clic(() => (M.lezioni < 5 ? S.lezione(Math.min(4, M.lezioni)) : M.partita ? S.riprendi() : S.viaggio()))),
       h('button.voce.larga', { type: 'button', on: { click: clic(() => S.viaggio()) } }, icona('bandiera'), h('span', {}, t('viaggio'), h('small', {}, via ? `${t(REGIONI[via.r].id)} ${via.i + 1}` : '')), icona('freccia', 20)),
       voce('calendario', 'giorno', g ? t('fattaOggi') : scrivi(oggi()), () => S.giorno()), voce('puzzle', 'rompicapo', null, () => S.rompicapo()), voce('dado', 'libera', null, () => S.libera()), voce('due', 'due', null, () => S.due())));
-  mostraPagina(el); const p = el.querySelector('.piede').getBoundingClientRect(), a = el.querySelector('.testata').getBoundingClientRect(); accendiVetrina(a.bottom, app.scena.hh - p.top);
+  mostraPagina(el); accendiVetrina();
 };
-async function accendiVetrina(su, giu) {
+function margineMenu() { const p = app.pagina.querySelector('.piede').getBoundingClientRect(), a = app.pagina.querySelector('.testata').getBoundingClientRect(), { w, hh } = app.scena; return coricato() ? { su: a.bottom + 4, giu: 12, sx: 14, dx: w - p.left + 14 } : { su: a.bottom + 6, giu: hh - p.top + 10, lato: 14 }; }
+async function accendiVetrina() {
   const mia = ++app.vetrina, nomi = Object.keys(AMBIENTI), sc = app.scena; let g = 0;
   while (mia === app.vetrina) {
     const s = 4 + g * 7, te = new Terra(terraDaSeme(s, { W: 6, H: 6, laghi: g % 2 ? 4 : 2, giri: 9 })), p = new Partita(te), c = new Cervello(te), buf = []; for (let i = 0; i < 8; i++) for (const m of c.subito(p.s, LIVELLI[3]).a) { p.gioca(m); p.n = 0; }
-    sc.mostra(te, nomi[g % nomi.length], s); sc.dopoInquadra = null; sc.inquadra({ su: su + 6, giu: giu + 10, lato: 14 }); sc.allinea(p); await sc.pausa(1500);
+    sc.mostra(te, nomi[g % nomi.length], s); sc.dopoInquadra = null; sc.inquadra(margineMenu()); sc.allinea(p); await sc.pausa(1500);
     while (mia === app.vetrina && !p.finita) for (const m of c.subito(p.s, LIVELLI[3]).a) { buf.length = 0; p.gioca(m, buf); p.n = 0; await sc.racconta([...buf], p, 420); if (mia !== app.vetrina) return; await sc.pausa(620); if (mia !== app.vetrina) return; }
     await sc.pausa(2600); g++;
   }
@@ -81,7 +82,7 @@ function esito(e) {
 
 function applica() { const r = M.riduci ?? matchMedia('(prefers-reduced-motion: reduce)').matches; app.scena.riduci = r; document.body.classList.toggle('piano', r); }
 function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita: esito, pausa: () => S.pausa() }; app.tavolo = new Tavolo(app.scena, app.radice, f); app.enigma = new Enigma(app.scena, app.radice, f); }
-function misura() { app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) { const p = app.pagina.querySelector('.piede').getBoundingClientRect(), a = app.pagina.querySelector('.testata').getBoundingClientRect(); app.scena.inquadra({ su: a.bottom + 6, giu: app.scena.hh - p.top + 10, lato: 14 }); } }
+function misura() { app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadra(margineMenu()); }
 
 (async () => {
   await apri(deposito()); usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);

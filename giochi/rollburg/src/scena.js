@@ -37,7 +37,7 @@ export class Scena {
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping;
     this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, 1, 90);
-    this.incl = 64; this.margine = { su: 0, giu: 0, lato: 10 }; this.raggio = new T.Raycaster();
+    this.incl = 64; this.margine = { su: 0, giu: 0, sx: 10, dx: 10 }; this.raggio = new T.Raycaster();
     this.#luci(); this.#terra(); this.#fisse();
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.spenta = true; this.persa?.(); });
     canvas.addEventListener('webglcontextrestored', () => { this.spenta = false; this.#ambiente(); this.r.shadowMap.needsUpdate = true; this.disegna(); });
@@ -198,11 +198,11 @@ export class Scena {
   // ---------- inquadratura e tocco
   misura(w, h) { this.w = w; this.hh = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); if (this.t) this.inquadra(); this.disegna(); }
   inquadra(m) {
-    if (m) Object.assign(this.margine, m); if (!this.w || !this.t) return; const { su, giu, lato } = this.margine, { W, H } = this.t, cam = this.cam, e = this.incl * Math.PI / 180;
-    const lw = this.w - lato * 2, lh = Math.max(80, this.hh - su - giu); cam.aspect = this.w / this.hh; cam.clearViewOffset(); let dist = 24, cz = 0, yc = 0;
+    if (m) { const { lato, ...r } = m; Object.assign(this.margine, lato === undefined ? r : { sx: lato, dx: lato, ...r }); } if (!this.w || !this.t) return; const { su, giu, sx, dx } = this.margine, { W, H } = this.t, cam = this.cam, e = this.incl * Math.PI / 180;
+    const lw = Math.max(80, this.w - sx - dx), lh = Math.max(80, this.hh - su - giu); cam.aspect = this.w / this.hh; cam.clearViewOffset(); let dist = 24, cz = 0, yc = 0;
     const angoli = []; for (const x of [-W / 2 - 0.2, W / 2 + 0.2]) for (const z of [-H / 2 - 0.2, H / 2 + 0.2]) for (const y of z < 0 ? [-0.2, 0.75] : [-0.55]) angoli.push(new T.Vector3(x, y, z));
     for (let g = 0; g < 24; g++) { cam.position.set(0, Math.sin(e) * dist, Math.cos(e) * dist + cz); cam.lookAt(0, 0, cz); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); let mx = 0, a = 9, b = -9; for (const p of angoli) { V.copy(p).project(cam); mx = Math.max(mx, Math.abs(V.x)); a = Math.min(a, V.y); b = Math.max(b, V.y); } yc = (a + b) / 2; const f = Math.max((mx * this.w) / lw, ((b - a) / 2 * this.hh) / lh); if (Math.abs(f - 1) < 0.002) break; dist *= f; }
-    const centro = su + lh / 2, ora = (1 - yc) / 2 * this.hh; cam.setViewOffset(this.w, this.hh, 0, ora - centro, this.w, this.hh); cam.far = dist + 40; cam.near = Math.max(1, dist - 14); cam.updateProjectionMatrix(); this.disegna(); this.dopoInquadra?.();
+    const centro = su + lh / 2, ora = (1 - yc) / 2 * this.hh; cam.setViewOffset(this.w, this.hh, (dx - sx) / 2, ora - centro, this.w, this.hh); cam.far = dist + 40; cam.near = Math.max(1, dist - 14); cam.updateProjectionMatrix(); this.disegna(); this.dopoInquadra?.();
   }
   terraSotto(x, y) { this.raggio.setFromCamera(new T.Vector2((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2), this.cam); const R = this.raggio.ray, t = (0.1 - R.origin.y) / R.direction.y; return { x: R.origin.x + R.direction.x * t, z: R.origin.z + R.direction.z * t }; }
   proietta(c, alto = 0) { V.set(this.X(c), this.vis[c].h + alto, this.Z(c)).project(this.cam); return { x: (V.x + 1) / 2 * this.w, y: (1 - V.y) / 2 * this.hh }; }

@@ -9,6 +9,7 @@ import { t } from './testi.js';
 import { M, salva } from './memoria.js';
 import { suona, sveglia } from './suoni.js';
 import { vibra } from './telefono.js';
+import { coricato } from './app.js';
 
 const fotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
 const ROSSO = '#C8321F', AVORIO = '#FFFDF6';
@@ -40,7 +41,7 @@ export class Tavolo {
     this.aggiorna(); this.mostraCifre(); await this.scena.pausa(260); if (vita === this.vita) this.prossimo();
   }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.radice.hidden = true; }
-  misura() { const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), H = this.scena.hh; this.scena.inquadra({ su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }); }
+  misura() { const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena; this.scena.inquadra(coricato() ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }); }
   salva() { if (this.cfg.salva === false) return; M.partita = this.p.finita ? null : { cfg: this.cfg, mosse: [...this.mosse] }; salva(); }
   prossimo() {
     this.p.n = 0; this.segni = []; this.salva();
