@@ -150,7 +150,7 @@ SOFTWARE.
 
 ————————
 
-Capacitor App, Haptics, Preferences — MIT
+Capacitor App, Haptics, Preferences, Share — MIT
 
 Copyright 2020-present Ionic
 https://ionic.io

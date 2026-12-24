@@ -2,7 +2,9 @@
 const CHIAVE = 'rollburg-1';
 const BASE = { v: 1, lingua: null, suoni: true, vibra: true, riduci: null, auto: false, cifre: false, lezioni: 0, partita: null, forzaDati: {}, vinte: {}, giocate: {}, giorni: {}, rompicapo: {}, viaggio: {}, sbloccato: false, fucina: [{ 5: 3 }, { 3: 1 }, { 4: 2 }], forgiati: false, ultimoLivello: 2, volte: 0 };
 let dati = structuredClone(BASE), fuori = null, timer = 0;
-const unisci = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') unisci(a[k], b[k]); else a[k] = b[k]; return a; };
+// entra solo ciò che ha la stessa forma: un pezzo rovinato non prende il posto di quello buono
+const forma = (x) => (x == null ? 'niente' : Array.isArray(x) ? 'lista' : typeof x);
+const unisci = (a, b) => { for (const k in b) { const A = forma(a[k]), B = forma(b[k]); if (A === 'object' && B === 'object') unisci(a[k], b[k]); else if (A === 'niente' || A === B) a[k] = b[k]; } return a; };
 export async function apri(deposito) { // deposito: quello dell'app (Preferences), altrimenti il browser
   fuori = deposito || null; let s = null;
   try { s = fuori ? await fuori.leggi(CHIAVE) : localStorage.getItem(CHIAVE); } catch { /* memoria negata: si gioca lo stesso */ }

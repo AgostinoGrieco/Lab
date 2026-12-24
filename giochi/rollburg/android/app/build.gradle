@@ -22,8 +22,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // La firma sta in android/firma.properties, che non va mai nella repository (vedi docs/pubblicare.md). Senza, il pacchetto esce non firmato.
+    def firma = rootProject.file('firma.properties')
+    if (firma.exists()) {
+        def f = new Properties()
+        firma.withInputStream { f.load(it) }
+        signingConfigs {
+            release {
+                storeFile rootProject.file(f['file'])
+                storePassword f['password']
+                keyAlias f['chiave']
+                keyPassword f['password']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (firma.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

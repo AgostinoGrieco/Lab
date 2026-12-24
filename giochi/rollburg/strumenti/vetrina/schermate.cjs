@@ -18,7 +18,7 @@ const SCENE = {
   2: { t: ['Il numero alto vince.\nMa l’1 batte il 6', 'High number wins.\nBut a 1 beats a 6'], c: AMBRA, s: SCURO, fa: 'uno', orologio: true },
   3: { t: ['Il numero sopra\ndiventa un paese', 'The number on top\nbecomes a village'], c: MENTA, s: SCURO, fa: 'scelta' },
   4: { t: ['Otto avversari,\notto modi di giocare', 'Eight rivals,\neight ways to play'], c: COTTO, s: AVORIO, fa: 'rivali' },
-  5: { t: ['Quaranta terre\nda conquistare', 'Forty lands\nto win'], c: VERDE, s: AVORIO, fa: 'viaggio' },
+  5: { t: ['40 terre,\n16 aperte a tutti', '40 lands,\n16 open to all'], c: VERDE, s: AVORIO, fa: 'viaggio' },
   6: { t: ['Forgia le facce\ndei tuoi dadi', 'Forge the faces\nof your dice'], c: AMBRA, s: SCURO, fa: 'forgia' },
   7: { t: ['Un rompicapo nuovo\nogni giorno', 'A new puzzle\nevery day'], c: CARTA, s: SCURO, fa: 'rompicapo' },
   8: { t: ['Rivedi la mossa\nche ti è sfuggita', 'See the move\nyou missed'], c: BLU, s: AVORIO, fa: 'sfuggita' },
@@ -38,7 +38,8 @@ const FA = {
   // un dado scelto, con i numeri dove può arrivare
   async scelta(p, o) { const { seme = 63, giro = 5, laghi = 4, k = 1 } = o || {}; await FA.partita(p, { seme, giro, opz: laghi ? { laghi } : {} }); await p.evaluate((k) => { __gioco.M.saMete = 2; __gioco.tavolo.seleziona(k); }, k); await p.waitForFunction(() => document.querySelectorAll('.num.meta').length > 2); await p.waitForTimeout(500); },
   async forgia(p) { await FA.partita(p, { seme: 9, giro: 9, opz: { facce1: FORGIATI, facce2: FORGIATI, citta: 4 }, ambiente: 'duna' }); await p.evaluate(() => { const v = __gioco.M.viaggio.duna; v.passo = 4; v.facce.length = 3; __gioco.S.forgia(1); }); await p.waitForTimeout(700); const c = await p.$('.carta'); if (c) await c.click(); await p.waitForTimeout(500); },
-  async viaggio(p) { await p.evaluate(() => { __gioco.M.sbloccato = true; __gioco.S.viaggio(); }); await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('.corpo').scrollTop = 0; }); await p.waitForTimeout(200); },
+  async viaggio(p) { await p.evaluate(() => { __gioco.M.sbloccato = false; __gioco.S.viaggio(); }); // com'è per chi non ha comprato: i lucchetti si vedono
+    await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('.corpo').scrollTop = 0; }); await p.waitForTimeout(200); },
   async rompicapo(p) { await p.evaluate(() => { __gioco.S.giorno?.(); }); await p.waitForTimeout(500); const b = await p.$('.foglio .primo'); if (b) await b.click(); await p.waitForTimeout(1500); },
   async sfuggita(p) { await FA.partita(p, { seme: 33, giro: 99, debole: true }); await p.waitForFunction(() => document.querySelector('.sfuggita .bottoni:not([hidden])'), null, { timeout: 60000 }); await p.waitForTimeout(600); },
   async rivali(p) { await p.evaluate(() => { __gioco.M.ultimoLivello = 7; __gioco.S.libera(); }); await p.waitForTimeout(700); },

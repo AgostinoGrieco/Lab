@@ -30,7 +30,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .tavolo { --sq: var(--p1); --sqs: var(--p1s); }
 .tavolo[data-turno="2"] { --sq: var(--p2); --sqs: var(--p2s); }
 .alto { position: absolute; top: 0; left: 0; right: 0; padding: var(--su) var(--dx) 0 var(--sx); display: flex; gap: 10px; align-items: center; justify-content: center; }
-.punteggio { flex: 1; max-width: 400px; background: var(--avorio); border-radius: 24px; box-shadow: var(--ombra); height: 48px; padding: 0 12px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.punteggio { flex: 1; min-width: 0; max-width: 400px; background: var(--avorio); border-radius: 24px; box-shadow: var(--ombra); height: 48px; padding: 0 12px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
 .conto { display: flex; align-items: center; justify-content: space-between; height: 28px; }
 .conto b { font-size: 22px; font-weight: 800; min-width: 28px; text-align: center; }
 .conto em { font-style: normal; font-size: 13px; color: var(--ottone); }
@@ -86,7 +86,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 @keyframes vela { from { opacity: 0; } }
 .foglio h2 { font-size: 30px; }
 .foglio p { color: var(--sec); }
-.foglio .bottoni, .corpo .bottoni { display: flex; gap: 10px; } .foglio .bottoni > *, .corpo .bottoni > * { flex: 1; }
+.foglio .bottoni, .corpo .bottoni { display: flex; flex-wrap: wrap; gap: 10px; } .foglio .bottoni > *, .corpo .bottoni > * { flex: 1; }
 .colonna { display: flex; flex-direction: column; gap: 10px; }
 .pieno { width: 100%; }
 @media (min-width: 640px) { .foglio { bottom: 24px; border-radius: 28px; max-height: calc(100% - 48px); } }
@@ -98,7 +98,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .inizio h1 { font-size: calc(clamp(46px, 14vw, 76px) * var(--stretto, 1)); letter-spacing: -.02em; white-space: nowrap; }
 .inizio .testata p { font-weight: 600; font-size: 18px; color: #2f3f46; margin-top: 2px; }
 .inizio .angolo { position: absolute; top: var(--su); }
-.inizio .piede { margin-top: auto; padding: 0 var(--dx) var(--giu) var(--sx); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 480px; align-self: center; }
+.inizio .piede { margin-top: auto; padding: 0 var(--dx) var(--giu) var(--sx); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; width: 100%; max-width: 480px; align-self: center; } .inizio .piede.una { grid-template-columns: minmax(0, 1fr); gap: 7px; } .inizio .piede.una .voce { min-height: 48px; }
 .inizio .piede .primo { grid-column: 1 / -1; min-height: 68px; font-size: 25px; border-radius: 22px; }
 .voce { min-height: 64px; border-radius: 18px; background: var(--avorio); box-shadow: 0 4px 0 #d8cfba, 0 8px 18px rgba(31, 42, 48, .16); display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: left; font-weight: 700; font-size: 16px; line-height: 1.15; transition: transform .09s; }
 .voce small { display: block; font-weight: 600; font-size: 13px; color: var(--sec); margin-top: 2px; }
@@ -130,7 +130,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .piccolo { min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--p1); color: #fff; font-weight: 700; flex: none; }
 
 /* rompicapo e lezioni */
-.punteggio.enigma { align-items: center; gap: 0; line-height: 1.15; } .punteggio.enigma b { font-family: Titolo, serif; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .punteggio.enigma span { font-size: 13px; font-weight: 600; color: var(--sec); }
+.punteggio.enigma { align-items: center; gap: 0; line-height: 1.15; height: auto; min-height: 48px; padding-top: 5px; padding-bottom: 5px; text-align: center; } .punteggio.enigma b { font-family: Titolo, serif; font-weight: 600; font-size: 17px; max-width: 100%; } .punteggio.enigma span { font-size: 13px; font-weight: 600; color: var(--sec); }
 .riga.enigma { grid-template-columns: 92px 1fr 92px; } .passi { text-align: center; line-height: 1; justify-self: center; background: var(--avorio); border-radius: 18px; padding: 5px 20px 7px; box-shadow: var(--ombra); min-width: 104px; } .passi b { font-size: 34px; font-weight: 800; color: var(--p1); display: block; } .passi b.oltre { color: var(--p2); } .passi span { font-size: 14px; font-weight: 700; color: #34454c; }
 .lezione .riga.enigma { grid-template-columns: 92px 92px; justify-content: space-between; }
 .lezione .dritta { font-family: Titolo, serif; font-weight: 600; font-size: 21px; line-height: 1.2; padding: 12px 20px; border-radius: 20px; background: var(--avorio); color: var(--inchiostro); box-shadow: var(--ombra); max-width: 440px; }
@@ -188,7 +188,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 @media (orientation: landscape) and (max-height: 560px) {
   .alto { right: auto; bottom: 0; width: calc(var(--sx) + 190px); padding: var(--su) 0 var(--giu) var(--sx); display: grid; grid-template-columns: 48px 1fr; align-content: start; gap: 12px; } .alto > .tondo:last-child { grid-column: 2; grid-row: 1; justify-self: end; }
   .alto .punteggio { grid-column: 1 / -1; grid-row: 2; height: auto; min-height: 72px; padding: 10px 12px; border-radius: 20px; } .conto { flex-wrap: wrap; height: auto; } .conto .giro { order: 9; width: 100%; text-align: center; margin: 2px 0 4px; }
-  .fumetto { max-width: 190px; } .facce { flex-wrap: wrap; }
+  .fumetto { max-width: 190px; } .facce { flex-wrap: wrap; justify-content: center; } .faccia span { display: none; }
   .basso { left: auto; top: 0; width: calc(var(--dx) + 190px); padding: var(--su) var(--dx) var(--giu) 0; justify-content: flex-end; } .riga, .riga.enigma, .lezione .riga.enigma { grid-template-columns: 1fr; justify-items: stretch; } .riga .mosse, .passi { order: -1; justify-self: center; } .lezione .dritta { font-size: 18px; padding: 10px 14px; }
   .inizio .testata { width: calc(100% - 380px); padding-top: calc(var(--su) + 2px); } .inizio h1 { font-size: calc(42px * var(--stretto, 1)); } .inizio .testata p { font-size: 15px; } .inizio .piede { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; width: calc(380px + var(--dx) - 12px); max-width: none; padding: var(--su) calc(var(--dx) + 56px) var(--giu) 0; align-content: center; gap: 8px; } .inizio .piede .primo { min-height: 54px; } .inizio .voce { min-height: 52px; } .salto { top: auto; bottom: var(--giu); right: auto; left: var(--sx); }
   .foglio { bottom: 8px; max-height: calc(100% - 16px); max-width: 600px; border-radius: 24px; } .scorre { padding-top: 16px; } .fondo { padding-bottom: 14px; }

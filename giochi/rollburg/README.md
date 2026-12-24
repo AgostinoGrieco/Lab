@@ -11,6 +11,7 @@ Stesso codice per la pagina da provare nel browser, l'app Android e quella iOS. 
 | Le misure, con le soglie scritte prima | `docs/misure.md` |
 | Quanto può rendere, coi conti | `docs/guadagno.md` |
 | Che cosa manca per gli store e chi lo può fare | `docs/pubblicare.md` |
+| Che cosa nel gioco non c'è e che cosa non è provato | `docs/cosa-manca.md` |
 | Perché è fatto così e non con un altro motore | `docs/adr-0001-motore.md` |
 | Richieste, stato e passaggio di consegne | `../../docs/RICHIESTE.md` |
 
@@ -20,6 +21,7 @@ npm ci
 npm test               prove di regole, computer, rompicapo, salvataggi
 npm run build          pagina in dist/pagina, app in dist/app
 npm run app            costruisce e aggiorna android/ e ios/
+npm run pronto         che cosa manca prima di mandarlo agli store
 node strumenti/misure.js   rifà tutte le misure e riscrive docs/misure.md
 ```
 

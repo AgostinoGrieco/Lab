@@ -12,6 +12,7 @@ export function ascoltaIndietro(fn) { C()?.Plugins?.App?.addListener?.('backButt
 export function ascoltaPausa(fn) { document.addEventListener('visibilitychange', () => document.hidden && fn()); C()?.Plugins?.App?.addListener?.('pause', fn); }
 export function ascoltaRitorno(fn) { document.addEventListener('visibilitychange', () => !document.hidden && fn()); C()?.Plugins?.App?.addListener?.('resume', fn); }
 export async function condividi(testo) { // prima il menu del telefono, poi gli appunti, poi il testo da copiare a mano
-  try { if (navigator.share) { await navigator.share({ text: testo }); return 'fatto'; } } catch (e) { if (e?.name === 'AbortError') return 'annullato'; }
+  const N = C()?.Plugins?.Share; // le app Android non hanno la condivisione delle pagine: serve il componente ufficiale
+  try { if (N) { await N.share({ text: testo }); return 'fatto'; } if (navigator.share) { await navigator.share({ text: testo }); return 'fatto'; } } catch (e) { if (e?.name === 'AbortError' || /cancel/i.test(e?.message)) return 'annullato'; }
   try { await navigator.clipboard.writeText(testo); return 'copiato'; } catch { return 'amano'; }
 }

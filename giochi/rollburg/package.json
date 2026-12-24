@@ -10,7 +10,8 @@
     "test": "node --test \"test/*.test.js\"",
     "build": "node strumenti/costruisci.js",
     "dev": "node strumenti/costruisci.js --guarda",
-    "app": "node strumenti/costruisci.js && cap sync"
+    "app": "node strumenti/costruisci.js && cap sync",
+    "pronto": "node strumenti/pronto.js"
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",
@@ -19,6 +20,7 @@
     "@capacitor/haptics": "9.0.0",
     "@capacitor/ios": "9.2.1",
     "@capacitor/preferences": "9.0.3",
+    "@capacitor/share": "9.0.3",
     "@capgo/native-purchases": "9.0.1",
     "three": "0.187.0"
   },

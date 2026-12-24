@@ -34,7 +34,7 @@ export class Enigma extends Tavolo {
     if (!this.finitoBene(ev)) { this.cfg.mossa?.(this, ev); return false; }
     this.fase = 'finita'; this.togliNumeri(); this.scena.segna([]); this.dici(''); this.aggiorna(); if (this.sel >= 0) { this.scena.solleva(this.sel, false); this.sel = -1; } this.mostraFacce(-1); this.bello(); return true;
   }
-  async bello() { const vita = this.vita; suona('vittoria'); vibra('esito'); await this.scena.festa(1); if (vita === this.vita) this.finita({ enigma: true, passi: this.mosse.length, minimo: this.cfg.minimo, aiutato: this.aiutato, cfg: this.cfg }); }
+  async bello() { const vita = this.vita, e = { enigma: true, passi: this.mosse.length, minimo: this.cfg.minimo, aiutato: this.aiutato, cfg: this.cfg }; this.registra?.(e); suona('vittoria'); vibra('esito'); await this.scena.festa(1); if (vita === this.vita) this.finita(e); }
   daCapo() { if (this.occupato || !this.segni.length || this.fase !== 'mia') return; this.p.annulla(0); this.mosse = []; this.segni = []; suona('tasto'); for (const q of this.scena.pose) q.alto = 0; this.scena.segna([]); this.scena.allinea(this.p); this.sel = -1; this.mostraCifre(); this.aggiorna(); if (this.terra.dA === 1) this.seleziona(0); else this.mostraNumeri(); }
   aiuta() { // il prossimo passo migliore da qui: lo calcola lo stesso risolutore che ha controllato il rompicapo
     if (this.occupato || this.fase !== 'mia') return; const s = risolvi(this.cfg.def, { massimo: this.cfg.minimo + 6, parte: this.p.s, tetto: 260000 }); if (!s) { suona('no'); this.dici(t('nessunaVia'), 3200); return; }

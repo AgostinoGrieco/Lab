@@ -4,7 +4,7 @@
 |---|---|---|---|
 | three.js 0.187.0 | MIT | tutto | riportare il testo della licenza |
 | Fraunces (titoli) e Figtree (testi) | SIL Open Font License 1.1 | tutto | riportare copyright e licenza; non vendere i caratteri da soli |
-| Capacitor 9 (core, android, ios, app, haptics, preferences) | MIT | app | riportare il testo |
+| Capacitor 9 (core, android, ios, app, haptics, preferences, share) | MIT | app | riportare il testo |
 | @capgo/native-purchases 9.0.1 | Mozilla Public License 2.0 | app, per l'acquisto | dire dove si trova il suo codice; se si modificano i suoi file, pubblicarli |
 | AndroidX, Kotlin | Apache 2.0 | app Android | riportare la licenza |
 | Google Play Billing | licenza dell'Android SDK | app Android | uso consentito nelle app |

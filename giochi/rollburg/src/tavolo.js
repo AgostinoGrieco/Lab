@@ -17,8 +17,8 @@ const ROSSO = '#C8321F', AVORIO = '#FFFDF6';
 
 export class Tavolo {
   guida = true; // bersagli lontani, rischio e spiegazioni: solo nelle partite, nei rompicapo toglierebbero il gusto
-  constructor(scena, radice, { finita, pausa }) {
-    this.scena = scena; this.finita = finita; this.apriPausa = pausa; this.buf = new Uint8Array(64); this.segni = []; this.vita = 0; this.fase = 'ferma'; this.sel = -1; this.occhio = false;
+  constructor(scena, radice, { finita, registra, pausa }) {
+    this.scena = scena; this.finita = finita; this.registra = registra; this.apriPausa = pausa; this.buf = new Uint8Array(64); this.segni = []; this.vita = 0; this.fase = 'ferma'; this.sel = -1; this.occhio = false;
     this.radice = h('section.tavolo', {}, this.alto = this.faiAlto(), this.cifre = h('div.cifre'), this.numeri = h('div.numeri'), this.basso = this.faiBasso()); radice.append(this.radice); this.radice.hidden = true;
     this.ascolti = { pointerdown: (e) => this.giu(e), pointermove: (e) => this.muove(e), pointerup: (e) => this.su(e, false), pointercancel: (e) => this.su(e, true) }; for (const n in this.ascolti) scena.canvas.addEventListener(n, this.ascolti[n]);
   }
@@ -178,8 +178,8 @@ export class Tavolo {
     for (const m of x.value) { const ev = []; this.p.gioca(m, ev); this.mosse.push(m); this.aggiorna(); const visto = this.scena.racconta(ev, this.p, 285); this.reagisce(ev); await visto; if (vita !== this.vita) return; this.mostraCifre(); for (const e of ev) if (e.t === 'conquista' && !this.novita.includes(e.c)) this.novita.push(e.c); if (ev.some((e) => e.t === 'batte')) vibra('medio'); await this.scena.pausa(130); if (vita !== this.vita) return; }
     this.scena.velocita = 1; this.dici(''); if (this.umoreOra === 'pensa') this.umore(); this.prossimo();
   }
-  async finale() {
-    const vita = this.vita, v = this.p.vincitore(); this.fase = 'finita'; this.aggiorna(); this.dici(''); this.scena.segna([]); const mio = !this.cfg.livello || v === this.io; suona(mio ? 'vittoria' : 'sconfitta'); if (mio) vibra('esito'); this.umore(mio ? 'triste' : 'felice'); await this.scena.festa(v); if (vita !== this.vita) return; this.finita({ vince: v, mio, punti: this.p.punti(), p: this.p, cfg: this.cfg, mosse: this.mosse });
+  async finale() { // prima si segna il risultato, poi si festeggia: chi chiude il gioco durante la festa non perde la vittoria
+    const vita = this.vita, v = this.p.vincitore(), e = { vince: v, mio: !this.cfg.livello || v === this.io, punti: this.p.punti(), p: this.p, cfg: this.cfg, mosse: this.mosse }; this.registra?.(e); this.fase = 'finita'; this.aggiorna(); this.dici(''); this.scena.segna([]); suona(e.mio ? 'vittoria' : 'sconfitta'); if (e.mio) vibra('esito'); this.umore(e.mio ? 'triste' : 'felice'); await this.scena.festa(v); if (vita === this.vita) this.finita(e);
   }
 }
 export { LIBERI };

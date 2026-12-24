@@ -1,0 +1,29 @@
+# Che cosa non c'è, che cosa non è provato (24/12/2026)
+
+## Nel gioco non c'è
+| Che cosa | Perché |
+|---|---|
+| Partite a distanza, contro un amico o uno sconosciuto | Servono un server, account e controllo dei comportamenti: costi e regole in più. Prima si vede se il gioco piace. L'idea più leggera per dopo: una partita che si passa con un link |
+| Classifiche | Chiedono account o i servizi di Apple e Google; senza controlli si riempiono di risultati falsi |
+| Musica | Ci sono solo gli effetti sonori. Chi gioca a turni spesso ascolta altro |
+| Altre lingue oltre a italiano e inglese | I testi sono tutti in un file, `src/testi.js`: aggiungerne una non tocca il resto |
+| Salvataggi fra telefoni diversi | Il salvataggio resta sul telefono e nelle sue copie di sicurezza |
+| Squadre di dadi diverse da scegliere | Era un'idea del primo brief. Al suo posto ci sono le facce forgiate: stessa varietà, e i due rivali restano sempre pari |
+
+## Non è ancora provato
+| Che cosa | Che cosa sappiamo oggi |
+|---|---|
+| **Se diverte.** Nessuna persona ci ha ancora giocato | Le misure vengono da computer che giocano fra loro: dicono che è equilibrato e profondo, non che venga voglia di rifarne un'altra |
+| Telefoni veri | Solo telefoni simulati, Android e iPhone. Fluidità, calore, batteria e vibrazione si sentono solo in mano |
+| Un acquisto vero | Provato solo con un negozio finto che risponde come i componenti veri |
+| Il nome | Nessun gioco omonimo trovato nei due store; nessuno ha controllato i marchi registrati |
+| L'inglese | Scritto con cura, ma mai riletto da una persona madrelingua |
+| Tasse, contributi, condizioni d'uso, privacy | Bozze ragionate: serve un commercialista, e per i testi legali un professionista |
+
+## La prova da fare per prima
+Da cinque a dieci persone, 15 minuti ciascuna, senza spiegare niente. Si segnano tre cose:
+1. hanno finito le lezioni da sole?
+2. sanno dire perché hanno perso o vinto?
+3. **hanno cominciato un'altra partita senza che nessuno glielo chiedesse?**
+
+Se meno di metà ne comincia un'altra, prima di spendere un euro si cambia il gioco. La prima cosa da provare allora è un dado solo da muovere per turno, che è più semplice da vedere in testa.

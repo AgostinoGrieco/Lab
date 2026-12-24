@@ -8,7 +8,7 @@ const parti = [
   `three.js ${v('three')} — MIT\n\n${L('node_modules/three/LICENSE')}`,
   `Fraunces — SIL Open Font License 1.1\n${prima(F)}\n\nFigtree — SIL Open Font License 1.1\n${prima(G)}\n\n${corpoOFL(F)}`,
   `Capacitor ${v('@capacitor/core')} (core, android, ios) — MIT\n\n${L('node_modules/@capacitor/core/LICENSE')}`,
-  `Capacitor App, Haptics, Preferences — MIT\n\n${L('node_modules/@capacitor/app/LICENSE')}`,
+  `Capacitor App, Haptics, Preferences, Share — MIT\n\n${L('node_modules/@capacitor/app/LICENSE')}`,
   `AndroidX, Kotlin (Android app only) — Apache License 2.0\nCopyright The Android Open Source Project; Copyright JetBrains s.r.o. and Kotlin contributors\n\n${apache}`,
   `@capgo/native-purchases ${v('@capgo/native-purchases')} — Mozilla Public License 2.0\nSource code: https://github.com/Cap-go/capacitor-native-purchases\n\n${L('node_modules/@capgo/native-purchases/LICENSE')}`,
 ];

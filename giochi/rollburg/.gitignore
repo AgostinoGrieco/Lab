@@ -4,6 +4,7 @@ dist/
 *.jks
 *.p12
 *.mobileprovision
+firma.properties
 .env*
 android/app/build/
 android/build/

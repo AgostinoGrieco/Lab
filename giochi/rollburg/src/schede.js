@@ -58,9 +58,11 @@ S.archivio = () => {
 };
 
 // ---------- fine di un rompicapo o di una lezione
+export function registraEnigma({ passi, aiutato, cfg }) {
+  if (cfg.lezione !== undefined) return; const prima = cfg.giorno !== undefined ? M.giorni[cfg.giorno] : M.rompicapo[cfg.id], nuovo = { p: Math.min(passi, prima?.p ?? 99), a: prima ? prima.a && aiutato : aiutato }; if (cfg.giorno !== undefined) M.giorni[cfg.giorno] = nuovo; else M.rompicapo[cfg.id] = nuovo; salva(true);
+}
 export function esitoEnigma({ passi, minimo, aiutato, cfg }) {
-  if (cfg.lezione !== undefined) return S.dopoLezione(cfg.lezione);
-  const st = stelle(passi, minimo), prima = cfg.giorno !== undefined ? M.giorni[cfg.giorno] : M.rompicapo[cfg.id], nuovo = { p: Math.min(passi, prima?.p ?? 99), a: prima ? prima.a && aiutato : aiutato }; if (cfg.giorno !== undefined) M.giorni[cfg.giorno] = nuovo; else M.rompicapo[cfg.id] = nuovo; salva();
+  if (cfg.lezione !== undefined) return S.dopoLezione(cfg.lezione); const st = stelle(passi, minimo);
   const riga = passi <= minimo ? t('in1', passi) : t('in2', passi, minimo), testo = `Rollburg · ${cfg.titolo}\n${riga}${aiutato ? ` (${t('conAiuto')})` : ''} ${'★'.repeat(st)}${'☆'.repeat(3 - st)}`;
   const rifai = bottone('secondo', t('riprova'), clic(() => { chiudiFoglio(); apriTavolo(app.enigma, cfg); })), L = cfg.l !== undefined && LIBRI[NOMI_LIBRI[cfg.l]];
   const copia = bottone('secondo', [icona('condividi'), t('condividi')], async (e) => { const r = await condividi(testo), b = e.target.closest('button'); if (r === 'copiato') b.textContent = t('copiato'); else if (r === 'amano') b.replaceWith(h('textarea.testo', { readonly: true, rows: 3 }, testo)); });
