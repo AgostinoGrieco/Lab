@@ -39,7 +39,13 @@ S.inizio = () => {
       voce('calendario', 'giorno', g ? t('fattaOggi') : scrivi(oggi()), () => S.giorno()), voce('puzzle', 'rompicapo', null, () => S.rompicapo()), voce('dado', 'libera', null, () => S.libera()), voce('due', 'due', null, () => S.due())));
   mostraPagina(el); accendiVetrina();
 };
-function margineMenu() { const p = app.pagina.querySelector('.piede').getBoundingClientRect(), a = app.pagina.querySelector('.testata').getBoundingClientRect(), { w, hh } = app.scena; return coricato() ? { su: a.bottom + 4, giu: 12, sx: 14, dx: w - p.left + 14 } : { su: a.bottom + 6, giu: hh - p.top + 10, lato: 14 }; }
+// con le scritte grandi del telefono il titolo finirebbe sotto i tasti tondi: si stringe quanto basta
+function stringiTitolo() {
+  const H = app.pagina.querySelector('h1'), T = app.pagina.querySelector('.testata').getBoundingClientRect(); H.style.setProperty('--stretto', 1); const r = document.createRange(); r.selectNodeContents(H); const q = r.getBoundingClientRect(), m = (T.left + T.right) / 2;
+  let largo = T.width / 2 - 8; for (const e of app.pagina.querySelectorAll('.angolo')) { const b = e.getBoundingClientRect(); if (b.top < q.bottom) largo = Math.min(largo, b.right < m ? m - b.right - 10 : b.left - m - 10); }
+  if (q.width / 2 > largo) H.style.setProperty('--stretto', Math.max(0.5, (2 * largo) / q.width));
+}
+function margineMenu() { stringiTitolo(); const p = app.pagina.querySelector('.piede').getBoundingClientRect(), a = app.pagina.querySelector('.testata').getBoundingClientRect(), { w, hh } = app.scena; return coricato() ? { su: a.bottom + 4, giu: 12, sx: 14, dx: w - p.left + 14 } : { su: a.bottom + 6, giu: hh - p.top + 10, lato: 14 }; }
 async function accendiVetrina() {
   const mia = ++app.vetrina, nomi = Object.keys(AMBIENTI), sc = app.scena; let g = 0;
   while (mia === app.vetrina) {

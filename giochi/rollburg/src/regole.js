@@ -1,7 +1,6 @@
 // Le regole di Rollburg. Solo logica: niente grafica, niente caso durante la partita, nessuna dipendenza.
 // Lo stesso file gira nel gioco, nel computer avversario, nei test e nelle partite simulate.
 
-export const VERSIONE_REGOLE = 1;
 
 // ---------- numeri a caso ripetibili (servono solo a preparare terre e rompicapo, mai durante una partita)
 export function caso(seme) {

@@ -1,7 +1,7 @@
 // Partite fra computer, divise fra più processi leggeri. Uso: node strumenti/gara.js --help
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import { Partita, PASSA, caso } from '../src/regole.js';
+import { Partita, PASSA, SOPRA, GIRA, caso } from '../src/regole.js';
 import { Cervello, LIVELLI, turnoComputer } from '../src/cervello.js';
 import { nuovaTerra } from '../src/terre.js';
 
@@ -20,30 +20,33 @@ export function giocatore(nome) {
   const L = typeof nome === 'object' ? nome : leggi(nome); return (t) => { const c = new Cervello(t); return (pos, r) => fino(turnoComputer(c, pos.s, L, r)); };
 }
 export function partita(terra, a, b, seme) {
-  const p = new Partita(terra), g = [a(terra), b(terra)], r = caso(seme), buf = new Uint8Array(64), st = { linea: [], scelte: 0, passi: 0 };
+  const p = new Partita(terra), g = [a(terra), b(terra)], r = caso(seme), buf = new Uint8Array(64), st = { linea: [], scelte: 0, passi: 0, numeri: Array(7).fill(0) };
   while (!p.finita) {
     const chi = p.turno;
     for (const m of g[chi - 1](p, r)) {
       if (p.finita || p.turno !== chi) break;
       const n = p.legali(buf); if (m !== PASSA && !buf.subarray(0, n).includes(m)) throw new Error('mossa illegale');
+      if (m !== PASSA) st.numeri[SOPRA[GIRA[p.verso(m >> 2) * 4 + (m & 3)]]]++;
       st.scelte += n; st.passi++; p.gioca(m); p.n = 0;
     }
     if (p.turno === terra.comincia) st.linea.push(p.punti());
   }
   return { v: p.vincitore(), punti: p.punti(), battuti: p.battuti, presi: p.presi, ...st };
 }
+export const vuoto = () => ({ n: 0, vinte: 0, pari: 0, primo: 0, battuti: 0, presi: 0, scelte: 0, passi: 0, distacco: 0, sorpassi: 0, rimonte: 0, rimonteSu: 0, pariPunti: 0, u1: 0, u2: 0, u3: 0, u4: 0, u5: 0, u6: 0 });
+export function segnaPartita(q, r, scambio) { // aggiunge una partita ai conti; scambio = chi si misura ha giocato per secondo
+  q.n++; if (r.v === 0) q.pari++; else { if (r.v === 1) q.primo++; if ((r.v === 1) !== !!scambio) q.vinte++; }
+  if (r.punti[0] === r.punti[1]) q.pariPunti++;
+  for (const k of ['battuti', 'presi', 'scelte', 'passi']) q[k] += r[k];
+  for (let f = 1; f < 7; f++) q['u' + f] += r.numeri[f];
+  q.distacco += Math.abs(r.punti[0] - r.punti[1]);
+  let ld = 0; for (const [x, y] of r.linea) { const k = Math.sign(x - y); if (k && ld && k !== ld) q.sorpassi++; if (k) ld = k; }
+  const h = r.linea[Math.floor(r.linea.length * 2 / 3) - 1]; if (h && r.v) { const k = Math.sign(h[0] - h[1]); if (k) { q.rimonteSu++; if (k !== (r.v === 1 ? 1 : -1)) q.rimonte++; } }
+  return q;
+}
 export function blocco({ n, seme, terra, a, b }) {
-  const A = giocatore(a), C = giocatore(b), q = { n: 0, vinte: 0, pari: 0, primo: 0, battuti: 0, presi: 0, scelte: 0, passi: 0, distacco: 0, sorpassi: 0, rimonte: 0, rimonteSu: 0, pariPunti: 0 };
-  for (let i = 0; i < n; i++) {
-    const s = seme + (i >> 1), scambio = i & 1, t = nuovaTerra(s, terra);
-    const r = scambio ? partita(t, C, A, s * 7919 + i) : partita(t, A, C, s * 7919 + i);
-    q.n++; if (r.v === 0) q.pari++; else { if (r.v === 1) q.primo++; if ((r.v === 1) !== !!scambio) q.vinte++; }
-    if (r.punti[0] === r.punti[1]) q.pariPunti++;
-    for (const k of ['battuti', 'presi', 'scelte', 'passi']) q[k] += r[k];
-    q.distacco += Math.abs(r.punti[0] - r.punti[1]);
-    let ld = 0; for (const [x, y] of r.linea) { const k = Math.sign(x - y); if (k && ld && k !== ld) q.sorpassi++; if (k) ld = k; }
-    const h = r.linea[Math.floor(r.linea.length * 2 / 3) - 1]; if (h && r.v) { const k = Math.sign(h[0] - h[1]); if (k) { q.rimonteSu++; if (k !== (r.v === 1 ? 1 : -1)) q.rimonte++; } }
-  }
+  const A = giocatore(a), C = giocatore(b), q = vuoto();
+  for (let i = 0; i < n; i++) { const s = seme + (i >> 1), scambio = i & 1, t = nuovaTerra(s, terra); segnaPartita(q, scambio ? partita(t, C, A, s * 7919 + i) : partita(t, A, C, s * 7919 + i), scambio); }
   return q;
 }
 if (!isMainThread && workerData?.gara) parentPort.on('message', (j) => parentPort.postMessage({ id: j.id, q: blocco(j) }));

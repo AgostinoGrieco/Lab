@@ -1,0 +1,41 @@
+# Rollburg (nome provvisorio)
+
+Gioco di strategia a turni per telefono. Dadi senza fortuna: non si tirano, si fanno rotolare. Il numero che resta sopra diventa un paese, e vince chi ne ha di più.
+
+Stesso codice per la pagina da provare nel browser, l'app Android e quella iOS. Funziona senza internet, non raccoglie dati, non ha pubblicità. Si gioca senza pagare; uno sblocco solo apre il resto e non rende più forti.
+
+## Da leggere per primo
+| Che cosa | Dove |
+|---|---|
+| Che cosa è e che cosa deve saper fare | `brief.md` |
+| Le misure, con le soglie scritte prima | `docs/misure.md` |
+| Quanto può rendere, coi conti | `docs/guadagno.md` |
+| Che cosa manca per gli store e chi lo può fare | `docs/pubblicare.md` |
+| Perché è fatto così e non con un altro motore | `docs/adr-0001-motore.md` |
+| Richieste, stato e passaggio di consegne | `../../docs/RICHIESTE.md` |
+
+## Comandi
+```
+npm ci
+npm test               prove di regole, computer, rompicapo, salvataggi
+npm run build          pagina in dist/pagina, app in dist/app
+npm run app            costruisce e aggiorna android/ e ios/
+node strumenti/misure.js   rifà tutte le misure e riscrive docs/misure.md
+```
+
+## Dove si mette mano
+| Per cambiare | File |
+|---|---|
+| Regole e simboli delle facce | `src/regole.js` (poi alzare `REGOLE`: le partite salvate con le regole vecchie si chiudono) |
+| Avversari e modi di giocare | `src/cervello.js`; dopo, rifare le misure |
+| Testi, italiano e inglese insieme | `src/testi.js`; dopo, `node strumenti/controlla-testi.js` |
+| Aspetto dei pulsanti e delle schermate | `src/stile.css` |
+| Tavolo, dadi, case, luci | `src/scena.js`, `src/forme.js`, `src/mappa.js` |
+| Acquisto | `src/negozio.js` |
+| Dati di chi pubblica (oggi vuoti) | `src/editore.js` |
+
+## Regole che valgono sempre
+- Niente si compra per vincere. Niente casse a sorpresa, energia, attese o monete.
+- Un cambio alle regole o agli avversari vale solo dopo aver rifatto le misure.
+- Mai chiavi, password o dati personali in questi file: la repository è pubblica.
+- Si pubblica solo con il sì esplicito del titolare.
