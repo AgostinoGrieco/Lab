@@ -40,7 +40,7 @@ export class Tavolo {
     const chiuse = mosse.length - Math.max(0, Math.min(mosse.length, aperte | 0)); let chi = 0; mosse.forEach((m, i) => { if (i < chiuse) { this.p.gioca(m); this.p.n = 0; } else { chi ||= this.p.turno; this.segni.push(this.p.n); this.p.gioca(m); } this.mosse.push(m); }); // `aperte`: i rotolamenti del turno lasciato a metà, che si possono ancora annullare
     this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : chi || this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
-    this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = this.ripete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.scena.ospite.umore('normale');
+    this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = this.ripete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 39) : null; this.scena.ospite.umore('normale');
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
   }
@@ -83,7 +83,7 @@ export class Tavolo {
   // l'avviso in basso; quando si toglie, le parole se ne vanno dopo che il fondo è sparito
   dici(x, ms = 0) { clearTimeout(this.timerD); clearTimeout(this.timerV); if (x) this.dritta.textContent = x; else this.timerV = setTimeout(() => { this.dritta.textContent = ''; }, 200); this.dritta.classList.toggle('c', !!x); if (ms) this.timerD = setTimeout(() => this.dici(this.solita?.() || ''), ms); }
   // ---------- l'avversario: faccia, umore, battute
-  umore(u = 'normale', ms = 0) { if (!this.volto) return; clearTimeout(this.timerU); if (this.umoreOra !== u) { const v = volto(this.cfg.livello, u, 34); this.volto.replaceWith(v); this.volto = v; this.umoreOra = u; this.scena.ospite.umore(u); } if (ms) this.timerU = setTimeout(() => this.umore(this.fase === 'rivale' ? 'pensa' : 'normale'), ms); }
+  umore(u = 'normale', ms = 0) { if (!this.volto) return; clearTimeout(this.timerU); if (this.umoreOra !== u) { const v = volto(this.cfg.livello, u, 39); this.volto.replaceWith(v); this.volto = v; this.umoreOra = u; this.scena.ospite.umore(u); } if (ms) this.timerU = setTimeout(() => this.umore(this.fase === 'rivale' ? 'pensa' : 'normale'), ms); }
   reagisce(ev) { // un dado battuto, o il vantaggio che passa di mano
     if (!this.volto) return; const b = ev.find((e) => e.t === 'batte'), [a, z] = this.p.punti(), capo = Math.sign(a - z) * (this.io === 1 ? 1 : -1), cambio = capo && this.capo && capo !== this.capo; if (capo) this.capo = capo;
     if (b) this.umore(this.p.di(b.q) === this.io ? 'felice' : 'ahi', 1700); else if (cambio) this.umore(capo > 0 ? 'triste' : 'felice', 1700);
