@@ -96,7 +96,11 @@ jobs:
   iphone:
     # Capacitor 9 chiede Xcode 27.
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        forma: [iphone, pieghevole, ipad]
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -114,8 +118,8 @@ jobs:
           xcodebuild -version
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > foto/costruzione.log 2>&1 || { grep -E 'error:' foto/costruzione.log | head -40; tail -30 foto/costruzione.log; exit 1; }
           tail -3 foto/costruzione.log
-      - name: Gioca sugli iPhone simulati
-        run: bash strumenti/telefono/prova-ios.sh foto
+      - name: Gioca sul simulatore
+        run: bash strumenti/telefono/prova-ios.sh foto ${{ matrix.forma }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: foto-iphone, path: giochi/rollburg/foto, retention-days: 7 }
+        with: { name: 'foto-${{ matrix.forma }}', path: giochi/rollburg/foto, retention-days: 7 }

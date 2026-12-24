@@ -1,7 +1,7 @@
 #!/bin/bash
 # Apre l'app su un iPhone, un iPhone pieghevole e un iPad simulati; la prova che sta dentro la copia di prova gioca da sola, qui si fotografa.
-# Uso (su un Mac): bash strumenti/telefono/prova-ios.sh <cartella per le foto>
-D=${1:-foto}; APP=com.rollburg.app; PACCO=ios/App/build/Build/Products/Debug-iphonesimulator/App.app; esito=0; mkdir -p "$D"
+# Uso (su un Mac): bash strumenti/telefono/prova-ios.sh <cartella per le foto> [iphone|pieghevole|ipad]   senza il secondo nome li prova tutti
+D=${1:-foto}; SOLO=${2:-}; APP=com.rollburg.app; PACCO=ios/App/build/Build/Products/Debug-iphonesimulator/App.app; esito=0; mkdir -p "$D"
 xcrun simctl list devices available > "$D/simulatori.txt"; grep -E 'iPhone|iPad|--' "$D/simulatori.txt" | head -40
 ora() { python3 -c 'import time; print(int(time.time() * 1000))'; }
 scatta() { # fotografa di continuo finché non le si dice basta: il registro dell'app arriva in ritardo, l'orologio invece è lo stesso
@@ -21,9 +21,9 @@ print(f'   scatti {len(scatti)}, in media {sum(b - a for a, b in scatti) / max(1
 PY
 }
 prova() { # nome della cartella, modello cercato
-  local cartella="$D/$1" udid t0=$SECONDS; mkdir -p "$cartella"
+  [ -z "$SOLO" ] || [ "$SOLO" = "$1" ] || return 0; local cartella="$D/$1" udid t0=$SECONDS; mkdir -p "$cartella"
   udid=$(xcrun simctl list devices available --json | jq -r --arg n "$2" '[.devices | to_entries | sort_by(.key)[] | select(.key | contains(".iOS-")) | .value[] | select(.name | test($n))] | last.udid // empty')
-  [ -n "$udid" ] || { echo "== $1: qui non c'è un simulatore «$2»"; return 0; }
+  [ -n "$udid" ] || { echo "== $1: qui non c'è un simulatore «$2»"; esito=1; return 0; }
   xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$PACCO"; echo "== $1: acceso in $((SECONDS - t0)) s"
   for volta in 1 2; do
     local reg="$cartella/app-$volta.log" grezze="grezze-$1-$volta"; : > "$reg"; mkdir -p "$grezze"
