@@ -205,7 +205,7 @@ export const t = (k: Key, v?: Record<string, string | number>) => say(UI[k], v)
 export function planText(p: Pull, down: boolean): string {
   const n = p.rings.length, m = p.rings.filter((r) => r.climb).length
   if (n < 2) return n ? t('plan', { n }) : t('planNone')
-  return `${t('plan', { n })} · ${t(down ? 'drops' : 'climbs', { m })}`
+  return `${t('plan', { n })}\u00a0· ${t(down ? 'drops' : 'climbs', { m })}`
 }
 
 /** Le regole di un livello: quelle dei livelli prima più la sua. Dei traguardi più alti vale solo l'ultimo. */

@@ -213,7 +213,7 @@ export class Game {
     if (!line && need) line = hopes(run) ? t('meltMore', { n: need }) : this.wayOut()
     if (!line && p) {
       const cost = price(run, s.rope), free = Array.from({ length: ROPES }, (_, r) => price(run, r)).filter((c) => c === 0).length
-      line = planText(p, run.omen === 'upside') + (cost > 0 && cost < Infinity ? ` · ${t('pullCost', { n: cost })}` : '')
+      line = planText(p, run.omen === 'upside') + (cost > 0 && cost < Infinity ? `\u00a0· ${t('pullCost', { n: cost })}` : '')
       // Chi non ha ancora visto un'alba sa subito se l'ultima corda non basta.
       if (!this.app.profile.dawns && run.phase === 'play' && run.free < 1 && free === 1 && !cost && run.score + p.score < run.target) {
         line = t('short', { a: num(run.score + p.score), b: num(run.target) }) + (run.moves > 0 && run.omen !== 'stiff' ? `. ${t('shortMoves', { n: run.moves })}` : '')
@@ -272,6 +272,8 @@ export class Game {
   private up(e: PointerEvent, cancelled: boolean): void {
     const p = this.press, s = this.app.stage
     if (!p || p.id !== e.pointerId) return
+    // Un telefono in affanno può saltare i passaggi intermedi: conta anche il punto in cui il dito si alza.
+    if (!cancelled) this.moveTo(e)
     this.press = null
     this.lastDown = performance.now()
     this.el.classList.remove('dragging')

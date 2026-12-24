@@ -83,21 +83,24 @@ export class App {
     // Nessuno tocca da un po': metà dei fotogrammi bastano, e la batteria ringrazia.
     const quiet = now - this.touched > 9000 && !this.game?.busy
     if (quiet && (this.odd = !this.odd)) return
-    const dt = Math.min(0.1, (now - this.last) / 1000)
+    const took = (now - this.last) / 1000, dt = Math.min(0.1, took)
     this.last = now
     if (!this.awake || dt <= 0) return
     this.game?.tick(dt)
     if (!this.game) this.attract(dt)
     this.stage.frame(dt)
-    if (!quiet) this.pace(dt)
+    if (!quiet) this.pace(took)
   }
 
   /** Se il telefono fatica si abbassa la definizione. Se non serve a niente (per esempio a 30 fotogrammi fissi) si torna indietro. */
-  private pace(dt: number): void {
-    if (this.steady) return
-    this.samples.push(dt)
-    if (this.samples.length < 80) return
-    const mid = this.samples.sort((a, b) => a - b)[40]!
+  private pace(took: number): void {
+    // I primi secondi non contano: il gioco si sta ancora preparando.
+    if (this.steady || took > 2 || performance.now() < 3000) return
+    this.samples.push(took)
+    const n = this.samples.length
+    // Ottanta fotogrammi; chi è lento decide prima, dopo due secondi e mezzo.
+    if (n < 12 || (n < 80 && this.samples.reduce((a, b) => a + b) < 2.5)) return
+    const mid = this.samples.sort((a, b) => a - b)[n >> 1]!
     this.samples = []
     if (this.trial) {
       if (mid > this.trial.dt * 0.88) { this.dpr = this.trial.dpr; this.steady = true; this.resize() }
@@ -106,7 +109,8 @@ export class App {
     }
     if (mid < 0.0225 || this.dpr <= 1.05) return
     this.trial = { dt: mid, dpr: this.dpr }
-    this.dpr = Math.max(1, this.dpr * 0.72)
+    // Si toglie quanto basta per arrivare a sessanta fotogrammi, senza scalini troppo piccoli né troppo grandi.
+    this.dpr = Math.max(1, this.dpr * Math.min(0.72, Math.max(0.4, Math.sqrt(0.0167 / mid))))
     this.resize()
   }
 

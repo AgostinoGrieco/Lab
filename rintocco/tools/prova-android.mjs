@@ -90,6 +90,15 @@ const boxes = (css) => js(`[...document.querySelectorAll(${JSON.stringify(css)})
 const press = async (css, n = 0) => { const b = (await boxes(css))[n]; if (!b) return false; await tap(b.x, b.y); return true }
 const rings = (label) => Number(label.match(/: (\d+)/)?.[1] ?? 0)
 
+// Che cosa ha sentito davvero la pagina: se un gesto non riesce si capisce se l'ha perso il telefono o se non risponde il gioco.
+await js(`(() => {
+  const g = window.gesti = [], on = (t, f) => addEventListener(t, f, true)
+  on('pointerdown', (e) => g.push({ y: e.clientY, mosse: 0, giu: 0, fine: 'mai' }))
+  on('pointermove', (e) => { const l = g.at(-1); if (l?.fine === 'mai') { l.mosse++; l.giu = Math.round(e.clientY - l.y) } })
+  for (const t of ['pointerup', 'pointercancel']) on(t, (e) => { const l = g.at(-1); if (l) { l.fine = t; if (t === 'pointerup') l.giu = Math.round(e.clientY - l.y) } })
+})()`)
+const heard = () => js('({ n: window.gesti.length, ...window.gesti.at(-1) })')
+
 // Un telefono finto lentissimo può perdere un tocco: si riprova come farebbe una persona, ma lo si scrive.
 const started = () => js(`!!document.querySelector('.hud')`)
 for (let i = 1; !await started(); i++) {
@@ -107,7 +116,7 @@ const state = () => js(`(() => { const top = [...document.querySelectorAll('.ove
   hour: Number(document.querySelector('.when b')?.textContent.match(/\\d+/)?.[0] ?? 0), score: document.querySelector('.score')?.textContent } })()`)
 const isEmpty = (e) => /: (vuoto|empty)$/.test(e.text)
 const seen = new Set(), once = (name) => { if (!seen.has(name)) { seen.add(name); photo(name) } }
-let last = '', stuck = 0
+let last = '', stuck = 0, lost = 0, before = 0
 for (let step = 0; step < 90; step++) {
   const s = await state()
   if (s.now === 'fine' || s.hour > +hours) break
@@ -116,9 +125,18 @@ for (let step = 0; step < 90; step++) {
   if (s.now === 'melodia') { await sleep(300); continue }
   const places = await boxes('.reader button'), hooks = places.slice(0, -3)
   const move = `${s.now} ${s.hour} ${s.score} ${hooks.filter(isEmpty).length}`
-  stuck = move === last ? stuck + 1 : 0
+  const same = move === last, g = await heard()
   last = move
-  if (stuck > 3) { photo('bloccato'); throw new Error(`Bloccato: ${move}`) }
+  if (!same) stuck = lost = 0
+  else {
+    // Il gesto intero è arrivato alla pagina e non è successo niente: è il gioco. Se no l'ha perso il telefono finto, che a volte disegna due fotogrammi al secondo.
+    const whole = g.n > before && g.fine === 'pointerup' && (s.now === 'appendi' ? g.giu < -40 : g.giu >= 44)
+    if (whole) stuck++
+    else lost++
+    console.log(`${whole ? 'Il gioco non ha risposto' : 'Il telefono ha perso il gesto'}: ${s.now}, ${g.n > before ? `finito con ${g.fine} dopo ${g.mosse} passaggi, spostamento ${g.giu}` : 'mai arrivato'}`)
+  }
+  before = g.n
+  if (stuck > 2 || lost > 9) { photo('bloccato'); throw new Error(`Bloccato: ${move}`) }
   if (s.now === 'appendi') {
     // La prima campana va nel posto vuoto più vicino alle altre.
     const full = hooks.filter((e) => !isEmpty(e)), near = (e) => full.reduce((sum, f) => sum + 1 / (1 + ((e.x - f.x) ** 2 + (e.y - f.y) ** 2)), 0)
