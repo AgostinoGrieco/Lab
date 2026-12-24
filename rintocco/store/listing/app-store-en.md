@@ -45,7 +45,7 @@ What you will find in the tower
 • 24 charms. Every two hours you choose one, and it changes how you want to build.
 • Omens: fog, frost, crows, a broken rope. For one hour the tower has an extra rule.
 • 4 towers with different shapes and 8 difficulty levels.
-• The night of the day: the same for everyone, a new one every day.
+• A daily night: the same for everyone, a new one every day.
 • After dawn you can keep going for as long as the tower holds.
 
 You start with one tower and some of the bells and charms. The rest unlock as you play.

@@ -148,6 +148,12 @@ export function play(bot: BotName, o: R.NewRun, free = false, watch?: (run: R.Ru
         const v = bot === 'caso' ? next(rng) : pull(R.scene(run), r).score / (R.ropeCost(run, r) ? 1.01 : 1)
         if (v > top) { top = v; best = r }
       }
+      if (best < 0) {
+        // Corde finite: fonde campane finché ne può tirare un'altra. Il gioco lo permette solo se così ce la può ancora fare.
+        const hung = run.slots.flatMap((b, i) => (b ? [i] : []))
+        R.melt(run, bot === 'caso' ? hung[int(rng, hung.length)]! : R.leastMissed(run).hook)
+        continue
+      }
       const p = R.ring(run, best)!
       res.lengths.push(p.rings.length)
       res.mults.push(p.mult)

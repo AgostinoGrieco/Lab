@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --test 'test/**/*.test.ts'",
     "bots": "node tools/bots.ts",
-    "check": "tsc --noEmit && node --test 'test/**/*.test.ts'"
+    "check": "tsc --noEmit && node --test 'test/**/*.test.ts'",
+    "ready": "npm run check && node tools/ready.mjs"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.1",

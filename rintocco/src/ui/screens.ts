@@ -6,9 +6,11 @@ import { HOURS, LEVELS, type Run } from '../core/run.ts'
 import { TOWER_IDS, TOWERS, type TowerId } from '../core/tower.ts'
 import type { BellKind, CharmId, OmenId } from '../core/types.ts'
 import { share, touch, type Buzz } from '../native.ts'
-import type { App } from './app.ts'
+import publisher from '../../publisher.json' with { type: 'json' }
+import type { App, Settings } from './app.ts'
 import { CHARM_ART, ICON, OMEN_ART } from './art.ts'
 import { h, pop } from './dom.ts'
+import { POLICY, UPDATED } from './privacy.ts'
 import { BELL_TEXT, CHARM_TEXT, GOAL_TEXT, language, LEVEL_TEXT, num, OMEN_TEXT, say, t, TOWER_TEXT, type Key, type Lang } from './i18n.ts'
 
 export const isBell = (p: Prize): p is BellKind => p in BELLS
@@ -100,14 +102,14 @@ export function charmScreen(app: App, offer: CharmId[], take: (i: number) => voi
   let on = -1
   const go = button(t('pickCharm'), 'gold big off', () => { if (on >= 0) take(on) })
   const cards = offer.map((c, i) => h('button', { class: `pick r${CHARMS[c].rarity}`, onclick: () => {
-    if (on === i) { take(i); return }
+    if (on === i) return
     on = i
     app.sound.play('tap')
     touch('light')
     cards.forEach((el, k) => el.classList.toggle('on', k === i))
     pop(cards[i]!, 'nudge')
     go.classList.remove('off')
-    go.replaceChildren(h('span', { class: 'ico', html: ICON.check }), say(CHARM_TEXT[c][0]))
+    go.replaceChildren(h('span', { class: 'ico', html: ICON.check }), `${t('takeIt')} ${say(CHARM_TEXT[c][0])}`)
   } }, h('span', { class: 'art', html: CHARM_ART[c] }), h('span', { class: 'txt' }, h('b', null, say(CHARM_TEXT[c][0])), h('span', null, say(CHARM_TEXT[c][1])))))
   // Prima di scegliere si deve poter guardare la torre: il foglio si abbassa e torna su.
   const look = h('button', { class: 'btn ghost peek', onclick: () => {
@@ -120,16 +122,16 @@ export function charmScreen(app: App, offer: CharmId[], take: (i: number) => voi
 }
 
 export function omenScreen(_app: App, id: OmenId, frozen: number, ok: () => void): HTMLElement {
-  return h('div', { class: 'modal omen-card', role: 'dialog' }, h('span', { class: 'art huge', html: OMEN_ART[id] }), h('small', null, t('omenNow')), h('h2', null, say(OMEN_TEXT[id][0])),
+  return h('div', { class: 'modal omen-card', role: 'dialog', 'aria-label': t('omenNow') }, h('span', { class: 'art huge', html: OMEN_ART[id] }), h('small', null, t('omenNow')), h('h2', null, say(OMEN_TEXT[id][0])),
     h('p', null, say(OMEN_TEXT[id][1], { n: frozen })), h('p', { class: 'hint' }, t('omenEase')), button(t('ok'), 'gold', ok))
 }
 
 export function confirmScreen(app: App, text: string, yes: string, act: () => void): HTMLElement {
-  return h('div', { class: 'modal', role: 'alertdialog' }, h('p', { class: 'ask' }, text), button(yes, 'red', () => { app.pop(); act() }), button(t('cancel'), 'plum', () => app.back()))
+  return h('div', { class: 'modal', role: 'alertdialog', 'aria-label': text }, h('p', { class: 'ask' }, text), button(yes, 'red', () => { app.pop(); act() }), button(t('cancel'), 'plum', () => app.back()))
 }
 
 export function pauseScreen(app: App): HTMLElement {
-  return h('div', { class: 'modal', role: 'dialog' }, h('h2', null, t('pause')),
+  return h('div', { class: 'modal', role: 'dialog', 'aria-label': t('pause') }, h('h2', null, t('pause')),
     button(t('resume'), 'gold big', () => app.back(), ICON.play),
     button(t('howto'), 'plum', () => app.push(howScreen(app)), ICON.question),
     button(t('collection'), 'plum', () => app.push(collectionScreen(app)), ICON.book),
@@ -138,22 +140,31 @@ export function pauseScreen(app: App): HTMLElement {
     button(t('giveUp'), 'ghost', () => app.push(confirmScreen(app, t('giveUpSure'), t('giveUp'), () => app.giveUp()))))
 }
 
-export function endScreen(app: App, run: Run, won: boolean, newLevel: boolean, fresh: string[]): HTMLElement {
-  const st = run.stats, dawned = won || run.endless, prizes = app.profile.tonight
+/** Una riga sola su che cosa provare la prossima volta: per chi non ha ancora visto un'alba. */
+function lesson(app: App, run: Run): string | null {
+  if (app.profile.dawns) return null
+  const { bestRings } = run.stats, ups = bestRings.filter((r, i) => i > 0 && r.note > bestRings[i - 1]!.note).length
+  if (run.moves > 0 && run.omen !== 'stiff') return t('lessonMoves')
+  return t(ups * 2 < bestRings.length ? 'lessonClimb' : 'lessonMix')
+}
+
+export function endScreen(app: App, run: Run, won: boolean, fresh: string[]): HTMLElement {
+  const st = run.stats, dawned = won || run.endless, prizes = app.profile.tonight, newLevel = won && !!run.levelUp, tip = won || run.endless ? null : lesson(app, run)
   const stat = (k: Key, v: string, key: string) => h('div', { class: `stat${fresh.includes(key) ? ' best' : ''}` }, h('b', { class: 'num' }, v), h('span', null, t(k)), fresh.includes(key) ? h('i', null, t('record')) : null)
   const line = dawned ? t('shareDawn', { s: num(st.total) }) : t('shareNight', { h: `${run.hour}/${HOURS}`, s: num(st.total) })
   const day = run.daily ? new Date(`${run.daily}T12:00`).toLocaleDateString(language() === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long' }) : ''
   const text = [line, day && t('shareDaily', { d: day }), melodyDots(st.bestRings), `×${num(st.topMult)}`].filter(Boolean).join('\n')
   const shareBtn = button(t('share'), 'plum', async () => { const r = await share(text); if (r === 'copied') app.toast(t('copied'), ICON.check) }, ICON.share)
   const dots = h('div', { class: 'melody' }, ...st.bestRings.slice(0, 40).map((r) => h('i', { class: `dot n${r.note}` }, r.note === 6 ? '★' : String(r.note))))
-  return h('div', { class: `sheet end ${won ? 'won' : 'lost'}`, role: 'dialog' }, h('div', { class: 'sheet-body' },
+  return h('div', { class: `sheet end ${won ? 'won' : 'lost'}`, role: 'dialog', 'aria-label': t(won ? 'won' : 'lost') }, h('div', { class: 'sheet-body' },
     h('h1', null, won ? t('won') : t('lost')),
     h('p', { class: 'hint' }, won ? t('wonSub') : t('lostSub', { h: run.hour, n: num(Math.max(1, run.target - run.score)) })),
+    tip && h('p', { class: 'lesson' }, tip),
     h('div', { class: 'stats' }, stat('total', num(st.total), 'score'), stat('bestPull', num(st.best), 'pull'), stat('longest', String(st.longest), 'chain'), stat('topMult', `×${num(st.topMult)}`, 'mult')),
-    st.bestRings.length ? h('div', { class: 'tune' }, h('h3', null, t('melody')), dots, button(t('listen'), 'plum', () => app.replay(st.bestRings, [...dots.children] as HTMLElement[]), ICON.replay)) : null,
     prizes.length || newLevel ? h('div', { class: 'won-list' }, h('h3', null, t('unlocked')), h('div', { class: 'won-grid' },
       newLevel ? h('div', { class: 'won-row wide' }, h('span', { class: 'art', html: ICON.trophy }), h('b', null, t('newLevel', { n: app.profile.level })), h('small', null, say(LEVEL_TEXT[app.profile.level - 1]!))) : null,
-      ...prizes.map((p) => h('div', { class: 'won-row' }, prizeArt(app, p, 44), h('b', null, prizeName(p)), h('small', null, t(isTower(p) ? 'tower' : isBell(p) ? 'bell' : 'charm')))))) : null),
+      ...prizes.map((p) => h('div', { class: 'won-row' }, prizeArt(app, p, 44), h('b', null, prizeName(p)), h('small', null, t(isTower(p) ? 'tower' : isBell(p) ? 'bell' : 'charm')))))) : null,
+    st.bestRings.length ? h('div', { class: 'tune' }, h('h3', null, t('melody')), dots, button(t('listen'), 'plum', () => app.replay(st.bestRings, [...dots.children] as HTMLElement[]), ICON.replay)) : null),
     h('div', { class: 'end-buttons' },
       won ? button(t('onward'), 'gold big', () => app.onward(), ICON.sun) : run.daily ? null : button(t('retry'), 'gold big', () => app.again(run), ICON.moon),
       won && !run.daily ? button(newLevel ? t('tryLevel', { n: app.profile.level }) : t('retry'), 'plum', () => app.again(run, newLevel ? app.profile.level : run.level), ICON.moon) : null,
@@ -198,19 +209,19 @@ export function collectionScreen(app: App): HTMLElement {
 }
 
 export function settingsScreen(app: App): HTMLElement {
-  const s = app.settings
+  const s: Settings = app.settings
   const slider = (k: 'sfx' | 'music', icon: string) => {
     const input = h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(s[k] * 100), 'aria-label': t(k) })
-    input.addEventListener('input', () => { s[k] = +input.value / 100; app.applySettings() })
+    input.addEventListener('input', () => app.choose(k, +input.value / 100))
     input.addEventListener('change', () => { if (k === 'sfx') app.sound.bell('plain', 3) })
     return h('label', { class: 'set' }, h('span', { class: 'ico', html: icon }), h('span', null, t(k)), input)
   }
   const toggle = (k: 'fast' | 'calm', label: Key, icon: string) => {
     const b = h('button', { class: `set${s[k] ? ' on' : ''}`, role: 'switch', 'aria-checked': s[k], onclick: () => {
-      s[k] = !s[k]
-      b.classList.toggle('on', s[k])
-      b.setAttribute('aria-checked', String(s[k]))
-      app.applySettings()
+      const on = !app.settings[k]
+      app.choose(k, on)
+      b.classList.toggle('on', on)
+      b.setAttribute('aria-checked', String(on))
       app.sound.play('tap')
       touch('light')
     } }, h('span', { class: 'ico', html: icon }), h('span', null, t(label)), h('i', { class: 'switch' }))
@@ -224,13 +235,25 @@ export function settingsScreen(app: App): HTMLElement {
     } }, name)))
     return h('div', { class: 'set' }, h('span', { class: 'ico', html: icon }), h('span', null, t(label)), seg)
   }
-  const buzz = choice<Buzz>('haptics', ICON.vibrate, s.haptics, [[0, t('buzz0')], [1, t('buzz1')], [2, t('buzz2')]], (v) => { s.haptics = v; app.applySettings(); app.sound.play('tap'); touch('medium') })
+  const buzz = choice<Buzz>('haptics', ICON.vibrate, s.haptics, [[0, t('buzz0')], [1, t('buzz1')], [2, t('buzz2')]], (v) => { app.choose('haptics', v); app.sound.play('tap'); touch('medium') })
   const langs = choice<Lang>('lang', ICON.globe, s.lang, [['it', 'Italiano'], ['en', 'English']], (l) => app.switchLang(l))
   const note = (k: Key, text: Key, icon: string) => h('details', { class: 'note' }, h('summary', null, h('span', { class: 'ico', html: icon }), t(k)), h('p', null, t(text)))
+  const policy = h('button', { class: 'set', onclick: () => { app.sound.play('tap'); app.push(privacyScreen(app)) } }, h('span', { class: 'ico', html: ICON.shield }), h('span', null, t('privacy')), h('span', { class: 'ico go', html: ICON.right }))
   return sheet(app, t('settings'), 'settings', slider('sfx', ICON.sound), slider('music', ICON.music), buzz, toggle('fast', 'speed', ICON.speed), toggle('calm', 'calm', ICON.calm), langs,
-    note('privacy', 'privacyText', ICON.shield), note('credits', 'creditsText', ICON.heart),
+    policy, note('credits', 'creditsText', ICON.heart),
     button(t('erase'), 'ghost', () => app.push(confirmScreen(app, t('eraseSure'), t('eraseYes'), () => app.erase()))),
     h('p', { class: 'hint num' }, `Rintocco ${__VERSION__}`))
+}
+
+/** L'informativa completa si legge dentro l'app, anche senza internet: gli store la chiedono in tutti e due i posti. */
+export function privacyScreen(app: App): HTMLElement {
+  const p = POLICY[language()], { name, email, privacyUrl } = publisher
+  const day = new Date(`${UPDATED}T12:00`).toLocaleDateString(language() === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return sheet(app, t('privacy'), 'policy', h('p', { class: 'brief' }, p.short),
+    ...p.parts.flatMap(([title, text]) => [h('h3', null, title), h('p', null, text)]),
+    ...(name || email ? [h('h3', null, t('contact')), h('p', null, [name, email].filter(Boolean).join(' · '))] : []),
+    privacyUrl ? h('a', { class: 'btn plum', href: privacyUrl, target: '_blank', rel: 'noopener' }, t('privacyWeb')) : null,
+    h('p', { class: 'hint' }, t('updated', { d: day })))
 }
 
 export function howScreen(app: App): HTMLElement {
@@ -238,5 +261,6 @@ export function howScreen(app: App): HTMLElement {
   const chain = h('div', { class: 'chain' }, dot(1), arrow(true), dot(2), arrow(true), dot(4), arrow(false), dot(1), arrow(true), dot(3))
   const mult = h('div', { class: 'chain num small' }, ...['×1', '×2', '×3', '×3', '×4'].map((x) => h('span', null, x)))
   const step = (n: number, k: Key, ...extra: Node[]) => h('li', null, h('b', { class: 'num' }, String(n)), h('div', null, h('p', null, t(k)), ...extra))
-  return sheet(app, t('howto'), 'how', h('ol', null, step(1, 'how1'), step(2, 'how2'), step(3, 'how3', chain, mult), step(4, 'how4'), step(5, 'how5')))
+  return sheet(app, t('howto'), 'how', h('ol', null, step(1, 'how1'), step(2, 'how2'), step(3, 'how3', chain, mult), step(4, 'how4'), step(5, 'how5')),
+    h('h3', null, t('tricks')), h('ul', { class: 'tricks' }, ...(['trick1', 'trick2', 'trick3', 'trick4', 'trick5'] as const).map((k) => h('li', null, t(k)))))
 }

@@ -29,10 +29,10 @@ export const BELLS: Record<BellKind, BellInfo> = {
   chimes: { rarity: 2, reach: 1, value: 6, k: 0, start: false },
   bowl: { rarity: 2, reach: 1, value: 6, k: 6, start: false },
   alarm: { rarity: 3, reach: 1, value: 8, k: 0, start: false },
-  musicbox: { rarity: 3, reach: 1, value: 12, k: 0, start: false },
+  musicbox: { rarity: 3, reach: 1, value: 30, k: 0, start: false },
   gong: { rarity: 3, reach: 0, value: 20, k: 2, start: true },
   cracked: { rarity: 3, reach: 1, value: 8, k: 6, start: false },
-  pendulum: { rarity: 3, reach: 1, value: 15, k: 0, start: false },
+  pendulum: { rarity: 3, reach: 1, value: 35, k: 0, start: false },
 }
 export const BELL_KINDS = Object.keys(BELLS) as BellKind[]
 

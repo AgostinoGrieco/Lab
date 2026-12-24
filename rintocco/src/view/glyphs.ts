@@ -27,32 +27,25 @@ export function makeGlyphs(gl: GL, font = 'Caprasimo'): Glyphs {
   return { texture: upload(gl, cv), cell, pad, em, get: (ch) => map.get(ch) }
 }
 
-/** Le cifre dipinte sulle campane: 6 caselle in fila (1-5 e stella). */
+/** Le cifre dipinte sulle campane: 6 caselle in fila (1-5 e stella). Niente `filter`: Safari non lo conosce. */
 export function makeDigits(gl: GL, font = 'Caprasimo'): WebGLTexture {
   const s = 128
   const cv = document.createElement('canvas')
   cv.width = s * 6; cv.height = s
   const g = cv.getContext('2d', { willReadFrequently: true })!
   g.textAlign = 'center'
+  g.lineJoin = 'round'
+  g.lineWidth = s * 0.15
+  // Rosso: la cifra. Verde: la cifra col suo contorno, che la stacca dal colore della campana.
   g.fillStyle = '#f00'
-  ;['1', '2', '3', '4', '5'].forEach((ch, i) => { g.font = `${s * 0.92}px ${font}, Georgia, serif`; g.fillText(ch, (i + 0.5) * s, s * 0.81) })
+  g.strokeStyle = '#0f0'
+  g.globalCompositeOperation = 'lighter'
+  g.font = `${s * 0.92}px ${font}, Georgia, serif`
+  ;['1', '2', '3', '4', '5'].forEach((ch, i) => { g.strokeText(ch, (i + 0.5) * s, s * 0.81); g.fillText(ch, (i + 0.5) * s, s * 0.81) })
   // La stella si disegna a mano: non tutti i telefoni hanno lo stesso simbolo.
   g.beginPath()
   for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? s * 0.18 : s * 0.42; g.lineTo(5.5 * s + Math.cos(a) * r, s * 0.53 + Math.sin(a) * r) }
   g.fill()
-  // Verde: la stessa cifra sfumata, fa da ombra e stacca il numero dal colore.
-  const soft = document.createElement('canvas')
-  soft.width = cv.width; soft.height = cv.height
-  const h = soft.getContext('2d')!
-  h.filter = 'blur(5px)'
-  h.drawImage(cv, 0, 0)
-  h.filter = 'none'
-  h.globalCompositeOperation = 'source-in'
-  h.fillStyle = '#0f0'
-  h.fillRect(0, 0, cv.width, s)
-  g.globalCompositeOperation = 'lighter'
-  g.drawImage(soft, 0, 0)
-  g.drawImage(soft, 0, 0)
   return upload(gl, cv)
 }
 

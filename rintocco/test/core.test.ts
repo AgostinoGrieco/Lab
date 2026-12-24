@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BELLS, BELL_KINDS } from '../src/core/bells.ts'
 import { CHARM_IDS } from '../src/core/charms.ts'
-import { FOG_LIMIT, pull } from '../src/core/ring.ts'
+import { FOG_LIMIT, pull, worth } from '../src/core/ring.ts'
 import { int, makeRng, next, pick, shuffle } from '../src/core/rng.ts'
 import * as R from '../src/core/run.ts'
 import { TOWERS, TOWER_IDS } from '../src/core/tower.ts'
@@ -125,15 +125,22 @@ test('ogni talismano fa quello che dice', () => {
   assert.equal(w('steady', line(), { moves: 2 }).mult, 8)
   assert.equal(w('thrift', line(), { bronze: 7 }).mult, 6)
   assert.equal(w('cellar').sum, 80)
-  assert.equal(w('summit', { 23: bell(1, 'musicbox'), 0: bell(2) }).sum, 12 + 30)
+  assert.equal(w('summit', { 23: bell(1, 'musicbox'), 0: bell(2) }).sum, BELLS.musicbox.value + 30)
   assert.equal(w('valley').sum, 60)
   assert.equal(w('overture').rings.length, 6)
   assert.equal(w('nocturne', line(), { hour: 7 }).sum, 72)
   assert.equal(w('nocturne', line(), { hour: 6 }).sum, 40)
   assert.equal(w('collector', { 23: bell(1), 24: bell(1, 'gold') }).mult, 3)
   assert.equal(w('descent', { 23: bell(3), 24: bell(1) }).sum, 28)
+  // Vale per ogni numero che scende, anche quando le discese contano come salite.
+  assert.equal(w('descent', { 23: bell(3), 24: bell(1) }, { omen: 'upside' }).sum, 28)
+  assert.equal(w('descent', { 23: bell(1), 24: bell(3) }, { omen: 'upside' }).sum, 20)
+  assert.equal(w('descent', { 23: bell(5, 'pendulum'), 24: bell(3) }).rings[1]!.gain, 18)
   assert.equal(w('twins', { 23: bell(1, 'twin') }).mult, 2)
-  assert.equal(w('solo').mult, 12)
+  // Assolo: quattro campane su otto bastano, quattro su sette no.
+  const far = { 0: bell(1), 1: bell(1), 2: bell(1) }
+  assert.equal(w('solo', { ...line(), ...far, 3: bell(1) }).mult, 12)
+  assert.equal(w('solo', { ...line(), ...far }).mult, 4)
   const ten = Object.fromEntries([18, 19, 20, 21, 22, 23, 24, 25, 26, 14].map((h) => [h, bell(1)]))
   assert.equal(w('marathon', ten).rings.length, 10)
   assert.equal(w('marathon', ten).mult, 2)
@@ -149,6 +156,7 @@ test('ogni imprevisto fa quello che dice', () => {
   assert.equal(w('icytop', {}, { 23: bell(1, 'musicbox'), 0: bell(2) }).rings.length, 1)
   const full = Object.fromEntries(T.hooks.map((_, h) => [h, bell(1 + (h % 5))]))
   assert.equal(w('fog', {}, full).rings.length, FOG_LIMIT)
+  assert.equal(w('fog', {}, Object.fromEntries(T.hooks.map((_, h) => [h, bell(1 + (h % 5), 'echo')]))).rings.length, FOG_LIMIT, 'anche con le campane che suonano due volte')
 })
 
 test('prova a tappeto: 6000 torri casuali, nessun giro infinito, solo numeri interi', () => {
@@ -245,6 +253,52 @@ test('si perde quando le corde sono finite e il bronzo non basta', () => {
   assert.ok(!R.reroll(rich) && !R.canSpend(rich, 1), 'la riserva non si spende in altro')
   R.ring(rich, 1)
   assert.equal(rich.phase, 'lost')
+})
+
+test('il valore mostrato è quello che suona, talismani compresi', () => {
+  const s = make({ 23: bell(1), 24: bell(2, 'vane'), 0: bell(1, 'choir') }, { charms: ['lows', 'cellar', 'nocturne', 'summit'], hour: 8 })
+  assert.equal(pull(s, 0).rings[0]!.gain, worth(s.slots[23]!, 23, s))
+  assert.equal(worth(s.slots[23]!, 23, s), 10 + 12 + 10 + 8)
+  assert.equal(worth(s.slots[0]!, 0, s), (9 * 2 + 12 + 8) * 3)
+})
+
+test('finite le corde si può fondere per tirarne ancora una, ma solo se può bastare', () => {
+  const at = (target: number) => {
+    const run = R.newRun({ seed: 'ultima' })
+    run.slots.fill(null)
+    for (const [h, b] of Object.entries({ 23: bell(1), 24: bell(2), 25: bell(3), 0: bell(1), 4: bell(1) })) run.slots[+h] = b
+    run.free = 0
+    run.bronze = 2
+    run.target = target
+    for (const rope of [0, 1, 2]) R.ring(run, rope)
+    return run
+  }
+  const done = at(1e6)
+  assert.equal(done.phase, 'lost', 'troppo lontano: la notte finisce subito')
+  const run = at(done.score + 90)
+  assert.equal(run.phase, 'play')
+  assert.equal(R.stranded(run), 2)
+  assert.equal(R.ring(run, 0), null)
+  // Le due campane lontane in alto non servono alla corda di sinistra.
+  assert.ok([0, 4].includes(R.leastMissed(run).hook))
+  R.melt(run, 0)
+  R.melt(run, 4)
+  assert.equal(R.stranded(run), 0)
+  assert.ok(R.ring(run, 0)!.cleared)
+  const tired = at(done.score + 90)
+  assert.ok(R.surrender(tired))
+  assert.equal(tired.phase, 'lost')
+  assert.ok(!R.surrender(R.newRun({ seed: 'ultima' })), 'con le corde ancora da tirare non ci si arrende')
+})
+
+test('ogni imprevisto abbassa il traguardo, anche oltre l’alba; i corvi sono in proporzione', () => {
+  for (const o of ['fog', 'frost', 'crows', 'brokenrope', 'icytop', 'stiff', 'upside', 'hush'] as const) for (const h of [3, 4, 8, 12, 15, 18]) assert.ok(R.targetFor(1, h, o) < R.targetFor(1, h), `${o} all’ora ${h}`)
+  for (let i = 0; i < 300; i++) {
+    const run = R.newRun({ seed: `corvi${i}` })
+    if (run.omens[4] !== 'crows') continue
+    while (run.hour < 4) { run.target = 0; run.free = 0; R.ring(run, 0); if ((run.phase as string) === 'charm') R.takeCharm(run, 0) }
+    assert.equal(run.crows.length, 2, 'poche campane, due corvi')
+  }
 })
 
 test('gli obiettivi crescono e i livelli alti chiedono di più', () => {

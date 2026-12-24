@@ -1,11 +1,11 @@
 // La schermata di gioco: barra in alto, vassoio in basso, dita sulla torre. Le regole stanno in core/, qui si gioca.
-import { bellReach, bellValue } from '../core/bells.ts'
+import { bellReach } from '../core/bells.ts'
 import { award, dawn } from '../core/meta.ts'
-import { pull } from '../core/ring.ts'
+import { pull, worth } from '../core/ring.ts'
 import {
-  canHang, canMove, canSpend, canTune, COST, hang, hourPay, HOURS, melt, move, moveCost, offerCost, reroll, ring, ropeCost, ROPES, rulesFor, scene, skip, takeCharm, tune, type Run,
+  canHang, canMove, canSpend, canTune, COST, hang, hourPay, HOURS, melt, move, moveCost, offerCost, reroll, ring, ropeCost, ROPES, rulesFor, scene, skip, stranded, surrender, takeCharm, tune, type Run,
 } from '../core/run.ts'
-import type { Bell, Pull } from '../core/types.ts'
+import type { Bell } from '../core/types.ts'
 import { MAX_CHARMS } from '../core/charms.ts'
 import { touch } from '../native.ts'
 import { Stage, type Spot } from '../view/stage.ts'
@@ -18,10 +18,14 @@ import { Reader } from './reader.ts'
 import { Show } from './show.ts'
 
 type Sel = { type: 'offer' | 'hook'; i: number } | null
-interface Press { id: number; x: number; y: number; spot: Spot | null; moved: boolean; lift: number }
+interface Press { id: number; x: number; y: number; at: number; spot: Spot | null; moved: boolean; lift: number }
 
 /** Quanto bisogna tirare la corda, in pixel. */
 const PULL = 44
+/** Entro quanti millisecondi due tocchi sulla stessa corda la tirano. */
+const TWICE = 500
+/** Prezzo di una corda, come se la campana gratis fosse già a posto. */
+const price = (run: Run, r: number) => ropeCost({ ...run, free: 0 }, r)
 
 export class Game {
   el: HTMLElement
@@ -39,6 +43,12 @@ export class Game {
   private history: string[] = []
   private tipOn = ''
   private bubbleTimer = 0
+  private tipTimer = 0
+  /** Ultimo tocco su una corda: due tocchi rapidi la tirano, per chi non riesce a trascinare. */
+  private tapped = { rope: -1, at: 0 }
+  private rolled = -1e9
+  /** Pausa chiesta mentre la melodia suonava. */
+  private wantPause = false
   private ui: Record<'hour' | 'dots' | 'bronze' | 'score' | 'bar' | 'target' | 'calc' | 'sum' | 'mult' | 'charms' | 'omen' | 'moves' | 'board' | 'status' | 'undo' | 'side' | 'info' | 'bubble' | 'banner' | 'hand' | 'hud' | 'tray', HTMLElement>
   private cards: HTMLElement[]
 
@@ -61,7 +71,7 @@ export class Game {
     const status = e('div', 'status-text'), side = e('div', 'side')
     const undo = h('button', { class: 'round small undo', html: ICON.undo, 'aria-label': t('undo'), onclick: () => this.undo() })
     const tray = e('footer', 'tray', e('div', 'status', moves, status, undo), e('div', 'shelf', ...this.cards, side))
-    const info = e('div', 'info'), bubble = e('div', 'bubble'), banner = e('div', 'banner'), hand = h('div', { class: 'hand', html: ICON.hand })
+    const info = e('div', 'info'), bubble = h('div', { class: 'bubble', onclick: () => this.hideTip() }), banner = e('div', 'banner'), hand = h('div', { class: 'hand', html: ICON.hand })
     this.el = e('div', 'game', hud, this.reader.el, info, bubble, banner, tray, hand)
     this.ui = { hour, dots, bronze, score, bar, target, calc, sum, mult, charms, omen, moves, board, status, undo, side, info, bubble, banner, hand, hud, tray }
     status.setAttribute('aria-live', 'polite')
@@ -77,11 +87,12 @@ export class Game {
     this.run = run
     this.sel = null
     this.history = []
-    this.busy = false
-    this.hideTip()
-    this.el.classList.remove('calculating')
+    this.busy = this.wantPause = false
+    this.forget()
+    this.el.classList.remove('calculating', 'dragging')
     const s = this.app.stage
-    this.reader.build(run, (i) => { if (this.noFinger()) this.tapHook(i, true) }, (i) => { if (this.noFinger() && !this.busy) { this.chooseRope(i); this.pull(i) } })
+    // Il dito normale attraversa questi pulsanti: chi li preme usa la tastiera o un lettore dello schermo.
+    this.reader.build(run, (i) => this.tapHook(i, true), (i) => { if (!this.busy) { this.chooseRope(i); this.pull(i) } })
     s.showTower = true
     s.rope = 1
     s.plan = null
@@ -90,9 +101,8 @@ export class Game {
     this.measure()
     this.app.sound.prepare([...run.slots, ...run.offer].flatMap((b) => (b ? [b.kind] : [])))
     if (run.phase === 'charm') this.offerCharm()
-    else if (run.phase === 'won') this.app.end(run, true)
-    else if (run.phase === 'lost') this.app.end(run, false)
-    else this.beginHour(run.pulled.length > 0 || run.score > 0)
+    else if (run.phase !== 'play') this.app.end(run)
+    else { this.beginHour(run.pulled.length > 0 || run.score > 0); this.lastResort() }
   }
 
   measure(): void {
@@ -135,8 +145,10 @@ export class Game {
     const id = run.omen ?? (next ? run.omens[next] : null)
     ui.omen.replaceChildren(...(id && next ? [h('button', {
       class: `chip ${run.omen ? 'on' : ''}`, onclick: () => this.explain(say(OMEN_TEXT[id][0]), say(OMEN_TEXT[id][1], { n: run.omen ? run.frozen : '?' })),
-    }, h('span', { class: 'art', html: OMEN_ART[id] }), run.omen ? say(OMEN_TEXT[id][0]) : next - run.hour === 1 ? t('omenNext') : t('omenSoon', { n: next - run.hour }))] : []))
+    }, h('span', { class: 'art', html: OMEN_ART[id] }), h('span', { class: 'what' }, h('b', null, say(OMEN_TEXT[id][0])), run.omen ? null : h('small', null, next - run.hour === 1 ? t('omenNext') : t('omenSoon', { n: next - run.hour }))))] : []))
     const cost = moveCost(run)
+    ui.moves.setAttribute('aria-label', `${t('movesTitle')}: ${cost === Infinity ? t('movesStuck') : run.moves}`)
+    ui.bronze.parentElement!.setAttribute('aria-label', `${t('bronze')}: ${run.bronze}`)
     ui.moves.replaceChildren(h('span', { class: 'ico', html: ICON.swap }), ...(cost === Infinity ? [t('movesStuck')] : run.moves > 0 ? [String(run.moves)] : [`${COST.move}`, h('span', { class: 'coin', html: COIN })]))
     ui.moves.classList.toggle('spent', run.moves === 0)
     this.refreshTray()
@@ -153,19 +165,17 @@ export class Game {
       c.setAttribute('aria-label', b ? `${say(BELL_TEXT[b.kind][0])}, ${t('number', { n: b.note })}` : t('empty'))
       c.replaceChildren(...(b ? [
         ...(isNew && !cost ? [h('span', { class: 'new' }, t('fresh'))] : []),
-        h('span', { class: 'name' }, say(BELL_TEXT[b.kind][0])),
-        ...(cost ? [h('span', { class: 'price num' }, String(cost), h('span', { class: 'coin', html: COIN }))] : []),
+        h('span', { class: 'tag' }, cost ? h('span', { class: 'price num' }, String(cost), h('span', { class: 'coin', html: COIN })) : null, h('span', { class: 'name' }, say(BELL_TEXT[b.kind][0]))),
       ] : []))
     })
     const button = (cls: string, icon: string, label: string, price: string, on: boolean, act: () => void) =>
       h('button', { class: `tool ${cls}${on ? '' : ' off'}`, onclick: act }, h('span', { class: 'ico', html: icon }), h('span', { class: 'lab' }, label), h('span', { class: 'price num' }, price, h('span', { class: 'coin', html: COIN })))
     ui.side.replaceChildren(
       button('dice', ICON.dice, t('reroll'), `${COST.reroll}`, canSpend(run, COST.reroll), () => this.reroll()),
-      run.free > 0 ? button('skip', ICON.skip, t('skip'), '+1', true, () => this.skip())
-        : h('button', { class: `tool${this.history.length ? '' : ' off'}`, onclick: () => this.undo() }, h('span', { class: 'ico', html: ICON.undo }), h('span', { class: 'lab' }, t('undo'))),
+      stranded(run) ? h('button', { class: 'tool finish', onclick: () => this.finish() }, h('span', { class: 'ico', html: ICON.moon }), h('span', { class: 'lab' }, t('endHere')))
+        : button('skip', ICON.skip, t('skip'), '+1', run.free > 0, () => this.skip()),
     )
-    // Quando il suo posto è occupato da «Salta», l'annulla sta nella riga sopra.
-    ui.undo.classList.toggle('hidden', !this.history.length || run.free < 1)
+    ui.undo.classList.toggle('hidden', !this.history.length)
   }
 
   private setScore(n: number): void {
@@ -182,23 +192,33 @@ export class Game {
   /** Percorso della corda scelta: con la campana trascinata già al suo posto. */
   private replan(run = this.run): void {
     const s = this.app.stage
-    let r = s.rope
-    if (ropeCost({ ...run, free: 0 }, r) !== 0) {
-      const free = Array.from({ length: ROPES }, (_, k) => k).filter((k) => ropeCost({ ...run, free: 0 }, k) === 0)
-      if (free.length) r = free[0]!
-      else if (ropeCost({ ...run, free: 0 }, r) === Infinity) r = 0
-    }
-    s.rope = r
-    s.plan = run.phase === 'play' ? pull(scene(run), r) : null
-    this.say()
+    s.rope = this.pickRope(s.rope, run)
+    s.plan = run.phase === 'play' ? pull(scene(run), s.rope) : null
+    this.say(undefined, false, run)
+  }
+  /** Resta sulla corda scelta finché si può tirare; se no, la prima libera. */
+  private pickRope(keep: number, run = this.run): number {
+    const all = Array.from({ length: ROPES }, (_, r) => r), cost = all.map((r) => price(run, r))
+    if (cost[keep]! <= run.bronze) return keep
+    const free = cost.indexOf(0)
+    return free >= 0 ? free : keep >= 0 && cost[keep]! < Infinity ? keep : cost.findIndex((c) => c < Infinity)
   }
 
   /** La riga sopra il vassoio. */
-  private say(text?: string, bad = false): void {
-    const { status } = this.ui, p = this.app.stage.plan
-    let s = text
-    if (!s && p) s = planText(p, this.run.omen === 'upside')
-    status.textContent = s ?? ''
+  private say(text?: string, bad = false, run = this.run): void {
+    const { status } = this.ui, s = this.app.stage, p = s.plan
+    let line = text
+    const need = stranded(run)
+    if (!line && need) line = need === 1 ? t('meltOne') : t('meltMore', { n: need })
+    if (!line && p) {
+      const cost = price(run, s.rope), free = Array.from({ length: ROPES }, (_, r) => price(run, r)).filter((c) => c === 0).length
+      line = planText(p, run.omen === 'upside') + (cost > 0 && cost < Infinity ? ` · ${t('pullCost', { n: cost })}` : '')
+      // Chi non ha ancora visto un'alba sa subito se l'ultima corda non basta.
+      if (!this.app.profile.dawns && run.phase === 'play' && run.free < 1 && free === 1 && !cost && run.score + p.score < run.target) {
+        line = t('short', { a: num(run.score + p.score), b: num(run.target) }) + (run.moves > 0 && run.omen !== 'stiff' ? `. ${run.moves === 1 ? t('shortMove') : t('shortMoves', { n: run.moves })}` : '')
+      }
+    }
+    status.textContent = line ?? ''
     status.classList.toggle('bad', bad)
     if (bad) { pop(status, 'shake'); this.app.sound.play('deny'); touch('bad'); clearTimeout(this.bubbleTimer); this.bubbleTimer = window.setTimeout(() => this.say(), 2400) }
   }
@@ -210,16 +230,17 @@ export class Game {
     if (this.press) return
     this.app.sound.unlock()
     if (this.busy) { this.show.hurry(); return }
-    const x = e.clientX, y = e.clientY, spot = this.app.stage.spotAt(x, y), near = (e.target as Element).closest('button, .info')
+    const x = e.clientX, y = e.clientY, spot = this.app.stage.spotAt(x, y), near = (e.target as Element).closest('button, .info, .bubble')
     if (near) {
       // Il telefono sposta il tocco sul pulsante più vicino: se il dito è su una corda o una campana, vince quella.
       const r = near.getBoundingClientRect()
       if (!spot || (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) return
     }
     this.stolen = !!near
-    this.press = { id: e.pointerId, x, y, spot, moved: false, lift: e.pointerType === 'mouse' ? 0 : 46 }
+    this.press = { id: e.pointerId, x, y, at: e.timeStamp, spot, moved: false, lift: e.pointerType === 'mouse' ? 0 : 46 }
     try { this.el.setPointerCapture(e.pointerId) } catch { /* dito già alzato */ }
-    this.ui.bubble.classList.remove('show')
+    // Le spiegazioni si chiudono al primo tocco; i consigli restano finché si fa la mossa o li si tocca.
+    if (!this.tipOn) this.ui.bubble.classList.remove('show')
     if (spot?.type === 'rope') this.chooseRope(spot.i)
   }
 
@@ -251,29 +272,37 @@ export class Game {
     if (!p || p.id !== e.pointerId) return
     this.press = null
     this.lastDown = performance.now()
+    this.el.classList.remove('dragging')
     if (s.drag) {
       const { hook } = s.drag
       s.drag = null
       if (!cancelled && hook >= 0 && p.spot) this.drop(p.spot, hook)
-      else { this.app.sound.play('back'); this.replan(); this.fillInfo() }
+      else { this.app.sound.play('back'); this.replan(); this.fillInfo(); if (this.tipOn === 'hang') this.pointHang() }
       return
     }
+    const before = this.tapped
+    this.tapped = { rope: -1, at: 0 }
     if (p.spot?.type === 'rope') {
-      const r = s.ropes[p.spot.i]!, far = r.y >= PULL * 0.92
+      const i = p.spot.i, r = s.ropes[i]!, far = r.y >= PULL * 0.92
       r.held = false
       if (cancelled) return
-      if (p.moved ? far : this.tapped === p.spot.i) this.pull(p.spot.i)
-      this.tapped = p.moved ? -1 : p.spot.i
+      if (p.moved) { if (far) this.pull(i); return }
+      // Si conta da quando il dito si è alzato a quando ritocca, con l'ora dei tocchi: vale anche per chi preme a lungo o ha un telefono lento.
+      if (before.rope !== i || p.at - before.at > TWICE) { this.tapped = { rope: i, at: e.timeStamp }; return }
+      // Una corda che costa si tira solo trascinandola: un tocco di troppo non deve spendere bronzo.
+      const cost = ropeCost(this.run, i)
+      if (cost > 0 && cost <= this.run.bronze) this.say(t('againDrag'))
+      else this.pull(i)
       return
     }
-    this.tapped = -1
     if (p.moved || cancelled) return
     if (p.spot?.type === 'offer') this.tapOffer(p.spot.i)
-    else if (p.spot?.type === 'hook') this.tapHook(p.spot.i)
-    else this.select(null)
+    else if (p.spot?.type === 'hook') {
+      // Con una campana del vassoio scelta si appende solo toccando il cerchio di un gancio: gli altri tocchi chiudono.
+      if (this.sel?.type === 'offer' && !this.run.slots[p.spot.i] && s.hookNear(p.x, p.y, 0.42) !== p.spot.i) this.select(null)
+      else this.tapHook(p.spot.i)
+    } else this.select(null)
   }
-  /** Secondo tocco sulla stessa corda = tira: serve a chi non riesce a trascinare. */
-  private tapped = -1
 
   private grab(p: Press): void {
     const { run } = this, s = this.app.stage, spot = p.spot
@@ -293,16 +322,26 @@ export class Game {
       this.select(null)
       this.lift(b, p)
     } else {
-      const c = ropeCost(run, spot.i)
-      if (c === Infinity || c > run.bronze) return
+      if (ropeCost(run, spot.i) > run.bronze) { this.refuse(spot.i); return }
       s.ropes[spot.i]!.held = true
+      this.el.classList.add('dragging')
       this.app.sound.play('rope', { power: 0.5 })
     }
   }
 
+  /** Perché questa corda adesso non si può tirare. */
+  private refuse(i: number): void {
+    const { run } = this
+    if (run.omen === 'brokenrope' && i === 1) this.say(t('noRope'), true)
+    else if (run.free > 0) { this.say(t('chooseFirst'), true); this.cards.forEach((el) => pop(el, 'nudge')) }
+    else if (stranded(run)) { this.say(undefined, true); pop(this.ui.bronze, 'shake') }
+    else { this.say(t('againNo'), true); pop(this.ui.bronze, 'shake') }
+  }
+
   private lift(b: Bell, p: Press): void {
     this.ui.info.classList.remove('show')
-    this.app.stage.drag = { id: b.id, x: p.x, y: p.y - p.lift, hook: -1, reach: Stage.reachOf(b, this.run.charms.includes('wind')) }
+    this.el.classList.add('dragging')
+    this.app.stage.drag = { id: b.id, x: p.x, y: p.y - p.lift, hook: -1, reach: Stage.reachOf(b, this.run.charms.includes('wind')), melts: p.spot?.type === 'offer' }
     this.app.sound.play('grab')
     touch('light')
     this.hideHand()
@@ -323,6 +362,7 @@ export class Game {
     else if (p.type === 'hook' && p.i !== hook) move(ghost, p.i, hook)
     this.replan(ghost)
     if (p.type === 'offer') this.fillInfo(ghost, hook)
+    if (this.run.slots[hook] && (p.type === 'offer' || (p.type === 'hook' && p.i !== hook))) this.say(t(p.type === 'offer' ? 'replaces' : 'swaps'))
   }
 
   private drop(from: Spot, hook: number): void {
@@ -355,11 +395,16 @@ export class Game {
 
   /** Dopo ogni gesto: salva, ridisegna, e via il consiglio in corso. */
   private changed(): void {
-    this.hideTip()
+    this.forget()
     this.app.saveRun(this.run)
-    const prizes = award(this.app.profile, this.run, null)
-    if (prizes.length) { this.app.saveProfile(); this.app.prizes(prizes) }
     this.refresh()
+    this.lastResort()
+  }
+  /** Chiude consigli e gesti rimasti a metà. */
+  private forget(): void {
+    clearTimeout(this.tipTimer)
+    this.tapped = { rope: -1, at: 0 }
+    this.hideTip()
   }
 
   private remember(): void {
@@ -374,8 +419,7 @@ export class Game {
     this.app.sound.play('back')
     touch('light')
     this.select(null)
-    this.app.saveRun(this.run)
-    this.refresh()
+    this.changed()
   }
 
   // ───────────── tocchi ─────────────
@@ -422,7 +466,7 @@ export class Game {
     if (!b || !on) return
     const [name, text] = BELL_TEXT[b.kind], sc = scene(run), reach = bellReach(b) + (run.charms.includes('wind') && b.kind !== 'gong' ? 1 : 0)
     const facts: (Node | string)[] = []
-    if (hook >= 0) facts.push(h('span', { class: 'fact strong' }, t('now', { n: num(bellValue(b, hook, sc)) })))
+    if (hook >= 0) facts.push(h('span', { class: 'fact strong' }, t('now', { n: num(worth(b, hook, sc)) })))
     if (b.kind !== 'gong') facts.push(h('span', { class: 'fact' }, reach === 1 ? t('step1') : t('steps', { n: reach })))
     if (b.kind === 'cracked') facts.push(h('span', { class: 'fact' }, t('left', { n: Math.max(0, 6 - b.rings) })))
     const act = (icon: string, label: string, price: string, on: boolean, go: () => void) =>
@@ -469,8 +513,10 @@ export class Game {
   }
 
   private reroll(): void {
-    if (this.busy) return
+    // Un doppio tocco per sbaglio cambierebbe due volte: il secondo non conta.
+    if (this.busy || performance.now() - this.rolled < 400) return
     if (!canSpend(this.run, COST.reroll)) { this.broke(COST.reroll); return }
+    this.rolled = performance.now()
     this.history = []
     reroll(this.run)
     this.app.sound.play('reroll')
@@ -481,7 +527,8 @@ export class Game {
   }
 
   private skip(): void {
-    if (this.busy || this.run.free < 1) return
+    if (this.busy) return
+    if (this.run.free < 1) { this.say(t('skipNone'), true); return }
     this.remember()
     skip(this.run)
     this.app.sound.play('coin')
@@ -491,33 +538,48 @@ export class Game {
     this.afterHang()
   }
 
+  /** Un tocco mostra dove porta la corda. Non tira e non sgrida: quello succede solo a chi prova a tirarla. */
   private chooseRope(i: number): void {
-    const { run } = this, s = this.app.stage, c = ropeCost(run, i)
+    const { run } = this, s = this.app.stage
     this.select(null)
-    if (run.omen === 'brokenrope' && i === 1) { this.say(t('noRope'), true); return }
-    const open = ropeCost({ ...run, free: 0 }, i)
-    if (open <= run.bronze) { s.rope = i; s.ropes[i]!.v += 60; s.plan = pull(scene(run), i); this.say() }
-    if (c === Infinity) { this.say(t('chooseFirst'), true); this.cards.forEach((el) => pop(el, 'nudge')); return }
-    if (c > run.bronze) this.broke(c, t('again'))
-    else if (c > 0) this.say(t('again'))
-    else this.app.sound.play('tap')
+    this.app.sound.play('tap')
+    if (run.omen === 'brokenrope' && i === 1) { this.say(t('noRope')); return }
+    s.rope = i
+    s.ropes[i]!.v += 60
+    s.plan = pull(scene(run), i)
+    this.say()
+  }
+
+  /** Corde finite e bronzo che non basta: si può ancora fondere qualche campana, o fermarsi. */
+  private lastResort(): void {
+    const { run } = this, need = stranded(run)
+    if (need) this.tip('', t(need === 1 ? 'stranded1' : 'stranded', { n: num(run.target - run.score), k: need }))
+  }
+  private finish(): void {
+    if (this.busy || !surrender(this.run)) return
+    this.forget()
+    this.app.saveRun(this.run)
+    this.app.end(this.run)
   }
 
   // ───────────── la corda ─────────────
 
   private async pull(i: number): Promise<void> {
     const { run, app, ui } = this, s = app.stage, cost = ropeCost(run, i)
-    if (this.busy || cost > run.bronze) return
-    const kinds = run.slots.map((b) => b?.kind ?? 'plain'), before = { score: run.score, target: run.target, hour: run.hour, pay: 0 }
+    if (this.busy) return
+    if (cost > run.bronze) { this.refuse(i); return }
+    const kinds = run.slots.map((b) => b?.kind ?? 'plain'), before = { score: run.score, target: run.target, hour: run.hour, pay: 0, broken: run.omen === 'brokenrope' }
     const ghost = structuredClone(run)
-    this.hideTip()
+    this.forget()
     this.select(null)
     const p = ring(run, i)
     if (!p) return
     this.busy = true
     this.history = []
     if (p.cleared) { ghost.pulled.push(i); before.pay = hourPay(ghost) }
+    // Tutto si decide e si salva adesso: se il telefono chiude il gioco durante la melodia, non si perde niente.
     const prizes = award(app.profile, run, p)
+    if (run.phase === 'won') { dawn(app.profile, run); prizes.push(...award(app.profile, run, p)) }
     app.saveRun(run)
     app.saveProfile()
     s.plan = null
@@ -557,28 +619,17 @@ export class Game {
     this.el.classList.remove('calculating')
     await this.countUp(before.score, before.score + p.score, before.target)
     if (p.broken.length) app.sound.play('melt', { power: 0.6 })
-    if (p.cleared) await this.cleared(p, before, ghost.pulled.length)
-    else if (run.phase === 'lost') {
+    if (p.cleared) await this.cleared(before, ghost.pulled.length)
+    else {
       s.sync(run, 'break')
-      await wait(700)
-      app.end(run, false)
-      this.busy = false
-      return
-    } else {
-      s.sync(run, 'break')
-      this.busy = false
-      this.refresh()
-      this.afterPull(p)
+      if (run.phase === 'lost') await wait(700)
+      else { s.rope = this.pickRope(-1); this.busy = false; this.refresh(); this.afterPull() }
     }
-    if (prizes.length && run.phase !== 'won') app.prizes(prizes)
-    app.saveProfile()
-    if (run.phase === 'won') {
-      const level = dawn(app.profile, run)
-      award(app.profile, run, p)
-      app.saveProfile()
-      app.end(run, true, level)
-      this.busy = false
-    }
+    if (this.run !== run) return
+    this.busy = false
+    if (run.phase === 'won' || run.phase === 'lost') { app.end(run); return }
+    if (prizes.length) app.prizes(prizes)
+    if (this.wantPause) this.pause()
   }
 
   private async countUp(from: number, to: number, target: number): Promise<void> {
@@ -592,17 +643,16 @@ export class Game {
     pop(this.ui.score, to >= target ? 'boom' : 'pop')
   }
 
-  private async cleared(p: Pull, before: { hour: number; pay: number }, ropes: number): Promise<void> {
+  private async cleared(before: { hour: number; pay: number; broken: boolean }, ropes: number): Promise<void> {
     const { run, app } = this, s = app.stage
     app.sound.play('hour')
     touch('good')
     s.fireworks(before.hour % 4 === 0 ? 6 : 4)
-    this.banner(ropes === 1 ? t('oneRope') : t('cleared'), before.pay ? t('pay', { n: before.pay }) : '')
+    const left = Array.from({ length: ROPES }, (_, r) => r).filter((r) => !(before.broken && r === 1)).length - ropes
+    this.banner(ropes === 1 ? t('oneRope') : t('cleared'), before.pay ? t('pay', { n: before.pay }) + (left > 0 ? ` · ${left === 1 ? t('spare1') : t('spare', { n: left })}` : '') : '')
     for (let k = 0; k < before.pay; k++) app.sound.play('coin', { at: 0.5 + k * 0.12, step: k })
     await wait(1500)
-    if (this.run !== run) return
-    void p
-    if (run.phase === 'won') return
+    if (this.run !== run || run.phase === 'won') return
     this.busy = false
     if (run.phase === 'charm') { this.refreshBronze(); this.offerCharm() } else { this.refresh(); this.beginHour() }
   }
@@ -622,12 +672,14 @@ export class Game {
       takeCharm(run, i)
       app.sound.play('charm')
       touch('good')
+      const prizes = award(app.profile, run, null)
+      if (prizes.length) { app.saveProfile(); app.prizes(prizes) }
       app.saveRun(run)
       this.refresh()
       const el = this.ui.charms.children[run.charms.length - 1] as HTMLElement | undefined
       if (el) pop(el, 'spark')
       this.beginHour()
-    }), false)
+    }), false, () => app.openPause())
   }
 
   /** Nuova ora: imprevisto da leggere, oppure solo il traguardo. */
@@ -638,11 +690,15 @@ export class Game {
       const id = run.omen
       app.sound.play('omen')
       touch('bad')
-      app.push(omenScreen(app, id, run.frozen, () => { app.pop(); this.tips() }), false)
+      const ok = () => { app.pop(); this.tips() }
+      app.push(omenScreen(app, id, run.frozen, ok), false, ok)
       return
     }
-    if (!resumed && run.hour > 1) this.banner(run.endless ? t('beyond', { h: run.hour }) : t('hour', { h: run.hour }), `${t('target')} ${num(run.target)}`, 1300)
-    this.tips()
+    const fanfare = !resumed && run.hour > 1
+    if (fanfare) this.banner(run.endless ? t('beyond', { h: run.hour }) : t('hour', { h: run.hour }), `${t('target')} ${num(run.target)}`, 1300)
+    clearTimeout(this.tipTimer)
+    if (fanfare) this.tipTimer = window.setTimeout(() => this.tips(), 1350)
+    else this.tips()
   }
 
   private banner(title: string, sub: string, ms = 1500): void {
@@ -655,6 +711,7 @@ export class Game {
   private explain(title: string, text: string): void {
     const b = this.ui.bubble
     this.app.sound.play('tap')
+    this.hideTip()
     b.style.top = `${this.app.stage.f.hud + 4}px`
     b.replaceChildren(h('b', null, title), h('p', null, text))
     pop(b, 'show')
@@ -666,22 +723,26 @@ export class Game {
 
   private tips(): void {
     const { run } = this
-    if (run.hour === 1 && run.free > 0 && !this.seen('hang')) { this.tip('hang', t('tipHang')); this.pointHang() }
-    else if (run.hour === 2 && !this.seen('ropes')) this.tip('ropes', t('tipRopes'))
-    else if (run.hour === 3 && !this.seen('move')) this.tip('move', t('tipMove'))
-    else if (run.hour === 4 && !this.seen('tap')) this.tip('tap', t('tipTap'))
-    else if (run.hour === 5 && !this.seen('bronze')) this.tip('bronze', t('tipBronze'))
+    if (this.busy || run.phase !== 'play') return
+    if (run.hour === 1) { if (run.free > 0 && !this.seen('hang')) { this.tip('hang', t('tipHang')); this.pointHang() } }
+    else if (!this.seen('climb')) this.tip('climb', t('tipClimb'))
+    else if (run.hour >= 3 && !this.seen('move') && run.moves > 0 && run.omen !== 'stiff') this.tip('move', t('tipMove'))
+    else if (run.hour >= 4 && !this.seen('tap')) this.tip('tap', t('tipTap'))
+    else if (run.hour >= 5 && !this.seen('bronze')) this.tip('bronze', t('tipBronze'))
   }
   private afterHang(): void {
     const { run } = this, s = this.app.stage
     if (run.hour !== 1 || run.free > 0 || this.seen('pull')) return
     this.tip('pull', t('tipPull'))
-    const x = s.ropeX(s.rope), y = s.ropeTop() + 46
-    this.hand([x, y], [x, y + 54])
+    const x = s.ropeX(s.rope), y = s.ropeTop() + 14
+    this.hand([x, y], [x, Math.max(y + 16, Math.min(y + 60, s.f.tray - 12))])
   }
-  private afterPull(p: Pull): void {
-    if (this.run.hour <= 2 && p.rings.length > 1 && !this.seen('climb')) this.tip('climb', t('tipClimb'))
-    else if (this.run.pulled.length === 1 && this.run.hour <= 3 && !this.seen('spare')) this.tip('spare', t('tipSpare'))
+  /** Una corda che non basta è il momento giusto per spiegare che cosa resta da fare. */
+  private afterPull(): void {
+    const { run } = this
+    if (stranded(run)) this.lastResort()
+    else if (!this.seen('ropes')) this.tip('ropes', t('tipRopes'))
+    else if (!this.seen('move') && run.moves > 0 && run.omen !== 'stiff') this.tip('move', t('tipMove'))
   }
 
   /** Alla prima ora la mano indica la mossa migliore, trovata provandole tutte. */
@@ -696,6 +757,7 @@ export class Game {
     }
     s.rope = best.rope
     this.replan()
+    this.hideHand()
     const c = s.f.cards[best.i]!
     this.hand([c.x + c.w / 2, c.y + c.h * 0.5], s.center(best.hook))
   }
@@ -712,7 +774,7 @@ export class Game {
     this.ui.bubble.classList.remove('show', 'tip')
     this.hideHand()
     if (!this.tipOn) return
-    this.app.profile.tips.push(this.tipOn)
+    if (!this.seen(this.tipOn)) this.app.profile.tips.push(this.tipOn)
     this.tipOn = ''
     this.app.saveProfile()
   }
@@ -726,11 +788,15 @@ export class Game {
   // ───────────── uscire ─────────────
 
   pause(): void {
+    // Durante la melodia si aspetta che finisca, ma la richiesta non si perde.
+    this.wantPause = this.busy
     if (this.busy) { this.show.hurry(); return }
     this.app.openPause()
   }
 
   close(): void {
+    clearTimeout(this.tipTimer)
+    clearTimeout(this.bubbleTimer)
     this.show.stop()
     this.app.stage.drag = null
     this.app.stage.plan = null

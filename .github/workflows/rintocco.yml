@@ -121,13 +121,14 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           image="system-images;android-${{ matrix.api }};google_apis;x86_64"
-          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          # «yes» viene interrotto quando sdkmanager finisce: con pipefail sembrerebbe un errore.
+          (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd --name prova --package "$image" --device pixel_7
           nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > out/emulatore.log 2>&1 &
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0'
       - name: Gioca
         run: node tools/prova-android.mjs out/rintocco-prova.apk out/foto | tee out/prova.log
-      - run: adb logcat -d > out/telefono.log
+      - run: timeout 20 adb logcat -d > out/telefono.log || true
         if: always()
       - uses: actions/upload-artifact@v7
         if: always()

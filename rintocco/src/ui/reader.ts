@@ -1,7 +1,6 @@
 // La torre per chi non la vede o usa la tastiera: un pulsante trasparente per ogni gancio e ogni corda, letto da VoiceOver e TalkBack.
 // Il dito normale li attraversa (pointer-events: none): per lui c'è la scena vera.
-import { bellValue } from '../core/bells.ts'
-import { pull } from '../core/ring.ts'
+import { pull, worth } from '../core/ring.ts'
 import { ROPES, ropeCost, scene, type Run } from '../core/run.ts'
 import { TOWERS } from '../core/tower.ts'
 import type { Stage } from '../view/stage.ts'
@@ -32,7 +31,7 @@ export class Reader {
     const { hooks, rows } = TOWERS[run.tower], sc = scene(run), inRow: number[] = []
     this.hooks.forEach((el, i) => {
       const { row } = hooks[i]!, b = run.slots[i], k = (inRow[row] = (inRow[row] ?? 0) + 1)
-      const what = b ? `${say(BELL_TEXT[b.kind][0])}, ${b.kind === 'fork' ? '' : `${t('number', { n: b.note })}, `}${t('now', { n: num(bellValue(b, i, sc)) })}` : t('empty')
+      const what = b ? `${say(BELL_TEXT[b.kind][0])}, ${b.kind === 'fork' ? '' : `${t('number', { n: b.note })}, `}${t('now', { n: num(worth(b, i, sc)) })}` : t('empty')
       el.setAttribute('aria-label', `${t('place', { r: rows - row, k })}: ${what}`)
     })
     this.ropes.forEach((el, i) => {

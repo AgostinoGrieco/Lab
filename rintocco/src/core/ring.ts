@@ -37,6 +37,18 @@ export function noteOf(b: Bell): number {
   return b.kind === 'fork' ? FORK : b.note
 }
 
+/** Quanto vale una campana al suo posto, talismani compresi. `more` = ciò che ha guadagnato lungo la catena; in `lit` finiscono i talismani scattati. */
+export function worth(b: Bell, hook: number, s: Scene, more = 0, lit?: CharmId[]): number {
+  const { row } = s.tower.hooks[hook]!
+  let v = bellValue(b, hook, s) + more
+  const add = (id: CharmId, on: boolean) => { if (!on || !s.charms.includes(id)) return false; lit?.push(id); return true }
+  if (add('lows', noteOf(b) === 1)) v += CHARMS.lows.k
+  if (add('cellar', row === s.tower.rows - 1)) v += CHARMS.cellar.k
+  if (add('nocturne', s.hour >= 7)) v += CHARMS.nocturne.k
+  if (add('summit', row < 2)) v *= CHARMS.summit.k
+  return v
+}
+
 export function pull(s: Scene, rope: number): Pull {
   const { tower, slots } = s
   const n = tower.hooks.length
@@ -119,7 +131,8 @@ export function pull(s: Scene, rope: number): Pull {
     silent[h] = 0
     if (!everRang[h]) { everRang[h] = 1; distinct++ }
     const climb = isClimb(v, note)
-    const fall = !v.first && !climb && note !== v.note
+    // Scende davvero di numero, qualunque verso conti in quel momento. Dopo il diapason non c'è un numero da cui scendere.
+    const fall = !v.first && v.note >= 1 && v.note <= 5 && note < v.note
     let times = 1
     const lit: CharmId[] = []
     if (v.echo) { times++; v.echo = false }
@@ -127,13 +140,9 @@ export function pull(s: Scene, rope: number): Pull {
     if (climb) { mult++; stair++ } else stair = 0
     if (climb && stair >= 4 && has('staircase') && stair % 4 === 0) { mult += CHARMS.staircase.k; lit.push('staircase') }
 
-    for (let k = 0; k < times; k++) {
+    for (let k = 0; k < times && rings.length < limit; k++) {
       const before = mult
-      let gain = bellValue(b, h, s) + (grown.get(b.id) ?? 0) + aura
-      if (note === 1 && has('lows')) { gain += CHARMS.lows.k; if (!k) lit.push('lows') }
-      if (has('cellar') && tower.hooks[h]!.row === tower.rows - 1) { gain += CHARMS.cellar.k; if (!k) lit.push('cellar') }
-      if (has('nocturne') && s.hour >= 7) { gain += CHARMS.nocturne.k; if (!k) lit.push('nocturne') }
-      if (has('summit') && tower.hooks[h]!.row < 2) { gain *= CHARMS.summit.k; if (!k) lit.push('summit') }
+      let gain = worth(b, h, s, (grown.get(b.id) ?? 0) + aura, k ? undefined : lit)
       if (fall && descent && !k) { gain += CHARMS.descent.k; lit.push('descent') }
       let by = 1
       if (b.kind === 'silver') mult += info.k
@@ -170,7 +179,7 @@ export function pull(s: Scene, rope: number): Pull {
     }
     if (b.kind === 'twin') voices.push({ ...v })
     if (b.kind === 'chimes') {
-      // Tutta la fila risponde, dal più basso al più alto.
+      // Tutta la fila risponde, in ordine di numero.
       const row = tower.hooks[h]!.row
       const line: number[] = []
       for (let i = 0; i < n; i++) if (silent[i] && tower.hooks[i]!.row === row) line.push(i)
@@ -215,7 +224,7 @@ export function pull(s: Scene, rope: number): Pull {
     if (has('twins') && voices.length > 1) { mult *= CHARMS.twins.k; endCharms.push({ id: 'twins', plus: 0, times: CHARMS.twins.k }) }
     if (has('fullhouse') && playable > 0 && distinct >= playable) { mult *= CHARMS.fullhouse.k; endCharms.push({ id: 'fullhouse', plus: 0, times: CHARMS.fullhouse.k }) }
     if (has('lastrope') && s.pulled === 2) { mult *= CHARMS.lastrope.k; endCharms.push({ id: 'lastrope', plus: 0, times: CHARMS.lastrope.k }) }
-    if (has('solo') && distinct <= 6) { mult *= CHARMS.solo.k; endCharms.push({ id: 'solo', plus: 0, times: CHARMS.solo.k }) }
+    if (has('solo') && distinct * 2 <= slots.filter(Boolean).length) { mult *= CHARMS.solo.k; endCharms.push({ id: 'solo', plus: 0, times: CHARMS.solo.k }) }
   }
   const broken: number[] = []
   for (const b of slots) if (b?.kind === 'cracked' && b.rings + (rung.get(b.id) ?? 0) >= BELLS.cracked.k) broken.push(b.id)

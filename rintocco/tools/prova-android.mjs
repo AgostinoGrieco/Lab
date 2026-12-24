@@ -85,7 +85,7 @@ photo('torre')
 
 // Un passo alla volta, guardando lo schermo come farebbe una persona.
 const state = () => js(`(() => { const top = [...document.querySelectorAll('.over:not(.bye)')].at(-1), on = (q) => !!document.querySelector(q); return {
-  now: on('.end') ? 'fine' : top?.querySelector('.omen-card') ? 'imprevisto' : top?.querySelector('.pick') ? 'talismano' : on('.calculating') ? 'melodia' : on('.tool.skip') ? 'appendi' : 'tira',
+  now: on('.sheet.end') ? 'fine' : top?.querySelector('.omen-card') ? 'imprevisto' : top?.querySelector('.pick') ? 'talismano' : on('.calculating') ? 'melodia' : on('.tool.skip:not(.off)') ? 'appendi' : 'tira',
   hour: Number(document.querySelector('.when b')?.textContent.match(/\\d+/)?.[0] ?? 0), score: document.querySelector('.score')?.textContent } })()`)
 const isEmpty = (e) => /: (vuoto|empty)$/.test(e.text)
 const seen = new Set(), once = (name) => { if (!seen.has(name)) { seen.add(name); photo(name) } }
@@ -131,7 +131,7 @@ photo('alla-fine')
 console.log('Millisecondi fra un fotogramma e l\'altro (metà, peggiori 5%):', await js(`new Promise((ok) => { const d = []; let p = performance.now(); const f = (n) => { d.push(n - p); p = n; d.length < 150 ? requestAnimationFrame(f) : ok(d.slice(5).sort((a, b) => a - b).filter((_, i, l) => i === l.length >> 1 || i === Math.floor(l.length * 0.95)).map((v) => v.toFixed(1)).join(', ')) }; requestAnimationFrame(f) })`))
 const labels = spoken().filter((e) => /^(Fila|Row|Tira|Pull) /.test(e.text))
 console.log(`TalkBack legge ${labels.length} elementi della torre, per esempio «${labels[0]?.text}»`)
-if (!await js(`!!document.querySelector('.end')`)) {
+if (!await js(`!!document.querySelector('.sheet.end')`)) {
   shell('input', 'keyevent', 'BACK')
   await until('pausa col tasto indietro', () => js(`!!document.querySelector('.over .btn.gold')`), 8)
   photo('pausa')

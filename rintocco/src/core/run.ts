@@ -19,8 +19,11 @@ const OMENS: Record<number, OmenId[]> = {
 
 /** Obiettivi del primo livello, ora per ora. Disegnati sulla forza misurata dai bot (tools/bots.ts --curve). */
 const TARGETS = [100, 300, 800, 1400, 2200, 3600, 6000, 9500, 14000, 20000, 30000, 44000]
-/** Nelle ore con un imprevisto si chiede meno. */
-const OMEN_EASE = 0.7
+/** Nelle ore con un imprevisto si chiede meno, in proporzione a quanto pesa: fino all'ora 6, e dopo. Misurato con i bot. */
+export const OMEN_EASE: Record<OmenId, [number, number]> = {
+  fog: [0.95, 0.65], frost: [0.65, 0.6], crows: [0.65, 0.65], stiff: [0.85, 0.85],
+  brokenrope: [0.7, 0.7], icytop: [0.8, 0.8], upside: [0.75, 0.75], hush: [0.9, 0.9],
+}
 
 /** Livelli di difficoltà: ognuno tiene anche le regole dei precedenti. */
 export interface Rules { target: number; moves: number; bronze: number; omens: number[]; start: number }
@@ -67,6 +70,8 @@ export interface Run {
   crows: number[]
   nextId: number
   stats: Stats
+  /** Questa alba ha aperto un livello nuovo. */
+  levelUp?: boolean
 }
 
 export interface Stats {
@@ -127,9 +132,8 @@ function makeBell(run: Run, kind: BellKind, note: number): Bell {
   return { id: run.nextId++, kind, note, grown: 0, rings: 0 }
 }
 
-export function targetFor(level: number, hour: number): number {
-  const rules = rulesFor(level)
-  let t = rules.target * TARGETS[Math.min(hour, HOURS) - 1]! * (rules.omens.includes(hour) ? OMEN_EASE : 1)
+export function targetFor(level: number, hour: number, omen: OmenId | null = null): number {
+  let t = rulesFor(level).target * TARGETS[Math.min(hour, HOURS) - 1]! * (omen ? OMEN_EASE[omen][hour > 6 ? 1 : 0] : 1)
   // Dopo l'alba la salita diventa sempre più ripida: prima o poi si cade.
   for (let h = HOURS + 1; h <= hour; h++) t *= 1.4 + 0.1 * (h - HOURS)
   const step = 10 ** Math.max(1, Math.floor(Math.log10(t)) - 1)
@@ -141,13 +145,17 @@ function startHour(run: Run): void {
   run.hour++
   run.phase = 'play'
   run.score = 0
-  run.target = targetFor(run.level, run.hour)
   run.pulled = []
   run.omen = run.omens[run.hour] ?? null
   if (run.endless && run.hour % 3 === 0) run.omen = pick(run.rng, OMENS[12]!)
+  run.target = targetFor(run.level, run.hour, run.omen)
   run.frozen = 1 + int(run.rng, 5)
   run.crows = []
-  if (run.omen === 'crows') run.crows = shuffle(run.rng, run.slots.flatMap((b, i) => (b ? [i] : []))).slice(0, 3).sort((a, b) => a - b)
+  if (run.omen === 'crows') {
+    // Un corvo ogni quattro campane, da 2 a 4: uno stormo fisso all'inizio zittirebbe mezza torre.
+    const hung = shuffle(run.rng, run.slots.flatMap((b, i) => (b ? [i] : [])))
+    run.crows = hung.slice(0, Math.min(4, Math.max(2, Math.round(hung.length / 4)))).sort((a, b) => a - b)
+  }
   run.moves = run.omen === 'stiff' ? 0 : rules.moves + (run.charms.includes('craft') ? CHARMS.craft.k : 0)
   run.free = 1
   deal(run)
@@ -298,10 +306,50 @@ export function ring(run: Run, rope: number): Pull | null {
   return p
 }
 
-/** Resta almeno una corda da tirare, anche pagandola? */
+/** Finite le corde, quanto bronzo manca per tirarne una di nuovo. 0 = una corda si può ancora tirare. */
+export function stranded(run: Run): number {
+  if (run.phase !== 'play' || run.free > 0) return 0
+  for (let r = 0; r < ROPES; r++) if (ropeCost(run, r) <= run.bronze) return 0
+  return COST.rope - run.bronze
+}
+
+/** La campana di cui si sentirebbe meno la mancanza, e quanto renderebbe la corda migliore senza di lei. */
+export function leastMissed(run: Run): { hook: number; score: number } {
+  const s: Scene = { ...scene(run), slots: [...run.slots], bronze: Math.max(0, run.bronze + 1 - COST.rope) }
+  const out = { hook: -1, score: -1 }
+  run.slots.forEach((b, hook) => {
+    if (!b) return
+    s.slots[hook] = null
+    for (let r = 0; r < ROPES; r++) {
+      if (run.omen === 'brokenrope' && r === 1) continue
+      const { score } = pull(s, r)
+      if (score > out.score) { out.hook = hook; out.score = score }
+    }
+    s.slots[hook] = b
+  })
+  return out
+}
+
+/** Si può andare avanti? Sì se una corda si può ancora tirare, oppure se fondendo qualche campana si trova il bronzo e il traguardo si raggiunge davvero. */
 function hopes(run: Run): boolean {
-  for (let r = 0; r < ROPES; r++) if (ropeCost(run, r) <= run.bronze) return true
-  return false
+  const g: Run = { ...run, slots: [...run.slots] }
+  let need = stranded(g), best = 0
+  if (!need) return true
+  for (; need > 0; need--) {
+    const { hook, score } = leastMissed(g)
+    if (hook < 0) return false
+    g.slots[hook] = null
+    g.bronze++
+    best = score
+  }
+  return run.score + best >= run.target
+}
+
+/** Chi non vuole fondere campane per un'ultima corda può chiudere qui la notte. */
+export function surrender(run: Run): boolean {
+  if (!stranded(run)) return false
+  run.phase = 'lost'
+  return true
 }
 
 /** Bronzo che si riceve finendo adesso l'ora. */

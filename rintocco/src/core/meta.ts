@@ -85,7 +85,7 @@ function reached(g: Goal, run: Run, p: Pull | null, dawns: number): boolean {
     case 'few': return !!p && p.cleared && p.bells <= g.n && p.hour >= 4
     case 'top': return !!p && new Set(p.rings.filter((r) => TOWERS[run.tower].hooks[r.hook]!.row === 0).map((r) => r.hook)).size >= g.n
     case 'kinds': return !!p && new Set(p.kinds).size >= g.n
-    case 'split': return !!p && Math.max(0, ...p.rings.map((r) => r.voice)) >= g.n
+    case 'split': return !!p && p.rings.filter((r) => !r.again && run.slots[r.hook]?.kind === 'twin').length >= g.n
     case 'fall': {
       let row = 0
       for (const [i, r] of (p?.rings ?? []).entries()) {
@@ -111,13 +111,15 @@ export function award(profile: Profile, run: Run, p: Pull | null): Prize[] {
   return now
 }
 
-/** L'alba: si apre il livello successivo. */
+/** L'alba: si apre il livello successivo. Rivincere la stessa notte del giorno non conta. */
 export function dawn(profile: Profile, run: Run): boolean {
+  if (run.daily && profile.daily[run.daily]?.dawn) return false
   profile.dawns++
   profile.won[run.tower] = Math.max(profile.won[run.tower] ?? 0, run.level)
-  if (run.daily || run.level < profile.level || profile.level >= LEVELS) return false
+  if (run.daily) { profile.daily[run.daily] = { ...(profile.daily[run.daily] ?? { hour: 0, score: 0, tries: 1 }), dawn: true }; return false }
+  if (run.level < profile.level || profile.level >= LEVELS) return false
   profile.level++
-  return true
+  return (run.levelUp = true)
 }
 
 /** Primati della partita. Restituisce quali sono nuovi. */

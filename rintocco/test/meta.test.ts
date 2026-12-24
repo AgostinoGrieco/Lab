@@ -46,6 +46,10 @@ test("l'alba apre i livelli uno alla volta, mai con la notte del giorno", () => 
   const day = dailyNight(p, '2026-12-24')
   assert.equal(dawn(p, day), false)
   assert.equal(p.dawns, 3)
+  assert.equal(dawn(p, dailyNight(p, '2026-12-24')), false)
+  assert.equal(p.dawns, 3, 'la stessa notte del giorno vinta due volte conta una volta sola')
+  dawn(p, dailyNight(p, '2026-12-25'))
+  assert.equal(p.dawns, 4)
 })
 
 test('la notte del giorno è uguale per tutti e cambia ogni giorno', () => {

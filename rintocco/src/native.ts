@@ -6,7 +6,10 @@ import { Preferences } from '@capacitor/preferences'
 import { Share } from '@capacitor/share'
 
 const native = Capacitor.isNativePlatform()
+const android = Capacitor.getPlatform() === 'android'
 const quiet = () => {}
+// Su iPhone gli scatti leggeri funzionano solo dopo questo avvio.
+if (native && !android) Haptics.selectionStart().catch(quiet)
 
 export const store = {
   async get(key: string): Promise<string | null> {
@@ -24,6 +27,8 @@ export const store = {
 
 export type Touch = 'tick' | 'light' | 'medium' | 'heavy' | 'good' | 'bad'
 const WEB_MS: Record<Touch, number | number[]> = { tick: 6, light: 10, medium: 18, heavy: 30, good: [14, 60, 24], bad: [20, 50, 20] }
+/** Su Android i colpetti già pronti durano 50-100 ms, un ronzio in una catena veloce: qui la durata si sceglie. */
+const ANDROID_MS: Record<Touch, number> = { tick: 10, light: 14, medium: 22, heavy: 36, good: 40, bad: 30 }
 let last = 0
 /** 0 = niente, 1 = lieve, 2 = piena: la forza del motorino cambia molto da un telefono all'altro. */
 export type Buzz = 0 | 1 | 2
@@ -37,10 +42,12 @@ export function touch(kind: Touch): void {
   if (now - last < 55 && (kind === 'tick' || kind === 'light')) return
   last = now
   if (!native) { const ms = WEB_MS[kind]; try { navigator.vibrate?.(buzz === 1 && typeof ms === 'number' ? Math.ceil(ms / 2) : ms) } catch { /* non tutti i browser la permettono */ } return }
-  if (buzz === 1) Haptics[kind === 'tick' ? 'selectionChanged' : 'impact']({ style: ImpactStyle.Light }).catch(quiet)
-  else if (kind === 'good' || kind === 'bad') Haptics.notification({ type: kind === 'good' ? NotificationType.Success : NotificationType.Warning }).catch(quiet)
+  const loud = buzz === 2
+  if (loud && (kind === 'good' || kind === 'bad')) Haptics.notification({ type: kind === 'good' ? NotificationType.Success : NotificationType.Warning }).catch(quiet)
+  else if (android) Haptics.vibrate({ duration: loud ? ANDROID_MS[kind] : Math.max(8, Math.round(ANDROID_MS[kind] / 2)) }).catch(quiet)
+  else if (!loud) (kind === 'tick' ? Haptics.selectionChanged() : Haptics.impact({ style: ImpactStyle.Light })).catch(quiet)
   else if (kind === 'tick') Haptics.selectionChanged().catch(quiet)
-  else Haptics.impact({ style: { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy }[kind] }).catch(quiet)
+  else Haptics.impact({ style: { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy, good: ImpactStyle.Medium, bad: ImpactStyle.Medium }[kind] }).catch(quiet)
 }
 
 /** `onBack` risponde sì se c'era qualcosa da chiudere; altrimenti si esce dall'app. */

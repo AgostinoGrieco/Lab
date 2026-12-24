@@ -1,6 +1,7 @@
 package app.rintocco.game;
 
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
@@ -50,11 +51,20 @@ public class MainActivity extends BridgeActivity {
 
     private void askForWebViewUpdate() {
         PackageInfo webView = WebView.getCurrentWebViewPackage();
+        if (webView == null) return;
         CharSequence name = webView.applicationInfo.loadLabel(getPackageManager());
         Uri store = Uri.parse("https://play.google.com/store/apps/details?id=" + webView.packageName);
         new AlertDialog.Builder(this)
             .setMessage(getString(R.string.old_webview, name))
-            .setPositiveButton(R.string.update, (dialog, which) -> startActivity(new Intent(Intent.ACTION_VIEW, store)))
+            .setPositiveButton(R.string.update, (dialog, which) -> open(store))
             .show();
+    }
+
+    private void open(Uri link) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, link));
+        } catch (ActivityNotFoundException e) {
+            // Senza Play Store né browser il link non si apre: l'avviso è già stato letto, il gioco non deve cadere.
+        }
     }
 }

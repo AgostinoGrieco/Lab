@@ -2,6 +2,7 @@
 import { Sound } from '../audio/audio.ts'
 import { dailyNight, dayKey, newProfile, record, startNight, type Prize, type Profile } from '../core/meta.ts'
 import { goOn, randomSeed, type Run } from '../core/run.ts'
+import { goodRun, mendProfile } from '../core/save.ts'
 import type { TowerId } from '../core/tower.ts'
 import type { BellKind } from '../core/types.ts'
 import { onBack, onSleep, setHaptics, store, touch, type Buzz } from '../native.ts'
@@ -19,14 +20,19 @@ export class App {
   root: HTMLElement
   stage: Stage
   sound = new Sound()
-  settings: Settings = { sfx: 0.9, music: 0.55, haptics: 2, fast: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, lang: systemLang() }
+  /** Si salva solo ciò che il giocatore ha scelto: lingua e movimento, se non li tocca, seguono il telefono. */
+  private chosen: Partial<Settings> = {}
+  private lessMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  settings!: Settings
   profile: Profile = newProfile()
   saved: Run | null = null
   private game: Game | null = null
   private base: HTMLElement
   private layer: HTMLElement
   private toasts: HTMLElement
-  private stack: { el: HTMLElement; closable: boolean }[] = []
+  private stack: { el: HTMLElement; closable: boolean; onBack?: (() => void) | undefined }[] = []
+  /** Dove stava la tastiera prima di aprire la prima schermata. */
+  private opener: Element | null = null
   private portraits = new Map<string, HTMLCanvasElement>()
   private dpr = Math.min(window.devicePixelRatio || 1, 2.5)
   private last = 0
@@ -42,15 +48,18 @@ export class App {
     this.toasts = h('div', { class: 'toasts', 'aria-live': 'polite' })
     root.replaceChildren(canvas, this.base, this.layer, this.toasts)
     this.stage = new Stage(canvas)
+    this.stage.onRestore = () => this.portraits.clear()
   }
 
   async boot(): Promise<void> {
     const read = async <T>(key: string): Promise<T | null> => { try { return JSON.parse((await store.get(key)) ?? 'null') as T | null } catch { return null } }
-    const [settings, profile, run] = await Promise.all([read<Settings>('settings'), read<Profile>('profile'), read<Run>('run')])
-    Object.assign(this.settings, settings)
-    if (profile?.v === 1) this.profile = { ...newProfile(), ...profile }
-    if (run?.v === 1) this.saved = run
+    const [settings, profile, run] = await Promise.all([read<Partial<Settings>>('settings'), read('profile'), read('run')])
+    const now = this.current()
+    for (const k of Object.keys(now) as (keyof Settings)[]) if (typeof settings?.[k] === typeof now[k]) Object.assign(this.chosen, { [k]: settings![k] })
+    this.profile = mendProfile(profile)
+    if (goodRun(run)) this.saved = run
     this.applySettings()
+    this.lessMotion.addEventListener('change', () => this.applySettings())
     this.home()
     window.addEventListener('resize', () => this.resize())
     window.addEventListener('pointerdown', () => { this.touched = performance.now(); this.sound.unlock() }, { capture: true })
@@ -181,7 +190,8 @@ export class App {
     this.stage.wire = 0
     this.game = new Game(this)
     this.base.replaceChildren(this.game.el)
-    this.game.open(run)
+    // Una notte che non si riesce ad aprire non deve chiudere fuori dal gioco: si torna all'inizio.
+    try { this.game.open(run) } catch (e) { console.error(e); this.home(true) }
   }
 
   onward(): void {
@@ -200,14 +210,18 @@ export class App {
     this.home(true)
   }
 
-  end(run: Run, won: boolean, newLevel = false): void {
+  end(run: Run): void {
+    const won = run.phase === 'won'
     this.root.classList.add('ended')
-    const fresh = record(this.profile, run)
+    // I premi sono elencati nella schermata finale: gli avvisi volanti la coprirebbero.
+    this.toasts.replaceChildren()
+    // La prima notte tutto sarebbe un primato: non vuol dire niente.
+    const records = record(this.profile, run), fresh = this.profile.nights > 1 ? records : []
     this.saveProfile()
     if (won) { this.stage.moodTo = 1; this.stage.litTo = 1; this.sound.setMood(1); this.sound.play('win'); this.stage.fireworks(7); touch('good') }
     else { this.dropRun(); this.sound.play('lose') }
     this.stage.plan = null
-    const show = () => this.push(endScreen(this, run, won, newLevel, fresh), false)
+    const show = () => this.push(endScreen(this, run, won, fresh), false, () => this.home())
     if (won) wait(1700).then(() => { if (this.game?.run === run) show() })
     else show()
   }
@@ -227,10 +241,12 @@ export class App {
 
   // ───────────── schermate sopra le altre ─────────────
 
-  push(el: HTMLElement, closable = true): void {
+  /** `onBack` = che cosa fa il tasto indietro sulle schermate che non si possono semplicemente chiudere. */
+  push(el: HTMLElement, closable = true, onBack?: () => void): void {
     const wrap = h('div', { class: 'over' }, el)
     if (closable) wrap.addEventListener('click', (e) => { if (e.target === wrap) this.back() })
-    this.stack.push({ el: wrap, closable })
+    if (!this.stack.length) this.opener = document.activeElement
+    this.stack.push({ el: wrap, closable, onBack })
     this.layer.append(wrap)
     this.focus()
   }
@@ -248,17 +264,30 @@ export class App {
     for (const s of this.stack) s.el.inert = s.el !== top
     const box = top?.firstElementChild as HTMLElement | undefined
     if (box) { box.tabIndex = -1; box.focus({ preventScroll: true }) }
+    else if (this.opener instanceof HTMLElement && this.opener.isConnected) this.opener.focus({ preventScroll: true })
   }
   private closeAll(): void { while (this.stack.length) this.pop() }
 
   /** Tasto indietro del telefono e freccia delle schermate. Falso = non c'era niente da chiudere. */
   back(): boolean {
     const top = this.stack.at(-1)
-    if (top) { if (top.closable) { this.sound.play('back'); this.pop(); if (!this.stack.length && !this.game) this.refreshTitle() } return true }
+    if (top) {
+      if (top.onBack) top.onBack()
+      else if (top.closable) {
+        this.sound.play('back')
+        this.pop()
+        if (!this.stack.length && !this.game) {
+          // La schermata iniziale si rifà da capo (premi visti, lingua): chi usa la tastiera ritrova il pulsante di prima.
+          const buttons = () => [...this.base.querySelectorAll('button')], nth = buttons().findIndex((b) => b === this.opener)
+          this.home()
+          buttons()[nth]?.focus({ preventScroll: true })
+        }
+      }
+      return true
+    }
     if (this.game) { this.game.back(); return true }
     return false
   }
-  private refreshTitle(): void { if (!this.game) this.home() }
 
   openPause(): void { this.sound.play('tap'); this.push(pauseScreen(this)) }
 
@@ -270,14 +299,14 @@ export class App {
     setTimeout(() => el.remove(), 3600)
   }
   prizes(list: Prize[]): void {
-    list.forEach((p, i) => setTimeout(() => { this.sound.play('unlock'); touch('good'); this.toast(`${t('unlocked')}: ${prizeName(p)}`, prizeArt(this, p, 44)) }, i * 700))
+    list.forEach((p, i) => setTimeout(() => { if (this.root.classList.contains('ended')) return; this.sound.play('unlock'); touch('good'); this.toast(`${t('unlocked')}: ${prizeName(p)}`, prizeArt(this, p, 44)) }, i * 700))
   }
   see(id: string): void { if (!this.profile.seen.includes(id)) { this.profile.seen.push(id); this.saveProfile() } }
 
   portrait(kind: BellKind, note: number, px: number, locked = false): HTMLCanvasElement {
     const key = `${kind}${note}${px}${locked}`
     let src = this.portraits.get(key)
-    if (!src) { src = this.stage.portrait(kind, note, px, locked); this.portraits.set(key, src) }
+    if (!src) { src = this.stage.portrait(kind, note, px, locked); if (!this.stage.lost) this.portraits.set(key, src) }
     const c = h('canvas', { width: src.width, height: src.height, class: 'portrait' })
     c.getContext('2d')!.drawImage(src, 0, 0)
     return c
@@ -289,18 +318,24 @@ export class App {
   private dropRun(): void { this.saved = null; store.remove('run') }
   saveProfile(): void { store.set('profile', JSON.stringify(this.profile)) }
 
-  applySettings(): void {
-    const s = this.settings
+  private current(): Settings {
+    return { sfx: 0.9, music: 0.55, haptics: 2, fast: false, calm: this.lessMotion.matches, lang: systemLang(), ...this.chosen }
+  }
+  choose<K extends keyof Settings>(key: K, value: Settings[K]): void {
+    this.chosen[key] = value
+    store.set('settings', JSON.stringify(this.chosen))
+    this.applySettings()
+  }
+  private applySettings(): void {
+    const s = (this.settings = this.current())
     setLang(s.lang)
     setHaptics(s.haptics)
     this.sound.setVolumes({ sfx: s.sfx, music: s.music })
     this.stage.calm = s.calm
     this.root.classList.toggle('calm', s.calm)
-    store.set('settings', JSON.stringify(s))
   }
   switchLang(l: Lang): void {
-    this.settings.lang = l
-    this.applySettings()
+    this.choose('lang', l)
     const depth = this.stack.length, run = this.game?.run
     this.sound.play('tap')
     // Si ricostruisce tutto nella nuova lingua, restando dove si era.

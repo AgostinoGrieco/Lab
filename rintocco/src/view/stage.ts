@@ -20,7 +20,7 @@ const NOTE_SIZE = [1, 0.94, 0.87, 0.81, 0.75]
 const noteSize = (b: { kind: BellKind; note: number }) => (b.kind === 'fork' ? 0.92 : NOTE_SIZE[b.note - 1]!)
 /** Dal gancio al centro della campana, in passi. */
 const DROP = 0.42
-const CREAM = srgb('#fff3dc'), GOLD = srgb('#ffd34d'), BRASS = srgb('#e8a33a'), INK = srgb('#2a1240'), ICE = srgb('#cfeaff')
+const CREAM = srgb('#fff3dc'), GOLD = srgb('#ffd34d'), BRASS = srgb('#e8a33a'), INK = srgb('#2a1240'), ICE = srgb('#cfeaff'), EMBER = srgb('#ff7a2e')
 const GRIPS = [srgb('#e4556b'), srgb('#d99a1e'), srgb('#1f9e9a')]
 const flatOf = (note: number): Rgb => NOTE_FLAT[note - 1] ?? CREAM
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
@@ -69,7 +69,8 @@ export class Stage {
   rope = 1
   plan: Pull | null = null
   picked = -1
-  drag: { id: number; x: number; y: number; hook: number; reach: number } | null = null
+  /** `melts` = viene dal vassoio: lasciata su un gancio occupato fonde la campana che c'era. */
+  drag: { id: number; x: number; y: number; hook: number; reach: number; melts?: boolean } | null = null
 
   private gl!: GL
   private back!: Backdrop
@@ -94,8 +95,12 @@ export class Stage {
     this.canvas = canvas
     this.start()
     canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())
-    canvas.addEventListener('webglcontextrestored', () => { this.start(); this.layout(this.f) })
+    canvas.addEventListener('webglcontextrestored', () => { this.start(); this.layout(this.f); this.onRestore() })
   }
+
+  /** Il telefono si è ripreso la scheda grafica: finché non la ridà non si disegna niente. */
+  get lost(): boolean { return this.gl.isContextLost() }
+  onRestore = (): void => {}
 
   /** Crea tutto ciò che vive nella scheda grafica. Si ripete se il telefono la libera. */
   private start(): void {
@@ -148,8 +153,10 @@ export class Stage {
   center(i: number): [number, number] { return i < 0 ? [this.ropeX(-i - 1), this.ropeTop()] : [this.hookX(i), this.hookY(i) + DROP * this.S] }
   ropeX(r: number): number { return this.x0 + this.tower.ropes[r]!.x * this.S }
   ropeTop(): number { return this.y0 + (this.tower.ropes[0]!.y + DROP) * this.S }
-  private gripLen(): number { return clamp((this.f.tray - this.ropeTop()) * 0.46, 30, 62) }
-  private gripTop(r: number): number { return this.ropeTop() + clamp((this.f.tray - this.ropeTop()) * 0.2, 12, 34) + this.ropes[r]!.y }
+  private gripLen(): number { return clamp((this.f.tray - this.ropeTop()) * 0.46, 24, 62) }
+  private gripTop(r: number): number { return this.ropeTop() + clamp((this.f.tray - this.ropeTop()) * 0.2, 9, 34) + this.ropes[r]!.y }
+  /** Il capo libero sotto l'impugnatura: sugli schermi bassi si accorcia, per non finire sulla scritta. */
+  private tailLen(): number { const z = this.f.tray - this.ropeTop(); return clamp(z - clamp(z * 0.2, 9, 34) - this.gripLen() - 8, 6, 16) }
 
   /** Altezza del cavo della fila r nel punto x: pende un po' e vibra come una corda vera. */
   private hangY(r: number, x: number): number {
@@ -481,7 +488,7 @@ export class Stage {
       const row = a.hook >= 0 ? this.tower.hooks[a.hook]!.row : 8
       list.push({
         kind: a.kind, x: a.x, y: a.y, size, depth: held ? 0.95 : a.tray >= 0 ? 0.75 : 0.1 + row * 0.06, swing: -a.a, tip, loose: clamp(-a.la, -0.62, 0.62),
-        flash, mute: Math.max(a.mute, out), digit: a.kind === 'fork' ? 6 : a.note, color: a.kind === 'fork' ? NEUTRAL : NOTE_RGB[a.note - 1]!,
+        flash, mute: Math.max(a.mute, out), digit: a.kind === 'fork' ? 6 : a.note, ink: a.pose ? 1 : 1 / (a.tray >= 0 && !held ? 0.55 + 0.45 * noteSize(a) : noteSize(a)), color: a.kind === 'fork' ? NEUTRAL : NOTE_RGB[a.note - 1]!,
       })
     }
     return list
@@ -504,9 +511,9 @@ export class Stage {
       b.ring(x, y, rr + 0.8, 3, solid(BRASS.map((v) => v * 0.55) as Rgb, 0.9))
       b.ring(x, y, rr, 1.9, solid(BRASS))
       if (this.drag || this.picked >= 0) {
-        const [cx, cy] = this.center(i), on = i === hot
-        if (!this.actorAt(i) || on) b.ring(cx, cy, S * (on ? 0.42 : 0.3) * (1 + 0.03 * Math.sin(this.time * 5 + i)), on ? 2.4 : 1.3, solid(on ? GOLD : CREAM, on ? 0.95 : 0.4))
-        if (!this.actorAt(i)) b.dot(cx, cy, S * (on ? 0.42 : 0.3), solid(CREAM, on ? 0.18 : 0.07))
+        const [cx, cy] = this.center(i), on = i === hot, taken = !!this.actorAt(i)
+        if (!taken || on) b.ring(cx, cy, S * (on ? 0.42 : 0.3) * (1 + 0.03 * Math.sin(this.time * 5 + i)), on ? (taken ? 3.4 : 2.4) : 1.3, solid(on ? (taken && this.drag?.melts ? EMBER : GOLD) : CREAM, on ? 0.95 : this.picked >= 0 ? 0.7 : 0.4))
+        if (!taken) b.dot(cx, cy, S * (on ? 0.42 : 0.3), solid(CREAM, on ? 0.18 : 0.07))
       }
     }
     if (this.drag && hot >= 0 && this.drag.reach > 0) {
@@ -567,7 +574,7 @@ export class Stage {
   }
 
   private drawRopes(b: Batch): void {
-    const y0 = this.ropeTop(), len = this.gripLen(), W = clamp(this.S * 0.115, 7, 10.5)
+    const y0 = this.ropeTop(), len = this.gripLen(), tail = this.tailLen(), W = clamp(this.S * 0.115, 7, 10.5)
     this.ropes.forEach((r, i) => {
       const x = this.ropeX(i), dead = r.cost === Infinity && this.omen === 'brokenrope' && i === 1
       const used = r.cost > 0 && r.cost < Infinity, sleepy = r.cost === Infinity && !dead
@@ -587,13 +594,13 @@ export class Stage {
       for (let k = 0; k <= 4; k++) { const t = k / 4; pts.push(x + sw * t * t * 0.4, y0 + (gy - y0) * t) }
       for (let k = 0; k <= n; k++) { const t = k / n; grip.push(x + sw * (0.4 + 0.6 * t), gy + len * t) }
       b.line(pts, 2.5, rope, 5)
-      b.line([grip[n * 2]!, gy + len - 2, x + sw * 1.15, gy + len + 15], 2.3, rope, 5, { from: 40 })
-      b.dot(x + sw * 1.15, gy + len + 16, 3.4, rope)
-      const chosen = this.rope === i && !used && !sleepy
+      b.line([grip[n * 2]!, gy + len - 2, x + sw * 1.15, gy + len + tail - 1], 2.3, rope, 5, { from: 40 })
+      b.dot(x + sw * 1.15, gy + len + tail, 3.4, rope)
+      const chosen = this.rope === i && !sleepy
       if (chosen) b.line(grip, W * 2.6, light(GOLD, 0.35 + 0.12 * Math.sin(this.time * 4)), 1)
       const c = GRIPS[i]!, dim = used ? 0.5 : sleepy ? 0.8 : 1
       b.line(grip, (t) => { const e = Math.min(t, 1 - t) / 0.16; return W * (e < 1 ? Math.sqrt(1 - (1 - e) ** 2) * 0.86 + 0.14 : 1) }, solid(c.map((v) => v * dim) as Rgb), 6)
-      if (chosen && !r.held) {
+      if (chosen && !used && !r.held) {
         // Le frecce scendono ai lati: sotto la corda c'è la riga col piano della melodia.
         const t = (this.time * 0.8) % 1, ay = gy + len * (0.2 + 0.5 * t), c = solid(GOLD, Math.sin(t * Math.PI))
         for (const k of [-1, 1]) { const ax = x + k * W * 2.5; b.line([ax - 5, ay, ax, ay + 5, ax + 5, ay], 1.7, c) }
