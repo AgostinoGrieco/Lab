@@ -79,7 +79,7 @@ export function geoPunti(senza = []) {
     for (const [a, b] of PUNTI[k]) { const g = base.clone(), f = k === 1 ? 1.3 : 1; g.scale(f, 1, f); g.applyQuaternion(q); const p = n.clone().multiplyScalar(LATO / 2 - 0.003).addScaledVector(u, a * passo).addScaledVector(v, b * passo); g.translate(p.x, p.y, p.z); pezzi.push(tinta(g, '#ffffff', 1)); } }
   return mergeGeometries(pezzi);
 }
-// faccia forgiata: piastra d'argento coi punti scuri, si riconosce sul dado blu e su quello ambra
+// faccia forgiata: piastra d'argento coi punti scuri, si riconosce sul dado blu e su quello arancio
 export function geoPiastra(k) {
   const s = new T.Shape(), h = 0.268, r = 0.075; s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r); s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h); s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r); s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
   const g = new T.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.008, bevelSegments: 2, curveSegments: 4 }); g.rotateX(-Math.PI / 2); g.translate(0, LATO / 2 - 0.006, 0);

@@ -42,7 +42,8 @@ jobs:
       - run: node strumenti/controlla.js && node strumenti/controlla-testi.js
       - run: npm run build
 
-  # Costruisce l'app e la usa col dito su un telefono e su un pieghevole simulati.
+  # Costruisce l'app e la usa col dito su telefoni simulati: uno nuovo, un pieghevole, uno del 2022 e uno troppo vecchio.
+  # Il disegno lo fa un programma, non una scheda grafica vera: ogni telefono ne usa uno diverso, così un difetto del simulatore non si scambia per un difetto del gioco.
   android:
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -50,8 +51,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: telefono, api: '36', modello: pixel_7, piega: '' }
-          - { nome: pieghevole, api: '36', modello: pixel_fold, piega: '1' }
+          - { nome: telefono, api: '36', modello: pixel_7, grafica: lavapipe, piega: '', solo: '' }
+          - { nome: pieghevole, api: '36', modello: pixel_fold, grafica: swiftshader, piega: '1', solo: '' }
+          - { nome: del-2022, api: '33', modello: pixel_4, grafica: swiftshader, piega: '', solo: '' }
+          - { nome: confronto, api: '36', modello: pixel_7, grafica: swangle, piega: '', solo: menu }
+          - { nome: vecchio, api: '30', modello: pixel_2, grafica: swiftshader, piega: '', solo: vecchio }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -65,7 +69,7 @@ jobs:
       - name: Costruisce l'app di prova e quella per il Play Store (senza firma)
         run: |
           mkdir -p ../foto
-          ./gradlew --no-daemon assembleDebug ${{ matrix.piega == '' && 'bundleRelease' || '' }}
+          ./gradlew --no-daemon assembleDebug ${{ matrix.nome == 'telefono' && 'bundleRelease' || '' }}
           (find app/build/outputs -name '*.apk' -o -name '*.aab') | xargs ls -la | tee ../foto/misure.txt
         working-directory: giochi/rollburg/android
       - name: Accende il telefono simulato
@@ -78,11 +82,11 @@ jobs:
           # Chi crea il telefono e chi lo accende devono guardare nella stessa cartella.
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name prova --package "$immagine" --device ${{ matrix.modello }}
-          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swangle -memory 3072 > foto/emulatore.log 2>&1 &
+          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu ${{ matrix.grafica }} -memory 3072 > foto/emulatore.log 2>&1 &
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0' || { cat foto/emulatore.log; exit 1; }
           sleep 45
       - name: Gioca col dito
-        env: { PIEGA: '${{ matrix.piega }}' }
+        env: { PIEGA: '${{ matrix.piega }}', SOLO: '${{ matrix.solo }}' }
         run: node strumenti/telefono/prova-android.mjs android/app/build/outputs/apk/debug/app-debug.apk foto | tee foto/prova.log
       - if: always()
         run: timeout 30 adb logcat -d -t 4000 > foto/telefono.log || true

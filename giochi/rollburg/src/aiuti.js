@@ -25,3 +25,32 @@ export function anteprima(p, k, d) {
   const tipo = q >= 0 ? 'batte' : w === 0 ? 'fonda' : w === io ? (n > b ? 'cresce' : 'niente') : presa ? 'conquista' : 'niente';
   return { ...base, tipo, presa, era: b };
 }
+
+// dove può arrivare il dado k coi rotolamenti che restano: per ogni casella la strada migliore, e se in fondo prende qualcosa
+export function arrivi(p, k, massimo = 5) {
+  const io = p.di(k), conto = () => { const [a, b] = p.punti(); return io === 1 ? a - b : b - a; }, prima = conto(), r = new Map(), via = [];
+  (function avanti() {
+    for (let d = 0; d < 4; d++) {
+      const a = anteprima(p, k, d); if (!a || a.tipo === 'mio' || a.tipo === 'chiuso') continue;
+      const qui = p.n, presa = !!a.presa || a.tipo === 'batte'; p.gioca(k * 4 + d); via.push(d); const resa = conto() - prima, v = r.get(a.c);
+      if (!v || (presa !== v.presa ? presa : resa !== v.resa ? resa > v.resa : via.length < v.via.length)) r.set(a.c, { via: [...via], presa, resa, n: a.n });
+      if (p.turno === io && !p.finita && via.length < massimo) avanti();
+      via.pop(); p.annulla(qui);
+    }
+  })();
+  return r;
+}
+// il turno di chi deve muovere, guardando tutte le strade: quanti paesi può togliere al massimo e il miglior punteggio che può raggiungere
+export function risposta(p) {
+  const chi = p.turno, conto = () => { const [a, b] = p.punti(); return chi === 1 ? [a, b] : [b, a]; }, [, tuoi] = conto(), visti = new Set(), buf = new Uint8Array(64); let toglie = 0, meglio = conto();
+  (function avanti() {
+    for (const m of buf.slice(0, p.legali(buf))) {
+      const qui = p.n; p.gioca(m); const [s, i] = conto(); toglie = Math.max(toglie, tuoi - i); if (s - i > meglio[0] - meglio[1]) meglio = [s, i];
+      if (p.turno === chi && !p.finita && !visti.has(p.impronta)) { visti.add(p.impronta); avanti(); }
+      p.annulla(qui);
+    }
+  })();
+  return { toglie, meglio };
+}
+// quali numeri fanno cadere il paese su una casella
+export const cade = (p, c) => [1, 2, 3, 4, 5, 6].filter((n) => batte(n, difesa(p.numero(c), p.segni(c))));

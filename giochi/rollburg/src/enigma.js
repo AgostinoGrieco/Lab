@@ -9,6 +9,7 @@ import { vibra } from './telefono.js';
 export const stelle = (passi, minimo) => (passi <= minimo ? 3 : passi <= minimo + 2 ? 2 : 1);
 
 export class Enigma extends Tavolo {
+  guida = false;
   faiAlto() {
     return h('header.alto', {}, this.bPausa = bottone('tondo', icona('pausa'), () => this.apriPausa(), { 'aria-label': t('pausa') }), h('div.punteggio.enigma', {}, this.titoloT = h('b'), this.sottoT = h('span')),
       this.bAiuto = bottone('tondo', icona('lampada'), () => this.aiuta(), { 'aria-label': t('aiuto') }));

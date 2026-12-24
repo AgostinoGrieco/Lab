@@ -5,6 +5,7 @@ import { t } from './testi.js';
 import { M, salva } from './memoria.js';
 import { REGIONI, TERRE, defViaggio, proposte, facceRivale } from './viaggio.js';
 import { faccia, piantina } from './figure.js';
+import { volto } from './volti.js';
 import { suona } from './suoni.js';
 
 export const statoRegione = (r) => (M.viaggio[REGIONI[r].id] ||= { passo: 0, facce: [], margini: {}, giro: 0, perse: 0 });
@@ -28,7 +29,7 @@ const mieFacce = (r, i) => statoRegione(r).facce.slice(0, i);
 S.terra = (r, i) => {
   const R = REGIONI[r], s = statoRegione(r), c = R.terre[i], mie = mieFacce(r, i), sue = facceRivale(r, i), { def } = defViaggio(r, i, mie), calmo = i === s.passo && s.perse >= 2 && c.liv > 1; let meno = false;
   const scelta = calmo && bottone('scelta', [h('span', {}, t('piuCalmo'), h('small', {}, t('piuCalmoT')))], (e) => { meno = !meno; e.currentTarget.setAttribute('aria-pressed', String(meno)); suona('tasto'); }, { 'aria-pressed': 'false' });
-  apriFoglio([h('div.testaterra', {}, piantina(def, R.id), h('div', {}, h('h2', {}, `${t(R.id)} ${i + 1}`), h('p', {}, `${t('contro')} ${t('l' + c.liv)}`), h('p', {}, t('giriN', c.giri)), c.citta ? h('p.chiave', {}, h('i.oro'), t('cittaT')) : null, c.liberi ? h('p.chiave', {}, h('i.grigio'), t('liberiT')) : null)),
+  apriFoglio([h('div.testaterra', {}, piantina(def, R.id), h('div', {}, h('h2', {}, `${t(R.id)} ${i + 1}`), h('p.contro', {}, volto(c.liv, 'normale', 30), t('con' + c.liv)), h('p', {}, t('giriN', c.giri)), c.citta ? h('p.chiave', {}, h('i.oro'), t('cittaT')) : null, c.liberi ? h('p.chiave', {}, h('i.grigio'), t('liberiT')) : null)),
     i > 0 || sue.length ? h('div', {}, h('div.etichetta', {}, t('tueFacce')), rigaFacce(mie, 1, c.dadi)) : null, sue.length ? h('div', {}, h('div.etichetta', {}, t('sueFacce')), rigaFacce(sue, 2, c.dadi)) : null, h('p.spiega', { hidden: true }), scelta,
     bottone('primo.pieno', t('gioca'), clic(() => S.giocaTerra(r, i, meno)))]);
 };

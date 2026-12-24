@@ -11,6 +11,8 @@ const RICETTE = {
   rotola: (sr) => { const b = buf(0.24, sr); colpo(b, sr, 26, 0.16, 0, 0.12); return modi(b, sr, [[410, 0.35], [690, 0.18]], 3.2, 0.5, 0.01); },
   posa: (sr) => modi(modi(colpo(buf(0.16, sr), sr, 2.5, 0.5), sr, [[930, 1], [1790, 0.5], [2850, 0.25]], 3.2, 0.7), sr, [[310, 0.9], [505, 0.5]], 3.4, 0.9),
   batte: (sr) => modi(modi(colpo(buf(0.3, sr), sr, 6, 0.9), sr, [[190, 1], [330, 0.7], [610, 0.3]], 6, 1), sr, [[1500, 0.4], [2650, 0.2]], 10, 0.6),
+  // l'1 che batte il 6: botta, fischio che sale e ricade, due note di festa
+  gigante: (sr) => { const b = modi(modi(colpo(buf(1.35, sr), sr, 6, 0.9), sr, [[190, 1], [330, 0.7], [610, 0.3]], 6, 1), sr, [[1500, 0.4], [2650, 0.2]], 10, 0.5), L = 0.62; let fase = 0; for (let i = 0; i < L * sr; i++) { const u = i / sr / L, f = 460 + 980 * Math.sin(Math.PI * (0.08 + 0.84 * u)); fase += 2 * Math.PI * f / sr; b[i + Math.floor(0.07 * sr)] += 0.2 * Math.sin(Math.PI * u) * (Math.sin(fase) + 0.18 * Math.sin(2 * fase)); } modi(b, sr, [[783.99, 1], [1568, 0.35], [2352, 0.12]], 120, 0.42, 0.8); return modi(b, sr, [[1046.5, 1], [2093, 0.35], [3140, 0.12]], 170, 0.46, 0.92); },
   conquista: (sr) => { const b = buf(0.95, sr); modi(b, sr, [[587.33, 1], [1174.7, 0.4], [1762, 0.15]], 110, 0.5); modi(b, sr, [[880, 1], [1760, 0.35], [2640, 0.12]], 130, 0.5, 0.075); return b; },
   crolla: (sr) => { const b = buf(0.5, sr); for (let i = 0; i < 9; i++) colpo(b, sr, 14, 0.5 - i * 0.04, i * 0.03 + rnd() * 0.02, 0.18); return modi(b, sr, [[150, 0.8], [240, 0.5]], 9, 0.6); },
   cannone: (sr) => { const b = buf(0.6, sr); colpo(b, sr, 150, 1, 0, 0.09); return modi(b, sr, [[78, 1], [118, 0.6]], 12, 1.1); },
@@ -25,7 +27,7 @@ function prepara(n) { if (B[n] || !ctx) return B[n]; const sr = ctx.sampleRate, 
 export function sveglia() { // si può accendere solo dopo un tocco
   if (!acceso) return; try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); uscita = ctx.createGain(); uscita.gain.value = 0.5; const l = ctx.createDynamicsCompressor(); uscita.connect(l); l.connect(ctx.destination); setTimeout(() => ['posa', 'rotola', 'conquista', 'fonda3', 'fonda4', 'fonda5', 'fonda6'].forEach(prepara), 60); } if (ctx.state !== 'running') ctx.resume(); } catch { ctx = null; }
 }
-const VOL = { tasto: 0.35, scelta: 0.4, rotola: 0.4, posa: 0.6, batte: 0.95, conquista: 0.55, crolla: 0.7, cannone: 0.9, mura: 0.7, oro: 0.5, no: 0.45, vittoria: 0.8, sconfitta: 0.6 };
+const VOL = { tasto: 0.35, scelta: 0.4, rotola: 0.4, posa: 0.6, batte: 0.95, gigante: 0.95, conquista: 0.55, crolla: 0.7, cannone: 0.9, mura: 0.7, oro: 0.5, no: 0.45, vittoria: 0.8, sconfitta: 0.6 };
 export function suona(n, x) { if (!acceso || !ctx || ctx.state !== 'running') return; if (n === 'fonda') n = 'fonda' + (x || 1); const b = prepara(n); if (!b) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = 1 + (Math.random() - 0.5) * 0.03; g.gain.value = VOL[n] ?? 0.55; s.connect(g); g.connect(uscita); s.start(); }
 export function accendi(si) { acceso = si; if (!si && ctx) ctx.suspend(); else if (si) sveglia(); }
 export const RICETTE_PER_PROVA = RICETTE;

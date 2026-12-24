@@ -19,6 +19,7 @@ import { REGIONI } from './viaggio.js';
 import { avviaNegozio } from './negozio.js';
 import './info.js';
 import { riquadroSfuggita } from './dopo.js';
+import { volto } from './volti.js';
 import { quante } from './fucina.js';
 import { segna as segnaForza } from './forza.js';
 
@@ -56,8 +57,8 @@ const gruppo = (voci, scelto, nome, fatto) => { const b = voci.map((v) => botton
 function sceglie(titolo, livelli, gioca) {
   if (M.forgiati && !M.sbloccato) M.forgiati = false; const torna = () => { S.inizio(); titolo === 'due' ? S.due() : S.libera(); }, cambia = bottone('testuale', '', clic(() => S.fucina(torna))), mostraF = () => { cambia.hidden = !M.forgiati; cambia.textContent = `${t('facceN', quante())}: ${t('cambiaF').toLowerCase()}`; }; mostraF();
   const dadi = gruppo([false, true], M.forgiati, (v) => (v ? [t('forgiati'), M.sbloccato ? null : icona('lucchetto', 16)] : t('lisci')), (v) => { if (v && !M.sbloccato) { M.forgiati = false; return S.negozio(torna); } M.forgiati = v; mostraF(); });
-  const spiega = h('p.spiega', {}, t('tipo_' + (M.ultimaTerra || 'prato')));
-  apriFoglio([h('h2', {}, t(titolo)), livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.scelte.due', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => h('span', {}, t('l' + i), h('small', {}, M.giocate[i] ? t('vinteSu', M.vinte[i] || 0, M.giocate[i]) : t('l' + i + 'd'))), (v) => { M.ultimoLivello = v; }))),
+  const spiega = h('p.spiega', {}, t('tipo_' + (M.ultimaTerra || 'prato'))), chi = h('p.spiega.chi'), presenta = (i) => chi.replaceChildren(h('b', {}, t('l' + i)), ': ' + t('l' + i + 'd') + (M.giocate[i] ? ', ' + t('vinteSu', M.vinte[i] || 0, M.giocate[i]) : '')); presenta(M.ultimoLivello);
+  apriFoglio([h('h2', {}, t(titolo)), livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.visi', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => [volto(i, 'normale', 44), volto(i, 'felice', 44), h('span', {}, t('l' + i))], (v) => { M.ultimoLivello = v; presenta(v); })), chi),
     h('div', {}, h('div.etichetta', {}, t('terra')), h('div.file', {}, gruppo(Object.keys(TIPI), M.ultimaTerra || 'prato', (k) => t(k), (v) => { M.ultimaTerra = v; spiega.textContent = t('tipo_' + v); })), spiega), h('div', {}, h('div.etichetta', {}, t('dadi')), h('div.file.dueF', {}, dadi), cambia),
     bottone('primo.pieno', t('gioca'), clic(() => { const comincia = (M.volte = (M.volte || 0) + 1) % 2 ? 1 : 2; gioca(terraLibera(M.ultimaTerra || 'prato', comincia, M.forgiati ? structuredClone(M.fucina) : null)); }))]);
 }
@@ -76,12 +77,12 @@ S.impostazioni = () => { const altra = linguaOra() === 'it' ? 'en' : 'it'; apriF
 function esito(e) {
   if (e.enigma) return esitoEnigma(e); const { vince, mio, punti, cfg } = e, d = Math.abs(punti[0] - punti[1]);
   if (cfg.tipo === 'prima') M.lezioni = 9; const forgia = cfg.tipo === 'viaggio' && chiudiTerra(cfg, mio, punti); if (cfg.tipo === 'libera') { M.giocate[cfg.livello] = (M.giocate[cfg.livello] || 0) + 1; if (mio) M.vinte[cfg.livello] = (M.vinte[cfg.livello] || 0) + 1; segnaForza(M.forzaDati, cfg.livello, mio); M.fila = M.filaL === cfg.livello && M.fila > 0 === mio ? M.fila + (mio ? 1 : -1) : mio ? 1 : -1; M.filaL = cfg.livello; } if (cfg.tipo !== 'prova') M.partita = null; salva();
-  const titolo = cfg.livello ? (mio ? t('vinto') : t('perso')) : t('vinceP', t(vince === 1 ? 'cobalto' : 'ambra'));
+  const titolo = cfg.livello ? (mio ? t('vinto') : t('perso')) : t('vinceP', t(vince === 1 ? 'blu' : 'arancio'));
   const ancora = () => { if (cfg.tipo === 'prima') return S.viaggio(); if (cfg.tipo === 'prova') return apriTavolo(app.tavolo, { ...cfg, tipo: cfg.origine, salva: undefined }); apriTavolo(app.tavolo, { ...cfg, ...terraLibera(cfg.ambiente, 3 - (cfg.def.comincia || 1), cfg.def.dadi.filter((d) => d.p === 1).map((d) => d.facce)) }); };
   const tasti = cfg.tipo === 'prova' && cfg.r !== undefined ? [bottone('primo.pieno', t('mappa'), clic(() => S.viaggio()))] : cfg.tipo !== 'viaggio' ? [bottone('secondo', t('casa'), clic(() => S.inizio())), bottone('primo', t(cfg.tipo === 'prima' ? 'avanti' : 'ancora'), clic(ancora))] : forgia ? [bottone('primo.pieno', t('forgia'), clic(() => S.forgia(cfg.r)))] : mio ? [bottone('primo.pieno', t('mappa'), clic(() => S.viaggio()))] : [bottone('secondo', t('mappa'), clic(() => S.viaggio())), bottone('primo', t('riprova'), clic(() => { S.viaggio(); S.terra(cfg.r, cfg.i); }))];
-  // due vittorie di fila: si propone il rivale più forte; tre sconfitte: quello più tranquillo
-  const passo = cfg.tipo !== 'libera' ? 0 : M.fila >= 2 && cfg.livello < LIVELLI.length ? 1 : M.fila <= -3 && cfg.livello > 1 ? -1 : 0, altro = passo && bottone((passo > 0 ? 'primo' : 'secondo') + '.pieno', t('prova', t('l' + (cfg.livello + passo))), clic(() => { cfg.livello = M.ultimoLivello = cfg.livello + passo; ancora(); })); if (passo > 0) tasti[1].className = 'secondo';
-  apriFoglio([h('div.esito', {}, h('h2', {}, titolo), h('p', {}, d === 0 ? t('aPari') : d === 1 ? t('distaccoUno') : t('distacco', d))), h('div.tabellone', {}, h('span', {}, h('i.gettone.g1'), punti[0]), h('u', {}, '–'), h('span', {}, punti[1], h('i.gettone.g2'))), cfg.tipo === 'prova' ? h('p.prova', {}, t('eraProva')) : null, cfg.livello && cfg.tipo !== 'prima' ? riquadroSfuggita(e) : null, passo > 0 ? h('p.prova', {}, t('dueDiFila', t('l' + cfg.livello))) : null, altro || null, h('div.bottoni', {}, tasti)], { velo: false, chiudibile: false });
+  // due vittorie di fila: si propone il rivale più forte; due sconfitte: quello più tranquillo
+  const passo = cfg.tipo !== 'libera' ? 0 : M.fila >= 2 && cfg.livello < LIVELLI.length ? 1 : M.fila <= -2 && cfg.livello > 1 ? -1 : 0, altro = passo && bottone((passo > 0 ? 'primo' : 'secondo') + '.pieno', t('prova', t('l' + (cfg.livello + passo))), clic(() => { cfg.livello = M.ultimoLivello = cfg.livello + passo; ancora(); })); if (passo > 0) tasti[1].className = 'secondo';
+  apriFoglio([h('div.esito', {}, h('h2', {}, titolo), h('p', {}, d === 0 ? t('aPari') : d === 1 ? t('distaccoUno') : t('distacco', d))), cfg.livello ? h('div.parla', {}, volto(cfg.livello, mio ? 'triste' : 'felice', 74), h('p', {}, t('b' + cfg.livello + (mio ? 'p' : 'v')))) : null, h('div.tabellone', {}, h('span', {}, h('i.gettone.g1'), punti[0]), h('u', {}, '–'), h('span', {}, punti[1], h('i.gettone.g2'))), cfg.tipo === 'prova' ? h('p.prova', {}, t('eraProva')) : null, cfg.livello && cfg.tipo !== 'prima' ? riquadroSfuggita(e) : null, passo > 0 ? h('p.prova', {}, t('dueDiFila', t('l' + cfg.livello))) : null, altro || null, h('div.bottoni', {}, tasti)], { velo: false, chiudibile: false });
 }
 
 function applica() { const r = M.riduci ?? matchMedia('(prefers-reduced-motion: reduce)').matches; app.scena.riduci = r; document.body.classList.toggle('piano', r); }
