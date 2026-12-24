@@ -21,7 +21,7 @@ Capire in dieci secondi che il numero sopra il dado conta, e scoprire dopo dieci
 4. Il dado battuto torna alla sua riga di casa.
 5. Vince chi ha più paesi alla fine dei giri (dodici nelle partite libere); a pari paesi vince chi ha cominciato. Il caso non c'è mai: la posizione di partenza è uguale per tutti e due.
 6. Terre: l'acqua non si attraversa; una città vale tre paesi e ha le mura (si difende come un numero in più); un paese libero si prende come gli altri.
-7. Simboli delle facce forgiate (solo Viaggio, Fucina e partite libere con squadre): mura = il paese si difende come un numero in più; vento = un rotolamento in regalo, solo sui propri paesi e una volta a turno; gli altri sei sono descritti nel gioco. Nessuno si compra: si vincono giocando, e il rivale ha le stesse possibilità.
+7. Simboli delle facce forgiate (Viaggio, Fucina e partite libere coi dadi forgiati): mura = il paese si difende come un numero in più; vento = un rotolamento in regalo, solo sui propri paesi e una volta a turno; gli altri sei sono descritti nel gioco. Nessuno si compra: si vincono giocando, e il rivale ha le stesse possibilità.
 
 ## Libero
 Terreni, facce speciali, modalità, colori, suoni, testi, prezzi.
@@ -42,7 +42,9 @@ Misure con computer che giocano da soli, a lati scambiati. Una soglia è passata
 | Sorpassi in una partita | almeno 0,8 |
 | Chi è sotto a due terzi e poi vince | fra 20% e 40% |
 | Ogni numero del dado usato | fra 8% e 30% degli arrivi |
-| Squadre di dadi diverse | ognuna fra 45% e 55% in media contro le altre; nessun confronto oltre 60/40 |
+| ~~Squadre di dadi diverse~~ | tolta il 24/12: le squadre non ci sono più. Al loro posto ci sono le facce forgiate, sempre in numero pari per i due giocatori |
+| Seguire solo i numeri che il gioco accende (aggiunta dopo la revisione) | sotto 20% dal 5° avversario in su: ai primi quattro l'aiuto può bastare, sono fatti per imparare |
+| Le 40 terre del Viaggio a parità di forza (aggiunta dopo la revisione) | ognuna fra 40% e 60%, sia al primo viaggio sia ricominciando |
 | Rompicapo | tutti risolti dal risolutore, con il minimo di mosse dichiarato |
 | Tempo di risposta del computer | sotto 1,5 secondi a mossa su questa macchina rallentata 4 volte |
 

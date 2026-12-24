@@ -21,10 +21,12 @@ export class Ospite {
   get visibile() { return this.gruppo.visible; }
   // chi siede (0 = nessuno) e quanto è grande sullo schermo
   siede(livello, px) {
-    clearTimeout(this.occhi); this.px = px; const nuovo = livello !== this.livello; this.livello = livello; if (!livello) { this.gruppo.visible = false; return; }
+    clearTimeout(this.occhi); this.px = px; this.coperto = false; const nuovo = livello !== this.livello; this.livello = livello; if (!livello) { this.gruppo.visible = false; return; }
     if (nuovo) { for (const t of Object.values(this.tele)) t.dispose(); this.tele = {}; this.viso.material.map = null; this.gruppo.visible = false; Promise.all([...UMORI.map((u) => tela(volto(livello, u, 256))), this.pelle.map || tela(disegno(MANO, 96, 80, '', '0 0 48 40'))]).then((L) => { this.pelle.map = L.pop(); this.pelle.needsUpdate = true; if (this.livello !== livello) return L.forEach((t) => t.dispose()); UMORI.forEach((u, i) => { this.tele[u] = L[i]; }); this.#mostra(); }).catch(() => {}); } else this.#mostra();
   }
-  #mostra() { if (!this.tele.normale) return; this.gruppo.visible = true; this.#veste(this.umoreOra); this.posiziona(); this.#batteOcchi(); }
+  // si alza un momento, quando un foglio lo taglierebbe a metà
+  copri(si) { this.coperto = si; this.gruppo.visible = !si && !!this.livello && !!this.tele.normale; this.scena.disegna(); }
+  #mostra() { if (!this.tele.normale || this.coperto) return; this.gruppo.visible = true; this.#veste(this.umoreOra); this.posiziona(); this.#batteOcchi(); }
   #veste(u) { const m = this.viso.material, t = this.tele[u] || this.tele.normale; if (m.map !== t) { m.map = t; m.needsUpdate = true; } this.scena.disegna(); }
   #batteOcchi() { clearTimeout(this.occhi); if (this.scena.riduci) return; this.occhi = setTimeout(() => { if (!this.visibile) return; if (this.umoreOra === 'normale' && !this.scena.spenta) { this.#veste('chiusi'); setTimeout(() => this.visibile && this.umoreOra === 'normale' && this.#veste('normale'), 130); } this.#batteOcchi(); }, 2600 + Math.random() * 3800); }
   umore(u) {

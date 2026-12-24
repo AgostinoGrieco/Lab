@@ -1,0 +1,9 @@
+// Tutte le prove nel browser, qualcuna alla volta. Esce con errore se una sola fallisce. Uso: npm run prove [nomi…]
+import { spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
+const qui = fileURLToPath(new URL('.', import.meta.url)), scelte = process.argv.slice(2), prove = readdirSync(qui).filter((f) => f.endsWith('.mjs') && !['base.mjs', 'tutte.mjs'].includes(f) && (!scelte.length || scelte.some((s) => f.startsWith(s)))), sole = prove.filter((f) => f === 'velocita.mjs'), coda = prove.filter((f) => f !== 'velocita.mjs'), t0 = Date.now(); let male = 0, controlli = 0;
+const una = (f) => new Promise((ok) => { let tutto = ''; const t = Date.now(), c = spawn(process.execPath, [qui + f], { env: process.env }), via = setTimeout(() => c.kill(), 600000); c.stdout.on('data', (d) => { tutto += d; }); c.stderr.on('data', (d) => { tutto += d; }); c.on('close', (n) => { clearTimeout(via); const no = tutto.split('\n').filter((r) => r.startsWith('FALLITO')), k = Number(tutto.match(/(\d+) controlli/)?.[1] || 0); controlli += k; if (n !== 0) male++; console.log(`${n === 0 ? 'bene   ' : 'FALLITA'} ${f.replace('.mjs', '').padEnd(16)} ${String(k).padStart(3)} controlli in ${((Date.now() - t) / 1000).toFixed(0)} s`); for (const r of no) console.log('        ' + r); if (n !== 0 && !no.length) console.log(tutto.split('\n').slice(-12).join('\n')); ok(); }); });
+await Promise.all(Array.from({ length: Math.max(1, Math.min(3, Number(process.env.TH) || availableParallelism() - 1)) }, async () => { while (coda.length) await una(coda.shift()); })); for (const f of sole) await una(f);
+console.log(`${controlli} controlli in ${((Date.now() - t0) / 1000).toFixed(0)} s: ${male ? male + ' prove con errori' : 'tutto bene'}`); process.exit(male ? 1 : 0);

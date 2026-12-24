@@ -15,15 +15,25 @@ Le 120 terre delle partite libere sono state scelte apposta fra quelle in parit�
 
 ## Un trucco solo non basta
 
-Quante volte vince chi segue una regola semplice e non pensa ad altro.
+Quante volte vince chi segue una regola semplice e non pensa ad altro. «Numeri accesi» è un caso a parte: non è un trucco, è chi tocca soltanto i numeri che il gioco stesso mette in evidenza.
 
 <!-- trucchi -->
 da rifare
 <!-- /trucchi -->
 
+## Quanto rende pensare un turno solo
+
+Qui gioca un computer che guarda i turni possibili (circa 200 per volta) e sceglie con una regola sola, senza chiedersi che cosa risponderà il rivale. Nessuna persona ne guarda 200: per questo la prima riga ne guarda 20. Le altre due dicono quanto vale il calcolo puro, e perché i due avversari più forti restano una sfida.
+
+<!-- turno -->
+da rifare
+<!-- /turno -->
+
+Il punto debole che resta: contro gli avversari di mezzo, vedere più turni possibili conta quasi quanto pensare meglio.
+
 ## I modi di giocare si riconoscono
 
-Dal 2° al 7° avversario ognuno ha un'abitudine, scritta nella sua descrizione. Qui si vede quanto pesa: con l'abitudine e senza, a parità di tutto il resto.
+Dal 2° al 7° avversario ognuno ha un'abitudine, scritta nella sua descrizione. Qui si vede quanto pesa: lui, gli altri cinque in media, e lui stesso se gliela si toglie.
 
 <!-- abitudini -->
 da rifare
@@ -31,9 +41,13 @@ da rifare
 
 ## Il Viaggio
 
-40 terre, 400 partite l'una fra due computer uguali (±5 per terra): chi gioca vince fra il 47% e il 56% delle volte, in media il 50%. Le ha scelte `node strumenti/genera-terre.js`.
+40 terre, giocate da due computer uguali, con facce prese a caso fra le proposte vere del gioco. Le ha scelte `node strumenti/genera-terre.js`.
 
-La soglia del brief sulle «squadre di dadi diverse» non serve più: dopo le misure il gioco è cambiato, e i due giocatori hanno sempre lo stesso numero di facce forgiate (nella Fucina proprio gli stessi dadi).
+<!-- viaggio -->
+da rifare
+<!-- /viaggio -->
+
+Il primo viaggio e le ripartenze si misurano separati: contarli insieme aveva lasciato passare una terra (Neve 8) in cui, al primo viaggio, chi gioca vinceva solo il 40% delle volte.
 
 ## Che cosa queste misure non dicono
 - Se una persona si diverte e ricomincia da sola: servono 5-10 persone vere e due domande, «ne fai un'altra?» e «perché hai perso?».

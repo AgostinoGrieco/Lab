@@ -8,6 +8,7 @@
   "scripts": {
     "licenze": "node strumenti/licenze.js",
     "test": "node --test \"test/*.test.js\"",
+    "prove": "node prove/tutte.mjs",
     "build": "node strumenti/costruisci.js",
     "dev": "node strumenti/costruisci.js --guarda",
     "app": "node strumenti/costruisci.js && cap sync",

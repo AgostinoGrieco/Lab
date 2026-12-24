@@ -16,25 +16,26 @@ import { statoRegione } from './mappa.js';
 const fotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
 // riquadro da mettere nel foglio di fine partita: si riempie da solo quando il conto è pronto
 export function riquadroSfuggita(e) {
-  const T = app.tavolo, vita = T.vita, testo = h('p', {}, t('cercoSf')), tasti = h('div.bottoni', { hidden: true }), nome = h('span', {}, t('sfuggita')), el = h('section.sfuggita', {}, h('h3', {}, icona('lampada', 20), nome), testo, tasti);
+  let z = null; const T = app.tavolo, vita = T.vita, testo = h('p', {}, t('cercoSf')), nome = h('span', {}, t('sfuggita')), conti = h('div.confronto', { 'aria-hidden': 'true' }, riga('laTua', ['–', '–'], T.io), riga('laMigliore', ['–', '–'], T.io));
+  const vedi = bottone('secondo', t('mostrami'), clic(() => mostra(T, z)), { disabled: true }), qui = bottone('secondo', t('daQui'), clic(() => apriTavolo(T, { ...e.cfg, tipo: 'prova', origine: e.cfg.origine || e.cfg.tipo, salva: false }, e.mosse.slice(0, z.da))), { disabled: true }), tasti = h('div.bottoni', {}, vedi, qui);
+  const el = h('section.sfuggita', { 'aria-busy': 'true' }, h('h3', {}, icona('lampada', 20), nome), testo, conti, tasti); // ha già la sua misura: il foglio non salta quando arriva la risposta
   (async () => {
     const g = rivedi(T.terra, e.mosse, T.io); let x; await app.scena.pausa(500);
     do { const q = performance.now(); do x = g.next(); while (!x.done && performance.now() - q < 7); if (!x.done) await fotogramma(); if (!el.isConnected && T.vita !== vita) return; } while (!x.done);
-    const z = x.value; if (!z) { nome.textContent = t('sfuggitaNo'); testo.textContent = t('nessunaSf'); return; }
-    testo.textContent = t(z.decisivo ? 'sfDecisiva' : 'sfuggitaT', z.giro + 1); if (!z.decisivo) testo.after(h('div.confronto', {}, riga('laTua', z.conLaTua, T.io), riga('laMigliore', z.conQuesta, T.io))); tasti.hidden = false;
-    tasti.append(bottone('secondo', t('mostrami'), clic(() => mostra(T, z))), bottone('secondo', t('daQui'), clic(() => { const mosse = e.mosse.slice(0, z.da); apriTavolo(T, { ...e.cfg, tipo: 'prova', origine: e.cfg.origine || e.cfg.tipo, salva: false }, mosse); })));
+    z = x.value; el.removeAttribute('aria-busy'); if (!z) { nome.textContent = t('sfuggitaNo'); testo.textContent = t('nessunaSf'); conti.remove(); tasti.remove(); return; }
+    testo.textContent = t(z.decisivo ? 'sfDecisiva' : 'sfuggitaT', z.giro + 1); if (z.decisivo) conti.remove(); else { conti.removeAttribute('aria-hidden'); conti.replaceChildren(riga('laTua', z.conLaTua, T.io), riga('laMigliore', z.conQuesta, T.io)); } vedi.disabled = qui.disabled = false;
   })(); return el;
 }
 const riga = (nome, [miei, suoi], io) => h('div', {}, h('span', {}, t(nome)), h('b', {}, h('i.gettone.g' + io), String(miei)), h('b', {}, String(suoi), h('i.gettone.g' + (3 - io))));
 // il foglio del risultato si abbassa per guardare il tavolo, e torna su con un tocco
-export function guardaTavolo() { const W = app.foglio, f = W.querySelector('.foglio'), b = bottone('primo.ritorno', t('tornaEsito'), clic(() => { b.remove(); f.hidden = false; })); f.hidden = true; W.append(b); }
+export function guardaTavolo() { const W = app.foglio, f = W.querySelector('.foglio'), b = bottone('primo.ritorno', t('tornaEsito'), clic(() => { b.remove(); f.hidden = false; app.tavolo.saluta(); })); f.hidden = true; app.tavolo.scopri(); W.append(b); }
 // durante la ripetizione il tavolo mostra la partita di allora: barra, rotolamenti e numeri compresi
 async function mostra(T, z) {
   const f = app.foglio, vita = T.vita, sc = app.scena; if (!f || f.hidden) return; f.hidden = true; const p = new Partita(T.terra), qui = () => T.vita === vita && app.foglio === f;
   const vera = T.p, aggiorna = () => { T.aggiorna(); T.mostraCifre(); };
-  p.carica(z.s); T.p = p; sc.finisciSubito(); sc.velocita = 1; sc.allinea(p); aggiorna(); T.dici(t('eriQui', z.giro + 1)); sc.segna([]); await sc.pausa(1100);
+  T.scopri(); p.carica(z.s); T.p = p; sc.finisciSubito(); sc.velocita = 1; sc.allinea(p); aggiorna(); T.dici(t('eriQui', z.giro + 1)); sc.segna([]); await sc.pausa(1100);
   for (const m of z.meglio) { if (!qui()) return; if (m === PASSA) break; const k = m >> 2, ev = []; sc.segna([{ c: p.casella(k), colore: SQUADRE[T.io].ui }]); sc.solleva(k, true); await sc.pausa(420); if (!qui()) return; sc.segna([]); sc.pose[k].alto = 0; p.gioca(m, ev); p.n = 0; T.togliCifre(ev); await sc.racconta(ev, p, 420); if (!qui()) return; aggiorna(); await sc.pausa(360); }
-  if (!qui()) return; T.dici(t('cosiMeglio')); await sc.pausa(1700); if (!qui()) return; T.dici(''); T.p = vera; sc.allinea(vera); aggiorna(); f.hidden = false;
+  if (!qui()) return; T.dici(t('cosiMeglio')); await sc.pausa(1700); if (!qui()) return; T.dici(''); T.p = vera; sc.allinea(vera); aggiorna(); f.hidden = false; T.saluta();
 }
 
 S.statistiche = () => {

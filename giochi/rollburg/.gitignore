@@ -1,5 +1,6 @@
 node_modules/
 dist/
+prove/foto/
 *.keystore
 *.jks
 *.p12

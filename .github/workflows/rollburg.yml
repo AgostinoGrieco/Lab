@@ -31,7 +31,7 @@ env:
 jobs:
   gioco:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -41,6 +41,8 @@ jobs:
       - run: npm test
       - run: node strumenti/controlla.js && node strumenti/controlla-testi.js
       - run: npm run build
+      # le stesse schermate usate col dito nel Chrome già installato sulla macchina
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.63.0 && npm run prove
 
   # Costruisce l'app e la usa col dito su telefoni simulati: uno nuovo, un pieghevole, uno del 2022 e uno troppo vecchio.
   # Il disegno lo fa un programma (swiftshader), non una scheda grafica vera: con un altro programma, swangle, il menu dello stesso telefono simulato esce a pezzi anche senza il tavolo 3D. Su un telefono vero va guardato a occhio.

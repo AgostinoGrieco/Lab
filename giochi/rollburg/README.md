@@ -20,6 +20,7 @@ Stesso codice per la pagina da provare nel browser, l'app Android e quella iOS. 
 npm ci
 npm test               prove di regole, computer, rompicapo, salvataggi
 npm run build          pagina in dist/pagina, app in dist/app
+npm run prove          usa il gioco costruito col dito, in un browser vero (serve Playwright)
 npm run app            costruisce e aggiorna android/ e ios/
 npm run pronto         che cosa manca prima di mandarlo agli store
 node strumenti/misure.js   rifà tutte le misure e riscrive docs/misure.md
@@ -31,8 +32,9 @@ node strumenti/misure.js   rifà tutte le misure e riscrive docs/misure.md
 | Regole e simboli delle facce | `src/regole.js` (poi alzare `REGOLE`: le partite salvate con le regole vecchie si chiudono) |
 | Avversari e modi di giocare | `src/cervello.js`; dopo, rifare le misure |
 | Testi, italiano e inglese insieme | `src/testi.js`; dopo, `node strumenti/controlla-testi.js` |
-| Aspetto dei pulsanti e delle schermate | `src/stile.css` |
-| Tavolo, dadi, case, luci | `src/scena.js`, `src/forme.js`, `src/mappa.js` |
+| Aspetto dei pulsanti e delle schermate | `src/stile.css`; dopo, `npm run build && npm run prove` |
+| Tavolo, dadi, case, luci, rivale seduto | `src/scena.js`, `src/forme.js`, `src/ospite.js` |
+| Mappa del Viaggio | `src/mappa.js`, `src/plastico.js` |
 | Acquisto | `src/negozio.js` |
 | Dati di chi pubblica (oggi vuoti) | `src/editore.js` |
 

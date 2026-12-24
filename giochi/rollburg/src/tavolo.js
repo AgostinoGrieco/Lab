@@ -40,7 +40,7 @@ export class Tavolo {
     for (const m of mosse) { this.p.gioca(m); this.p.n = 0; this.mosse.push(m); }
     this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
-    this.nuvola?.remove(); clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.scena.ospite.umore('normale');
+    this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.scena.ospite.umore('normale');
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); this.prossimo();
   }
@@ -48,8 +48,15 @@ export class Tavolo {
   // dove c'è posto il rivale si siede in cima al tavolo, altrimenti la sua faccia sta nella barra
   misura() {
     const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena, largo = coricato();
-    this.seduto = this.scena.inquadraCon(largo ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2'));
+    this.seduto = this.scena.inquadraCon(largo ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2')); if (this.addio?.foglio.isConnected) this.saluta();
   }
+  // a partita finita: se il foglio lo lascia vedere intero, il rivale saluta dal suo posto; se lo taglierebbe a metà si alza, e parla dentro il foglio
+  saluta(foglio = this.addio?.foglio, frase = this.addio?.frase) {
+    if (!foglio || foglio.hidden) return; this.addio = { foglio, frase }; this.nuvola?.remove(); const f = foglio.querySelector('.parla'), o = this.scena.ospite;
+    if (f) { f.hidden = this.seduto; const intero = f.hidden = this.seduto && foglio.offsetTop > o.riquadro().giu + 6; o.copri(this.seduto && !intero); if (intero) this.parla(frase, 1e8); }
+    this.alto.style.visibility = foglio.offsetTop < this.alto.getBoundingClientRect().bottom + 4 ? 'hidden' : ''; // la barra si vede intera o non si vede
+  }
+  scopri() { this.nuvola?.remove(); this.alto.style.visibility = ''; this.scena.ospite.copri(false); }
   salva() { if (this.cfg.salva === false) return; M.partita = this.p.finita ? null : { regole: REGOLE, cfg: this.cfg, mosse: [...this.mosse] }; salva(); }
   prossimo() {
     this.p.n = 0; this.segni = []; this.salva();
