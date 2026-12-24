@@ -196,12 +196,13 @@ export class Game {
     s.plan = run.phase === 'play' ? pull(scene(run), s.rope) : null
     this.say(undefined, false, run)
   }
-  /** Resta sulla corda scelta finché si può tirare; se no, la prima libera. */
+  /** Resta sulla corda scelta finché si può tirare; se no, la prima libera che tocca almeno una campana. */
   private pickRope(keep: number, run = this.run): number {
-    const all = Array.from({ length: ROPES }, (_, r) => r), cost = all.map((r) => price(run, r))
+    const cost = Array.from({ length: ROPES }, (_, r) => price(run, r)), all = [...cost.keys()]
     if (cost[keep]! <= run.bronze) return keep
-    const free = cost.indexOf(0)
-    return free >= 0 ? free : keep >= 0 && cost[keep]! < Infinity ? keep : cost.findIndex((c) => c < Infinity)
+    const free = all.filter((r) => !cost[r]), whole = all.filter((r) => cost[r]! < Infinity)
+    const list = free.length ? free : whole.includes(keep) ? [keep] : whole
+    return list.find((r) => pull(scene(run), r).rings.length) ?? list[0]!
   }
 
   /** La riga sopra il vassoio. */
@@ -555,6 +556,8 @@ export class Game {
   /** Corde finite e bronzo che non basta: si può ancora fondere qualche campana, o fermarsi. Se si fonde quella sbagliata lo dice. */
   private lastResort(): void {
     const { run } = this, need = stranded(run), way = rescue(run)
+    // La promessa vale per una corda precisa: la strada illuminata è la sua, così si capisce quali campane servono poco.
+    if (way) { this.app.stage.rope = way.rope; this.replan() }
     if (need) this.tip('', way ? t(way.moves.length ? 'strandedMove' : 'stranded', { n: num(run.target - run.score), k: need }) : `${t('outOfReach')} ${this.wayOut()}.`)
   }
   /** Che cosa resta da fare quando non basta più: tornare indietro, se si può, o fermarsi. */
