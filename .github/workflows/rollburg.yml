@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir -p ../foto
           ./gradlew --no-daemon assembleDebug ${{ matrix.piega == '' && 'bundleRelease' || '' }}
-          ls -la app/build/outputs/apk/debug app/build/outputs/bundle/release 2>/dev/null | tee ../foto/misure.txt
+          (find app/build/outputs -name '*.apk' -o -name '*.aab') | xargs ls -la | tee ../foto/misure.txt
         working-directory: giochi/rollburg/android
       - name: Accende il telefono simulato
         run: |

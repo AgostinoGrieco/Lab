@@ -105,7 +105,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .scelta small { font-weight: 600; color: var(--sec); font-size: 13px; display: block; }
 .scelta .fine { margin-left: auto; color: var(--sec); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .file { display: flex; gap: 8px; flex-wrap: wrap; } .file .scelta { min-height: 48px; padding: 6px 14px; flex: 1; justify-content: center; }
-.etichetta { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--sec); margin-bottom: 6px; }
+.etichetta { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--sec); margin-bottom: 6px; } .spiega { margin: 8px 2px 0; font-size: 14px; line-height: 1.35; color: var(--sec); }
 .riga-imp { display: flex; align-items: center; justify-content: space-between; min-height: 52px; width: 100%; font-weight: 600; text-align: left; border-bottom: 1px solid #e6dfcd; }
 .levetta { width: 52px; height: 32px; border-radius: 16px; background: #c9c1ae; position: relative; transition: background .15s; flex: none; }
 .levetta::after { content: ""; position: absolute; width: 26px; height: 26px; border-radius: 13px; background: #fff; top: 3px; left: 3px; transition: transform .15s; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }

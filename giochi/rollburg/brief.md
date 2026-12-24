@@ -20,7 +20,7 @@ Capire in dieci secondi che il numero sopra il dado conta, e scoprire dopo dieci
 3. Un paese o un dado rivale si batte solo con un numero più alto. Eccezione: l'1 batte il 6.
 4. Il dado battuto torna alla sua riga di casa.
 5. Vince chi ha più paesi alla fine dei giri (dodici nelle partite libere); a pari paesi vince chi ha cominciato. Il caso non c'è mai: la posizione di partenza è uguale per tutti e due.
-6. Terre: l'acqua non si attraversa; una città vale tre paesi; un paese libero si prende come gli altri.
+6. Terre: l'acqua non si attraversa; una città vale tre paesi e ha le mura (si difende come un numero in più); un paese libero si prende come gli altri.
 7. Simboli delle facce forgiate (solo Viaggio, Fucina e partite libere con squadre): mura = il paese si difende come un numero in più; vento = un rotolamento in regalo, solo sui propri paesi e una volta a turno; gli altri sei sono descritti nel gioco. Nessuno si compra: si vincono giocando, e il rivale ha le stesse possibilità.
 
 ## Libero

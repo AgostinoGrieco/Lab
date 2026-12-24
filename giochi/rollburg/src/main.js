@@ -2,7 +2,7 @@
 import { Scena, AMBIENTI } from './scena.js';
 import { Tavolo } from './tavolo.js';
 import { Enigma } from './enigma.js';
-import { Partita, Terra } from './regole.js';
+import { Partita, Terra, REGOLE } from './regole.js';
 import { Cervello, LIVELLI } from './cervello.js';
 import { terraDaSeme, TIPI } from './terre.js';
 import { terraLibera } from './libere.js';
@@ -56,8 +56,9 @@ const gruppo = (voci, scelto, nome, fatto) => { const b = voci.map((v) => botton
 function sceglie(titolo, livelli, gioca) {
   if (M.forgiati && !M.sbloccato) M.forgiati = false; const torna = () => { S.inizio(); titolo === 'due' ? S.due() : S.libera(); }, cambia = bottone('testuale', '', clic(() => S.fucina(torna))), mostraF = () => { cambia.hidden = !M.forgiati; cambia.textContent = `${t('facceN', quante())}: ${t('cambiaF').toLowerCase()}`; }; mostraF();
   const dadi = gruppo([false, true], M.forgiati, (v) => (v ? [t('forgiati'), M.sbloccato ? null : icona('lucchetto', 16)] : t('lisci')), (v) => { if (v && !M.sbloccato) { M.forgiati = false; return S.negozio(torna); } M.forgiati = v; mostraF(); });
+  const spiega = h('p.spiega', {}, t('tipo_' + (M.ultimaTerra || 'prato')));
   apriFoglio([h('h2', {}, t(titolo)), livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.scelte.due', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => h('span', {}, t('l' + i), h('small', {}, M.giocate[i] ? t('vinteSu', M.vinte[i] || 0, M.giocate[i]) : t('l' + i + 'd'))), (v) => { M.ultimoLivello = v; }))),
-    h('div', {}, h('div.etichetta', {}, t('terra')), h('div.file', {}, gruppo(Object.keys(TIPI), M.ultimaTerra || 'prato', (k) => t(k), (v) => { M.ultimaTerra = v; }))), h('div', {}, h('div.etichetta', {}, t('dadi')), h('div.file.dueF', {}, dadi), cambia),
+    h('div', {}, h('div.etichetta', {}, t('terra')), h('div.file', {}, gruppo(Object.keys(TIPI), M.ultimaTerra || 'prato', (k) => t(k), (v) => { M.ultimaTerra = v; spiega.textContent = t('tipo_' + v); })), spiega), h('div', {}, h('div.etichetta', {}, t('dadi')), h('div.file.dueF', {}, dadi), cambia),
     bottone('primo.pieno', t('gioca'), clic(() => { const comincia = (M.volte = (M.volte || 0) + 1) % 2 ? 1 : 2; gioca(terraLibera(M.ultimaTerra || 'prato', comincia, M.forgiati ? structuredClone(M.fucina) : null)); }))]);
 }
 const LISTA_LIV = LIVELLI.map((x) => x.id);
@@ -88,7 +89,7 @@ function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita
 function misura() { app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadra(margineMenu()); }
 
 (async () => {
-  await apri(deposito()); usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);
+  await apri(deposito()); if (M.partita && M.partita.regole !== REGOLE) M.partita = null; usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);
   await Promise.all(['600 20px Titolo', '700 17px Testo'].map((f) => document.fonts.load(f).catch(() => {})));
   const scena = app.scena = new Scena(canvas); scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); scena.misura(innerWidth, innerHeight); avviaNegozio();
   addEventListener('resize', misura); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());

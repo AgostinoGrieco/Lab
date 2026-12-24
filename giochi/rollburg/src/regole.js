@@ -45,6 +45,9 @@ export const FACCE = { NIENTE: 0, MURA: 1, CANNONE: 2, COLONI: 3, VENTO: 4, ORO:
 export const PASSA = 255;
 export const LIBERI = 3; // padrone dei paesi liberi, quelli di nessuno
 
+// cambia quando cambiano le regole: una partita salvata con regole vecchie non si può riprendere
+export const REGOLE = 2;
+
 // l'unica regola di forza del gioco
 export const batte = (a, b) => a > b || (a === 1 && b === 6);
 const BATTE = new Uint8Array(64);
@@ -61,7 +64,8 @@ export class Terra {
     this.acqua = new Uint8Array(N);
     for (const i of d.acqua || []) this.acqua[i] = 1;
     this.valore = new Uint8Array(N).fill(1);
-    for (const [i, v] of d.citta || []) this.valore[i] = v;
+    this.mura = new Uint8Array(N); // caselle dove ogni paese nasce già con le mura: le città
+    for (const [i, v] of d.citta || []) { this.valore[i] = v; this.mura[i] = 1; }
     this.dadi = d.dadi;                 // [{p, c, o, facce?}] prima quelli del giocatore 1, poi quelli del 2
     this.D = d.dadi.length;
     this.dA = d.dadi.filter((x) => x.p === 1).length;
@@ -106,7 +110,7 @@ export class Partita {
   inizio() {
     const { t, s } = this;
     s.fill(0);
-    for (const [c, p, n, f] of t.paesi) { s[c] = p * 8 + n; s[t.N + c] = f || 0; }
+    for (const [c, p, n, f] of t.paesi) { s[c] = p * 8 + n; s[t.N + c] = (f || 0) | t.mura[c]; }
     t.dadi.forEach((d, k) => {
       s[t.P + k * 2] = d.c; s[t.P + k * 2 + 1] = d.o;
       if (!s[d.c] || (s[d.c] >> 3) !== d.p || (s[d.c] & 7) < SOPRA[d.o]) s[d.c] = d.p * 8 + SOPRA[d.o];
@@ -202,9 +206,9 @@ export class Partita {
       } else { occ[c] = -1; occ[j] = k; this.metti(P + k * 2, j); }
       this.metti(P + k * 2 + 1, o);
       const v = s[j], w = v >> 3, b = v & 7, f = s[N + j];
-      if (w === 0) { this.cella(j, p * 8 + n, f & 2); ev?.push({ t: 'fonda', c: j, p, n }); }
+      if (w === 0) { this.cella(j, p * 8 + n, (f & 2) | t.mura[j]); ev?.push({ t: 'fonda', c: j, p, n }); }
       else if (w === p) { if (n > b) { this.cella(j, p * 8 + n, f); ev?.push({ t: 'cresce', c: j, p, n }); } }
-      else if (BATTE[n * 8 + difesa(b, f)] || z === FACCE.SPIA) { this.cella(j, p * 8 + n, f & 2); if (w !== LIBERI) this.metti(T + PRESI, (s[T + PRESI] + 1) & 255); ev?.push({ t: 'conquista', c: j, p, n, eraDi: w, era: b }); }
+      else if (BATTE[n * 8 + difesa(b, f)] || z === FACCE.SPIA) { this.cella(j, p * 8 + n, (f & 2) | t.mura[j]); if (w !== LIBERI) this.metti(T + PRESI, (s[T + PRESI] + 1) & 255); ev?.push({ t: 'conquista', c: j, p, n, eraDi: w, era: b }); }
       else ev?.push({ t: 'passa', c: j });
       if (z) {
         if (z === FACCE.VENTO) { if (w === p && !s[T + VENTI]) { this.metti(T + VENTI, 1); gratis = 1; ev?.push({ t: 'vento', k, c: j }); } }
@@ -219,7 +223,7 @@ export class Partita {
               else if ((y & 7) > 1) { this.cella(x, y - 1, g); ev?.push({ t: 'cala', c: x, n: (y & 7) - 1 }); }
               else if (occ[x] < 0) { this.cella(x, 0, g); ev?.push({ t: 'sparisce', c: x }); }
             }
-          } else if (z === FACCE.COLONI) { if (r === 0) { this.cella(x, p * 8 + 1, g); ev?.push({ t: 'fonda', c: x, p, n: 1, coloni: 1 }); } }
+          } else if (z === FACCE.COLONI) { if (r === 0) { this.cella(x, p * 8 + 1, g | t.mura[x]); ev?.push({ t: 'fonda', c: x, p, n: 1, coloni: 1 }); } }
           else if (z === FACCE.BANDIERA) { if (r === p && (y & 7) < 6) { this.cella(x, y + 1, g); ev?.push({ t: 'cresce', c: x, p, n: (y & 7) + 1, bandiera: 1 }); } }
         }
       }

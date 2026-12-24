@@ -1,4 +1,4 @@
-// Le terre delle partite libere: solo quelle in parità, sia fra giocatori medi (livello 5) sia fra giocatori forti (livello 7).
+// Le terre delle partite libere: solo quelle in parità, sia fra giocatori medi (livello 5) sia fra giocatori forti (livello 7, con una distrazione ogni tanto: senza niente di casuale rifarebbe sempre la stessa partita).
 // Ogni terra a sorte viene giocata da due computer uguali; resta in elenco se chi comincia vince fra il 45% e il 55% con entrambi gli arbitri.
 // Tre passate, per non sprecare tempo sulle terre storte: 100 partite medie, 100 forti, poi altre 300 medie e 200 forti.
 // Uso: TH=4 node strumenti/genera-libere.js <terre per tipo> [tipo] [--prova]      scrive src/dati/libere.json
@@ -9,7 +9,7 @@ import { nuovaTerra, TIPI } from '../src/terre.js';
 import { partita, giocatore } from './gara.js';
 
 if (!isMainThread && workerData?.libere) {
-  const g = { medio: giocatore('L5'), forte: giocatore('L7') };
+  const g = { medio: giocatore('L5'), forte: giocatore('S0.15x40+14-20-2-8') };
   parentPort.on('message', ({ def, seme, chi, da, n }) => { const t = nuovaTerra(seme, def); let v = 0; for (let k = da; k < da + n; k++) v += partita(t, g[chi], g[chi], seme * 31 + k).v === 1; parentPort.postMessage(v); });
 } else if (isMainThread) {
   const [quante = 100, solo] = process.argv.slice(2).filter((x) => x[0] !== '-'), TH = Number(process.env.TH) || 4, W = Array.from({ length: TH }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { libere: 1 } })), t0 = Date.now();

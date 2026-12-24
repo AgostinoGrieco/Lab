@@ -1,5 +1,5 @@
 // Una partita sullo schermo: tocchi, numeri in anteprima, annulla, turno del computer, fine.
-import { Terra, Partita, PASSA, LIBERI, caso } from './regole.js';
+import { Terra, Partita, PASSA, LIBERI, REGOLE, caso } from './regole.js';
 import { Cervello, turnoComputer } from './cervello.js';
 import { anteprima, pericoli } from './aiuti.js';
 import { SQUADRE } from './scena.js';
@@ -42,7 +42,7 @@ export class Tavolo {
   }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.radice.hidden = true; }
   misura() { const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena; this.scena.inquadra(coricato() ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }); }
-  salva() { if (this.cfg.salva === false) return; M.partita = this.p.finita ? null : { cfg: this.cfg, mosse: [...this.mosse] }; salva(); }
+  salva() { if (this.cfg.salva === false) return; M.partita = this.p.finita ? null : { regole: REGOLE, cfg: this.cfg, mosse: [...this.mosse] }; salva(); }
   prossimo() {
     this.p.n = 0; this.segni = []; this.salva();
     if (this.p.finita) return this.finale();
@@ -130,9 +130,9 @@ export class Tavolo {
   }
   su(e, annullato) {
     const D = this.dito; if (!D || D.id !== e.pointerId) return; this.dito = null; if (annullato || D.mosso || this.fase !== 'mia') return;
-    if (D.k >= 0) { if (D.era) this.seleziona(-1); return; } if (this.sel < 0) { if (D.dado >= 0 && this.terra.simboli.subarray(D.dado * 8, D.dado * 8 + 8).some(Boolean)) { this.mostraFacce(D.dado); return; } if (!this.occupato) this.dici(t('toccaDado'), 1800); return; }
+    if (D.k >= 0) { if (D.era) this.seleziona(-1); return; } if (this.sel < 0) { if (D.dado >= 0 && this.terra.simboli.subarray(D.dado * 8, D.dado * 8 + 8).some(Boolean)) { this.mostraFacce(D.dado); return; } if (!this.occupato) { if (this.terra.mura[D.casella]) this.dici(t('tipo_duna'), 4000); else this.dici(t('toccaDado'), 1800); } return; }
     const c = this.p.casella(this.sel), W = this.terra.W, verso = (j) => { for (let d = 0; d < 4; d++) { const x = (c % W) + [0, 1, 0, -1][d], y = ((c / W) | 0) + [-1, 0, 1, 0][d]; if (x >= 0 && y >= 0 && x < W && y < this.terra.H && y * W + x === j) return d; } return -1; };
-    let d = D.dado >= 0 ? verso(this.p.casella(D.dado)) : -1; if (d < 0 && D.casella >= 0) d = verso(D.casella); if (d >= 0) this.fai(this.sel, d); else if (D.casella === c) this.seleziona(-1); else this.dici(t('lontano'), 1800);
+    let d = D.dado >= 0 ? verso(this.p.casella(D.dado)) : -1; if (d < 0 && D.casella >= 0) d = verso(D.casella); if (d >= 0) this.fai(this.sel, d); else if (D.casella === c) this.seleziona(-1); else if (this.terra.mura[D.casella]) this.dici(t('tipo_duna'), 4000); else this.dici(t('lontano'), 1800);
   }
   // ---------- turno del computer
   async turnoRivale() {

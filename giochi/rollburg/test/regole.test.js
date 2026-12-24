@@ -88,3 +88,12 @@ test('ogni faccia speciale fa quello che promette', () => {
   { const { p, ev } = prova(FACCE.CANNONE, [[6, 2, 4, 1]]); assert.equal(p.numero(6), 4); assert.equal(p.segni(6), 0); assert.ok(ev.some((e) => e.t === 'crollaMura')); }
   assert.equal(difesa(5, 1), 6); assert.equal(difesa(6, 1), 6); assert.equal(difesa(5, 2), 5);
 });
+
+test('una città vale tre paesi e ha sempre le mura, anche quando cambia padrone', () => {
+  const prova = (paesi, z = 0) => { const p = new Partita(new Terra({ W: 3, H: 4, citta: [[7, 3], [4, 3]], dadi: [{ p: 1, c: 10, o: dado(1, 2), facce: { 5: z } }, { p: 2, c: 0, o: dado(2, 1) }], paesi, giri: 4 })), ev = []; p.gioca(N, ev); return p; };
+  { const p = prova([]); assert.equal(p.numero(7), 5); assert.equal(p.segni(7), 1); assert.equal(p.punti()[0], 4); }
+  { const p = prova([[7, 2, 4]]); assert.equal(p.padrone(7), 2, 'il 5 non prende una città da 4: con le mura si difende come un 5'); assert.equal(p.segni(7), 1); assert.equal(p.punti()[1], 4); }
+  { const p = prova([[7, 2, 3]]); assert.equal(p.padrone(7), 1); assert.equal(p.segni(7), 1, 'chi la prende si tiene le mura'); p.annulla(0); assert.equal(p.padrone(7), 2); assert.equal(p.segni(7), 1); }
+  { const p = prova([], FACCE.COLONI); assert.equal(p.s[4], 9); assert.equal(p.segni(4), 1); }
+  { const p = prova([[4, 2, 4]], FACCE.CANNONE); assert.equal(p.numero(4), 4); assert.equal(p.segni(4), 0, 'il cannone butta giù prima le mura'); }
+});
