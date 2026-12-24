@@ -1,0 +1,11 @@
+{
+  "name": "rollburg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gioco di strategia: dadi senza fortuna",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

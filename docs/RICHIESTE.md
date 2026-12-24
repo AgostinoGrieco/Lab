@@ -96,3 +96,17 @@ il lavoro è fermo e non va ripreso senza una sua richiesta nuova.
 - **Cosa NON fare**: non riprendere il render, non rilanciare revisioni, non ritoccare ancora questo modello: altri
   giri di correzioni non cambiano il giudizio. Leggere prima la lezione in `docs/lezioni/`.
 
+---
+
+# Gioco di strategia per App Store e Play Store (dal 24/12/2026)
+
+Messaggio di origine: thread del 24/12/2026 (`session_01CJXWCgy1VG59m6Rwn1UvSp`), parole testuali:
+«Crea il miglior gioco di strategia che le persone possono scaricare dall'Apple Store o dal Play Store. Con la possibilità di guadagnare in qualche modo.»
+
+Tre cose diverse in una frase, quindi tre voci. Progetto nuovo e separato dal Campanaro.
+
+| Id | Parole testuali | Oggetto e cosa cambia | Controllo | Stato | Prova |
+|---|---|---|---|---|---|
+| R-0012 | «Crea il miglior gioco di strategia» | Gioco nuovo, originale, da giocare davvero. «Il migliore» non si può provare: al suo posto valgono misure scritte prima di costruire (vedi il brief) | Si gioca dall'inizio alla fine sul telefono; le soglie coi bot sono passate; revisore separato | in lavoro | — |
+| R-0013 | «che le persone possono scaricare dall'Apple Store o dal Play Store» | App vera per Android e iOS, più tutto il materiale che gli store chiedono. Non si pubblica niente senza il suo sì: servono i suoi account | Il file Android si installa; il progetto iOS si compila; elenco di ciò che manca e che può fare solo lui | in lavoro | — |
+| R-0014 | «Con la possibilità di guadagnare in qualche modo» | Letto come: chi pubblica il gioco guadagna. Non: chi gioca vince soldi veri (sarebbe gioco con vincite in denaro, vietato senza concessione) | Negozio nel gioco collegabile agli acquisti veri; nessun acquisto rende più forti; conti dei ricavi con le ipotesi scritte | in lavoro | — |
