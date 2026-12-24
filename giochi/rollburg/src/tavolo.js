@@ -175,7 +175,10 @@ export class Tavolo {
     for (let c = 0; c < this.terra.N; c++) { const w = p.padrone(c), q = p.occ[c]; if (!w) continue; if (q < 0) { if (M.numeri) el.push(this.cifra(c)); } else if (p.numero(c) !== p.sopra(q)) { const a = this.scena.proietta(c, 0.05); el.push(this.cartellino(p.numero(c), w, a.x + u * 0.36, a.y + u * 0.3, c)); } }
     this.cifre.replaceChildren(...el);
   }
-  togliCifre(ev) { const via = new Set(ev.flatMap((e) => [e.c, e.a])); for (const e of [...this.cifre.children]) if (via.has(+e.dataset.c)) e.remove(); } // i numeri che stanno per cambiare
+  togliCifre(ev) { // i numeri che stanno per cambiare, e quelli sulla strada di un dado che vola via
+    const via = new Set(ev.flatMap((e) => [e.c, e.a])), b = ev.find((e) => e.t === 'batte'), u = this.scena.passoSchermo() * 0.72, L = b ? this.scena.passaggio(b.da, b.a, ev.some((e) => e.t === 'rotola' && e.n === 1)) : [];
+    for (const e of [...this.cifre.children]) { const x = parseFloat(e.style.left), y = parseFloat(e.style.top); if (via.has(+e.dataset.c) || L.some((q) => Math.hypot(q.x - x, q.y - y) < u)) e.remove(); }
+  }
   // le prime due volte che sotto un proprio dado resta un numero diverso, si dice che cos'è il cartellino
   spiegaSotto(k) { const c = this.p.casella(k), n = this.p.numero(c); if (!this.guida || (M.saSotto || 0) > 1 || !this.p.padrone(c) || n === this.p.sopra(k)) return; M.saSotto = (M.saSotto || 0) + 1; salva(); this.dici(t('sottoDado', n), 5000); }
   mostraNovita() { if (this.novita.length) this.scena.segna(this.novita.slice(0, 12).map((c) => ({ c, colore: SQUADRE[3 - this.io].ui, forza: 0.8 }))); else this.scena.segna([]); }

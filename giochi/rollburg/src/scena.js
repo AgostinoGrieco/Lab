@@ -23,6 +23,7 @@ export const AMBIENTI = {
 };
 const ACQUA = -0.082;
 const alza = (n) => (n ? 0.02 + n * 0.03 : 0);
+const salto = (dx, dz, alla) => (1.1 + Math.hypot(dx, dz) * 0.16) * (alla ? 1.45 : 1); // quanto sale un dado battuto che vola a casa
 const curva = { lineare: (t) => t, esce: (t) => 1 - (1 - t) ** 3, entraEsce: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), cade: (t) => t * t * (1.9 - 0.9 * t), rimbalza: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
 const ASSI = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1)], SEGNO = [-1, -1, 1, 1];
 const M = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), K = new T.Color(), K2 = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0), RITTO = new T.Quaternion();
@@ -219,9 +220,11 @@ export class Scena {
   #appoggia(c) { for (let k = 0; k < this.pose.length; k++) { const p = this.pose[k]; if (p.c === c && !p.vola) { p.y = p.alto ? this.vis[c].h + LATO / 2 + p.alto : this.vis[c].h + LATO / 2; this.#dado(k); } } }
   trema(forza = 0.08) { if (!this.riduci) this.moto(340, (u, t) => { this.cam.position.x = t >= 1 ? 0 : Math.sin(t * 36) * forza * (1 - t); }); }
   vola(q, a, alla) { // un dado battuto torna a casa con un salto; se è un 6 battuto da un 1, con un volo da gigante
-    const epoca = this.epoca, p = this.pose[q], x0 = p.x, y0 = p.y, z0 = p.z, x1 = this.X(a), z1 = this.Z(a), y1 = this.vis[a].h + LATO / 2, alto = (1.1 + Math.hypot(x1 - x0, z1 - z0) * 0.16) * (alla ? 1.45 : 1), giri = alla ? 3 : 1, q0 = p.q.clone(), asse = new T.Vector3(z1 - z0, 0.0001, x0 - x1).normalize(); p.c = a; p.vola = 1; this.vis[a].casa = 0; this.#case(a);
+    const epoca = this.epoca, p = this.pose[q], x0 = p.x, y0 = p.y, z0 = p.z, x1 = this.X(a), z1 = this.Z(a), y1 = this.vis[a].h + LATO / 2, alto = salto(x1 - x0, z1 - z0, alla), giri = alla ? 3 : 1, q0 = p.q.clone(), asse = new T.Vector3(z1 - z0, 0.0001, x0 - x1).normalize(); p.c = a; p.vola = 1; this.vis[a].casa = 0; this.#case(a);
     return this.moto(alla ? 860 : 430, (u) => { p.x = x0 + (x1 - x0) * u; p.z = z0 + (z1 - z0) * u; p.y = y0 + (y1 - y0) * u + alto * 4 * u * (1 - u); p.q.setFromAxisAngle(asse, -u * giri * Math.PI * 2).multiply(q0); if (u >= 1) { p.q.copy(q0); p.vola = 0; } this.#dado(q); }, curva.entraEsce).then(() => { if (epoca !== this.epoca) return; if (alla) { this.suona('posa'); this.sbuffo(a, '#FFF8EA', 11); } return this.posa(q); });
   }
+  // dove si vede passare sullo schermo un dado che vola da una casella a casa sua: lì i cartellini si tolgono, se no gli stanno davanti
+  passaggio(da, a, alla) { const x0 = this.X(da), z0 = this.Z(da), dx = this.X(a) - x0, dz = this.Z(a) - z0, alto = salto(dx, dz, alla); return Array.from({ length: 13 }, (_, i) => { const u = i / 12; return this.punto(x0 + dx * u, LATO + alto * 4 * u * (1 - u), z0 + dz * u); }); }
   solleva(k, si) { const p = this.pose[k]; if (!p) return; const a0 = p.alto || 0, a1 = si ? 0.13 : 0; if (a0 === a1) return; return this.moto(120, (u) => { p.alto = a0 + (a1 - a0) * u; p.y = this.vis[p.c].h + LATO / 2 + p.alto; this.#dado(k); }, curva.esce); }
   // racconta una mossa, evento per evento
   async racconta(ev, partita, ms = 235) {

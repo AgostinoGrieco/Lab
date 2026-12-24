@@ -31,19 +31,20 @@ const FA = {
   async meta(p, o, l) { const { seme = 21, giro = 6, opz = { H: 6, giri: 10, laghi: 2 }, livello = 6 } = o || {}; await FA.partita(p, { seme, giro, opz, livello }); await p.evaluate((x) => { const T = __gioco.tavolo; T.umore('felice'); if (T.scena.posto) T.parla(x, 60000); }, (await testi())[`b${livello}i`][l === 'it' ? 0 : 1]); await p.waitForTimeout(500); },
   // il momento in cui l'1 fa volare via il 6: si rigioca una partita vera fino a lì e si ferma l'orologio a metà del volo
   async uno(p, o) {
-    const { seme = 7, laghi = 0, n = 33, m = 10, ms = 520, H = 6 } = o || {}, x = await giocata({ seme, giro: 11, opz: { H, giri: H < 7 ? 10 : 12, ...(laghi ? { laghi } : {}) } }); x.partita.mosse.length = n; await riprendi(p, x);
+    const { seme = 7, laghi = 0, n = 33, m = 10, ms = 650, H = 6 } = o || {} /* a 650 il dado che vola mostra il suo 6 */, x = await giocata({ seme, giro: 11, opz: { H, giri: H < 7 ? 10 : 12, ...(laghi ? { laghi } : {}) } }); x.partita.mosse.length = n; await riprendi(p, x);
     for (let i = 0; i < 30; i++) await p.evaluate(() => __scatto(33));
     await p.evaluate((m) => { __gioco.tavolo.scena.lenti = -1e9; __gioco.tavolo.fai(m >> 2, m & 3); }, m); for (let t = 0; t < ms; t += 20) await p.evaluate(() => __scatto(20));
     if (!(await p.evaluate(() => !!document.querySelector('.scoppio.grande')))) throw new Error('in questa posizione l’1 non batte il 6: la partita è cambiata, cercarne un’altra');
   },
   // un dado scelto, con i numeri dove può arrivare
   async scelta(p, o) { const { seme = 62, giro = 4, laghi = 4, k = 1, H = 6 } = o || {}; await FA.partita(p, { seme, giro, opz: { H, giri: H < 7 ? 10 : 12, ...(laghi ? { laghi } : {}) } }); await p.evaluate((k) => { __gioco.M.saMete = 2; __gioco.tavolo.seleziona(k); }, k); await p.waitForFunction(() => document.querySelectorAll('.num.meta').length > 2); await p.waitForTimeout(500); },
-  async forgia(p) { await FA.partita(p, { seme: 9, giro: 9, opz: { facce1: FORGIATI, facce2: FORGIATI, citta: 4 }, ambiente: 'duna' }); await p.evaluate(() => { const v = __gioco.M.viaggio.duna; v.passo = 4; v.facce.length = 3; __gioco.S.forgia(1); }); await p.waitForTimeout(700); const c = await p.$('.carta'); if (c) await c.click(); await p.waitForTimeout(500); },
+  async forgia(p, o) { const { seme = 59, giro = 7 } = o || {}; await FA.partita(p, { seme, giro, opz: { facce1: FORGIATI, facce2: FORGIATI, citta: 4 }, ambiente: 'duna' }); await p.evaluate(() => { const v = __gioco.M.viaggio.duna; v.passo = 4; v.facce.length = 3; __gioco.S.forgia(1); }); await p.waitForTimeout(700); const c = await p.$('.carta'); if (c) await c.click(); await p.waitForTimeout(500); },
   async viaggio(p) { await p.evaluate(() => { __gioco.M.sbloccato = false; __gioco.S.viaggio(); }); // com'è per chi non ha comprato: i lucchetti si vedono
     await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('.corpo').scrollTop = 0; }); await p.waitForTimeout(200); },
   async rompicapo(p) { await p.evaluate(() => { __gioco.S.giorno?.(); }); await p.waitForTimeout(500); const b = await p.$('.foglio .primo'); if (b) await b.click(); await p.waitForTimeout(1500); },
   async sfuggita(p, o) { const { seme = 35, opz = {} } = o || {}; await FA.partita(p, { seme, giro: 99, debole: true, opz }); await p.waitForFunction(() => document.querySelector('.sfuggita:not([aria-busy]) .bottoni'), null, { timeout: 60000 }); await p.waitForTimeout(600); },
-  async rivali(p) { await p.evaluate(() => { __gioco.M.ultimoLivello = 7; __gioco.S.libera(); }); await p.waitForTimeout(700); },
+  async rivali(p) { await p.evaluate(() => { __gioco.M.ultimoLivello = 7; __gioco.M.sbloccato = false; __gioco.S.libera(); }); // com'è per chi non ha comprato: il lucchetto sui dadi forgiati si vede
+    await p.waitForTimeout(700); },
 };
 async function dentro(b, { w, h, d, l, S, o }) { // il gioco, senza cornice
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, hasTouch: true, locale: l === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message));

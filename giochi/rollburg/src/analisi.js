@@ -19,7 +19,7 @@ function conto(p, s, mosse, io) {
   p.carica(s); for (const m of mosse) { if (p.finita || p.turno !== io) break; p.gioca(m); } const [a, b] = p.punti(); if (p.finita) return io === 1 ? [a, b] : [b, a]; const [suoi, miei] = risposta(p).meglio; return [miei, suoi];
 }
 export function* rivedi(terra, mosse, io, o = { mosse: 40 }) {
-  const c = new Cervello(terra), q = new Partita(terra), L = turni(terra, mosse), scarto = () => { const [a, b] = q.punti(); return io === 1 ? a - b : b - a; }; let peggio = null;
+  const c = new Cervello(terra), q = new Partita(terra), L = turni(terra, mosse), scarto = () => { const [a, b] = q.punti(); return io === 1 ? a - b : b - a; }; let peggio = null; if (!L.length) return null;
   q.carica(L.at(-1).s); for (const m of L.at(-1).m) q.gioca(m); const fine = scarto(), vinta = q.vincitore() === io; // com'è finita davvero
   for (const [n, x] of L.entries()) {
     if (x.chi !== io) continue; let vero = fine; if (L[n + 2]) { q.carica(L[n + 2].s); vero = scarto(); } // e com'era dopo la risposta che il rivale ha dato davvero
