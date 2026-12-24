@@ -103,11 +103,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Il disegno 3D passa da ANGLE (swangle) o da Lavapipe: con quello vecchio l'emulatore cade appena parte la grafica.
+        # L'Android più recente, quello di un anno fa e uno del 2019 con la WebView troppo vecchia.
+        # Dove si gioca, il disegno 3D passa da ANGLE (swangle): con quello vecchio l'emulatore cade appena parte la grafica.
         include:
-          - { api: 36, gpu: swangle }
-          - { api: 36, gpu: lavapipe }
-          - { api: 29, gpu: swangle }
+          - { api: '37.2', gpu: swangle }
+          - { api: '36', gpu: swangle }
+          - { api: '29', gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -136,6 +137,8 @@ jobs:
           sleep 8
           kill -0 "$phone" || { cat out/emulatore.log; exit 1; }
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0' || { cat out/emulatore.log; exit 1; }
+          # Appena acceso, il telefono finto aggiorna le sue app: con un minuto di pausa la prova somiglia di più a un telefono vero.
+          sleep 60
       - name: Gioca
         run: node tools/prova-android.mjs out/rintocco-prova.apk out/foto | tee out/prova.log
       - name: Che cosa dice il telefono, e se l'emulatore è ancora acceso
@@ -147,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: android-${{ matrix.api }}-${{ matrix.gpu }}
+          name: android-${{ matrix.api }}
           path: |
             rintocco/out
             !rintocco/out/*.apk

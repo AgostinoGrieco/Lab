@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 const APP = 'app.rintocco.game', PORT = 9333, OLDEST = 111
 const [apk, out = 'out', hours = '4'] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const run = (args, encoding = 'utf8') => execFileSync('adb', args, { encoding, maxBuffer: 1e8, timeout: 90000 })
+const run = (args, encoding = 'utf8', timeout = 90000) => execFileSync('adb', args, { encoding, maxBuffer: 1e8, timeout })
 const shell = (...args) => run(['shell', ...args])
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
 let shots = 0
@@ -29,7 +29,8 @@ function spoken() {
   } catch { return [] }
 }
 
-run(['install', '-r', '-t', apk])
+// Un telefono finto appena acceso ha ancora molto da fare: la prima installazione può essere lenta.
+run(['install', '-r', '-t', apk], 'utf8', 300000)
 shell('logcat', '-c')
 console.log(shell('am', 'start', '-W', '-n', `${APP}/.MainActivity`).match(/TotalTime: \d+/)?.[0] ?? '')
 const version = Number(shell('dumpsys', 'webviewupdate').match(/Current WebView package[^\n]*, (\d+)\./)?.[1] ?? 0)
@@ -70,8 +71,16 @@ await sleep(2500)
 photo('inizio')
 console.log('Schermo', await js('JSON.stringify([innerWidth, innerHeight, devicePixelRatio, getComputedStyle(document.documentElement).getPropertyValue("--top"), navigator.language])'))
 
-// Da pixel della pagina a pixel dello schermo.
-const dpr = await js('devicePixelRatio'), web = spoken().find((e) => e.type === 'android.webkit.WebView')?.box ?? [0, 0]
+// Quanto sono lisci i fotogrammi, in millisecondi: la metà e il 5% peggiore. Con la grafica fatta a programma sono sempre lenti.
+const frames = async (where, n) => console.log(`Millisecondi fra un fotogramma e l'altro, ${where} (metà, peggiori 5%):`, await js(`new Promise((ok) => { const d = []; let p = performance.now(); const f = (n) => { d.push(n - p); p = n; d.length < ${n} ? requestAnimationFrame(f) : ok(d.slice(5).sort((a, b) => a - b).filter((_, i, l) => i === l.length >> 1 || i === Math.floor(l.length * 0.95)).map((v) => v.toFixed(1)).join(', ')) }; requestAnimationFrame(f) })`))
+await frames('all\'inizio', 40)
+
+// Dove comincia la pagina sullo schermo: si tocca un punto vuoto e si chiede alla pagina dove l'ha sentito.
+const dpr = await js('devicePixelRatio'), [W, H] = shell('wm', 'size').match(/(\d+)x(\d+)/).slice(1).map(Number)
+await js(`addEventListener('pointerdown', (e) => { window.sentito = [e.clientX, e.clientY] }, { capture: true, once: true })`)
+shell('input', 'tap', `${W / 2}`, `${H / 2}`)
+const felt = await until('primo tocco', () => js('window.sentito')), web = [W / 2 - felt[0] * dpr, H / 2 - felt[1] * dpr]
+console.log('La pagina comincia a', web.map(Math.round).join(', '))
 const at = (x, y) => [Math.round(web[0] + x * dpr), Math.round(web[1] + y * dpr)]
 const tap = async (x, y) => { shell('input', 'tap', ...at(x, y).map(String)); await sleep(700) }
 const swipe = (a, b, ms) => shell('input', 'swipe', ...[...at(...a), ...at(...b), ms].map(String))
@@ -129,7 +138,7 @@ console.log(`Arrivato a: ${end.now}, ora ${end.hour}`)
 photo('alla-fine')
 
 // Fluidità, tasto indietro, uscita e ritorno: la partita deve essere ancora lì.
-console.log('Millisecondi fra un fotogramma e l\'altro (metà, peggiori 5%):', await js(`new Promise((ok) => { const d = []; let p = performance.now(); const f = (n) => { d.push(n - p); p = n; d.length < 150 ? requestAnimationFrame(f) : ok(d.slice(5).sort((a, b) => a - b).filter((_, i, l) => i === l.length >> 1 || i === Math.floor(l.length * 0.95)).map((v) => v.toFixed(1)).join(', ')) }; requestAnimationFrame(f) })`))
+await frames('alla fine', 150)
 const labels = spoken().filter((e) => /^(Fila|Row|Tira|Pull) /.test(e.text))
 console.log(`TalkBack legge ${labels.length} elementi della torre, per esempio «${labels[0]?.text}»`)
 if (!await js(`!!document.querySelector('.sheet.end')`)) {
