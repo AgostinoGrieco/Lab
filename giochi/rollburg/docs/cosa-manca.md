@@ -13,7 +13,6 @@
 ## Punti deboli che conosciamo già
 - **Le prime ore sono facili.** Chi tocca sempre il numero più vistoso vince quasi sempre le prime sei terre di Prato. È voluto, per imparare, ma chi è già bravo può annoiarsi: per lui la strada giusta è la partita libera dal 5° avversario in su.
 - **La Fucina si capisce poco prima di comprare.** Un revisore l'ha detto chiaro: aperto a tutti c'è già molto, e i 4,99 € la prima settimana non li pagherebbe.
-- **«Gioca» non fa giocare subito.** Dopo le lezioni apre la mappa, e servono altri due tocchi prima di muovere un dado.
 - **Contro la Leggenda la Duna è più facile** di Prato e Laguna, e la forza stimata non ne tiene conto.
 - **Il gioco si può leggere tutto.** Il codice sta in un repository pubblico, avversari e rompicapo compresi. Prima dell'uscita conviene renderlo privato. Il rovescio: le prove automatiche sui telefoni simulati oggi sono gratuite perché è pubblico, e da privato quelle su iPhone potrebbero diventare a pagamento.
 

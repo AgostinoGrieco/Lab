@@ -35,11 +35,13 @@ S.inizio = () => {
     h('div.testata', {}, h('h1', {}, t('titolo')), h('p', {}, t('motto'))),
     bottone('tondo.angolo', icona('ingranaggio'), clic(() => S.impostazioni()), { 'aria-label': t('impostazioni'), style: { right: 'var(--alto)' } }),
     bottone('tondo.angolo', icona('grafico'), clic(() => S.statistiche()), { 'aria-label': t('statistiche'), style: { left: 'var(--sx)' } }),
-    h('div.piede', {}, bottone('primo', M.lezioni < 5 ? t('gioca') : M.partita ? t('riprendi') : t('gioca'), clic(() => (M.lezioni < 5 ? S.lezione(Math.min(4, M.lezioni)) : M.partita ? S.riprendi() : S.viaggio()))),
+    h('div.piede', {}, bottone('primo', M.lezioni < 5 ? t('gioca') : M.partita ? t('riprendi') : t('gioca'), clic(() => (M.lezioni < 5 ? S.lezione(Math.min(4, M.lezioni)) : M.partita ? S.riprendi() : avanti()))),
       h('button.voce.larga', { type: 'button', on: { click: clic(primaVolta(() => S.viaggio())) } }, icona('bandiera'), h('span', {}, t('viaggio'), h('small', {}, via ? `${t(REGIONI[via.r].id)} ${via.i + 1}` : '')), icona('freccia', 20)),
       voce('calendario', 'giorno', g ? t('fattaOggi') : scrivi(oggi()), () => S.giorno()), voce('puzzle', 'rompicapo', null, () => S.rompicapo()), voce('dado', 'libera', null, () => S.libera()), voce('due', 'due', null, () => S.due())));
   mostraPagina(el, S.inizio); accendiVetrina();
 };
+// «Gioca» porta dritto alla prossima terra, con la mappa dietro: chi vuole scegliere tocca «Il Viaggio»
+const avanti = () => { const v = prossima(); S.viaggio(); if (v) S.terra(v.r, v.i); };
 // chi non ha mai aperto le lezioni e tocca altro non finisce davanti a un rompicapo senza sapere le regole: prima gli si chiede
 const primaVolta = (vai) => () => (M.lezioni ? vai() : apriFoglio([h('h2', {}, t('primaT')), h('p', {}, t('primaD')), bottone('primo.pieno', t('primaSi'), clic(() => S.lezione(0))), bottone('secondo.pieno', t('saltaLez'), clic(() => { M.lezioni = 9; salva(); chiudiFoglio(); vai(); }))]));
 // con le scritte grandi del telefono il titolo finirebbe sotto i tasti tondi: si stringe quanto basta. E le voci che non ci stanno in due colonne vanno in fila
