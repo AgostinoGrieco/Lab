@@ -1,5 +1,6 @@
 // Una scimmia al posto di una persona: gesti a caso e in fretta. Non importa come gioca: importa che il gioco resti intero.
 //   sul tavolo   a ogni pausa i dadi disegnati, la partita e il salvataggio dicono la stessa cosa, e annullando si torna all'inizio del turno
+//   in fretta    la scimmia sa che cosa vuole: sceglie le mosse e le chiede più svelta di quanto i dadi rotolino. Le mosse fatte devono essere quelle chieste, nello stesso ordine
 //   nei menu     come nell'app installata: tasto indietro, telefono girato, app in secondo piano, gioco chiuso e riaperto. Mai uno schermo senza uscita o fuori posto, mai progressi persi
 // Se trova qualcosa scrive gli ultimi gesti. Più a lungo, o con altri gesti: SEME=12 SECONDI=80 node prove/scimmia.mjs
 import { apri, caso, ok, fine, guasti, STATI, LENTO } from './base.mjs';
@@ -19,7 +20,7 @@ const sulTavolo = async ({ modo, seme, secondi, fretta, lento }) => {
   const guarda = async () => {
     const t = T(), t0 = performance.now(); while (!(fermo(t) && !scena.moti.size) && performance.now() - t0 < 9000 * lento) await dormi(8); conto.soste++; if (t.radice.hidden) return; // «fermo» vuol dire anche che nessun dado sta ancora scendendo
     if (!fermo(t)) return void guaio(`il tavolo è fermo: fase ${t.fase}, occupato ${t.occupato}, coda ${t.coda}, poi ${t.poi}`); const P = t.p; if (t.fase === 'finita' || app.foglio) return; if (scena.moti.size) return void guaio('qualcosa si muove senza fermarsi mai');
-    if (t.dito) guaio('un dito rimasto giù'); if (t.coda) guaio('un gesto rimasto in coda'); if (t.poi) guaio('un tasto rimasto in attesa');
+    if (t.dito) guaio('un dito rimasto giù'); if (t.coda.length) guaio('un gesto rimasto in coda'); if (t.poi) guaio('un tasto rimasto in attesa');
     scena.pose.forEach((q, k) => { const c = P.casella(k); if (q.c !== c || Math.abs(q.x - scena.X(c)) > 0.01 || Math.abs(q.z - scena.Z(c)) > 0.01) guaio(`il dado ${k} è disegnato nella casella ${q.c} e sta nella ${c}`); if (q.o !== P.verso(k)) guaio(`il dado ${k} mostra una faccia che non è la sua`); if (k !== t.sel && q.alto > 0.02) guaio(`il dado ${k} è sospeso a mezz’aria`); });
     const R = new P.constructor(t.terra); for (const m of t.mosse) { R.gioca(m); if (modo === 'enigma') R.metti(t.terra.T + 1, 250); R.n = 0; } if (R.s.join() !== P.s.join()) guaio('le mosse segnate non portano a questo tavolo');
     if (modo !== 'enigma' && (JSON.stringify(M.partita?.mosse) !== JSON.stringify(t.mosse) || M.partita.aperte !== t.segni.length)) guaio('la partita salvata non è questa');
@@ -50,6 +51,47 @@ const sulTavolo = async ({ modo, seme, secondi, fretta, lento }) => {
 };
 for (const [i, modo, nome] of [[0, 'libera', 'contro il rivale'], [1, 'due', 'in due'], [2, 'enigma', 'in un rompicapo']]) await caso(`la scimmia sul tavolo, ${nome}`, async () => {
   const x = await apri({ dati: { sbloccato: true, saMete: 2, saSotto: 2 } }), { guai, conto } = await x.gioco(sulTavolo, { modo, seme: SEME * 3 + i, secondi: SECONDI || 14, fretta: 4, lento: LENTO }); ok(conto.gesti > 40 && conto.soste > 3, `${conto.gesti} gesti, ${conto.soste} controlli`); for (const g of guai) ok(false, g); await x.chiudi();
+});
+
+// ---------- in fretta o con calma, gli stessi gesti fanno le stesse mosse
+const inFretta = async ({ modo, seme, secondi, fretta, lento }) => {
+  const { S: G, M, app, scena } = __gioco, can = scena.canvas, dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), guai = [], conto = { giri: 0, passi: 0, insieme: 0, strade: 0 }, V = 'neso', T = () => (modo === 'enigma' ? app.enigma : app.tavolo);
+  let r = seme * 6151 + 17; const sorte = () => (r = (r * 16807) % 2147483647) / 2147483647, n = (k) => (sorte() * k) | 0, nome = (m) => (m === 255 ? 'passa' : (m >> 2) + V[m & 3]), nomi = (L) => L.map(nome).join(' ') || 'niente', gioco = (ms) => dormi(ms / fretta);
+  const ev = (tipo, q) => can.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: q.x, clientY: q.y }));
+  const comincia = async () => {
+    if (modo === 'enigma') { G.rompicapo(); await dormi(500); const L = [...document.querySelectorAll('.pagina .casella')].filter((e) => !e.querySelector('svg')); L[n(Math.min(L.length, 60))].click(); } else { M.partita = null; G.due(); await dormi(500); document.querySelector('.foglio .primo').click(); }
+    await dormi(500); scena.r.render = () => {}; scena.fretta = fretta;
+  };
+  const fermo = async (t) => { const t0 = performance.now(), si = () => !t.occupato && !t.inStrada && ['mia', 'conferma', 'finita'].includes(t.fase) && !scena.inMoto && !scena.moti.size; for (let q = 0; q < 3; q = si() ? q + 1 : 0) { if (performance.now() - t0 > 9000 * lento) return false; await dormi(8); } return true; };
+  // una persona tocca ciò che vede, o ciò che sa che sta per arrivare: se lì sta passando un altro dado aspetta che se ne vada
+  const libera = async (q, atteso) => { for (let i = 0; i < 400; i++) { const d = scena.tocca(q.x, q.y).dado; if (d < 0 || d === atteso) return; await dormi(4); } };
+  const punto = (c, alto) => { const q = scena.proietta(c, alto); return { x: q.x + n(9) - 4, y: q.y + n(9) - 4 }; }, tocco = async (q, chi) => { await libera(q, chi); ev('pointerdown', q); if (sorte() < 0.6) await gioco(20 + n(60)); ev('pointerup', q); };
+  const tira = async (a, b, chi) => { await libera(a, chi); ev('pointerdown', a); const k = 3 + n(4), ms = 40 + n(200); for (let i = 1; i <= k; i++) { if (sorte() < 0.7) await gioco(ms / k); ev('pointermove', { x: a.x + ((b.x - a.x) * i) / k, y: a.y + ((b.y - a.y) * i) / k }); } ev('pointerup', b); };
+  const scegli = (R, B) => { const q = R.legali(B); return q ? B[n(q)] : -1; };
+  await comincia(); const fine = performance.now() + secondi * 1000;
+  while (performance.now() < fine && guai.length < 4) {
+    const t = T(); if (!(await fermo(t))) { guai.push(`il tavolo non si ferma: fase ${t.fase}, in fila ${JSON.stringify(t.coda)}, tasto ${t.poi}`); break; } if (t.radice.hidden || t.fase === 'finita' || app.foglio) { await comincia(); continue; }
+    if (t.fase === 'conferma' || !t.p.legali(t.buf)) { if (t.fineTurno && modo === 'due') { t.sicuro = true; t.fineTurno(); } else await comincia(); continue; }
+    const B = new Uint8Array(64), R = new t.p.constructor(t.terra), n0 = t.mosse.length, io = t.io, chieste = [], storia = [], ancora = () => R.turno === io && !R.finita; R.carica(t.p.s); let scelto = t.sel, prova;
+    // a volte si comincia da un bersaglio lontano: il dado fa la strada da solo
+    let via = null; if (modo === 'due' && sorte() < 0.3) { const miei = [...Array(t.terra.D).keys()].filter((k) => R.di(k) === io), k = miei[n(miei.length)]; if (t.sel !== k) { await tocco(punto(R.casella(k), 0.5), k); await fermo(t); } const L = [...(t.mete || [])].filter(([, m]) => m.via.length > 1); if (t.sel === k && L.length) { const [c, m] = L[n(L.length)]; via = m.via.map((d) => k * 4 + d); storia.push(`strada ${nomi(via)}`); await tocco(punto(c, 0.1), R.occ[c]); conto.strade++; } scelto = t.sel; }
+    const ritmo = [50, 130, 260, 450][n(4)], quanti = via ? n(2) : 1 + n(modo === 'enigma' ? 5 : 4), dopo = via ? n(900) : 0; if (via) await gioco(dopo);
+    for (let i = 0; i < quanti && (via || ancora()); i++) {
+      const m = scegli(R, B); if (m < 0) break; const k = m >> 2; if (via && via.some((v) => v >> 2 === k)) break; const c = R.casella(k), j = t.terra.vicini[c * 4 + (m & 3)], q = R.occ[j], bersaglio = punto(j, q >= 0 ? 0.5 : 0.1); if (via && q >= 0) break;
+      if (sorte() < 0.5) { storia.push(`tira ${nome(m)}`); await tira(punto(c, 0.45), punto(j, 0.2), k); } else { storia.push(`${scelto === k ? '' : `tocca ${k}, `}tocca ${nome(m)}`); if (scelto !== k) { await tocco(punto(c, 0.5), k); await gioco(30 + n(ritmo)); } await tocco(bersaglio, q); }
+      if (t.occupato && t.coda?.length > 1) conto.insieme++; scelto = k; chieste.push(m); R.gioca(m); if (modo === 'enigma') R.metti(t.terra.T + 1, 250); const g = n(ritmo); storia.push(`${g} ms`); await gioco(g);
+    }
+    const u = sorte(), quante = u < 0.25 ? 1 : u < 0.35 ? 2 : 0, chiude = !quante && u < 0.55; for (let i = 0; i < quante; i++) { storia.push('Annulla'); t.bAnnulla.click(); await gioco(60 + n(200)); } if (chiude && modo === 'due') { storia.push('Fine turno'); t.bFine.click(); }
+    if (!(await fermo(t))) continue; if (modo === 'enigma' && t.fase === 'finita') { await comincia(); continue; } const fatte = t.mosse.slice(n0).filter((m) => m !== 255), passato = modo === 'due' && (t.io !== io || t.fase === 'finita'); conto.giri++; conto.passi += fatte.length;
+    if (!via) { const attese = chieste.slice(0, Math.max(0, chieste.length - quante)); prova = nomi(fatte) === nomi(attese) ? '' : `chieste ${nomi(attese)}, fatte ${nomi(fatte)}`; if (!prova && modo === 'due' && passato !== (chiude && !ancora())) prova = passato ? 'il turno è passato da solo' : 'il turno non si è chiuso'; }
+    else { // quanti passi della strada si fanno prima del gesto dopo dipende da quando arriva; quali, e che cosa viene dopo, no
+      const L = Array.from({ length: via.length + 1 }, (_, i) => via.slice(0, i)), si = chieste.length ? [...L.slice(1).map((p) => [...p, ...chieste]), via] : [quante || chiude ? null : via, chiude && via].filter(Boolean), possibili = quante ? (chieste.length ? [...L.slice(1), ...L] : L.slice(0, -1)) : si; prova = possibili.some((p) => nomi(p) === nomi(fatte)) ? '' : `strada ${nomi(via)}, poi ${nomi(chieste)}, fatte ${nomi(fatte)}`; }
+    if (!prova && (t.coda?.length || t.poi || t.dito)) prova = `resta qualcosa in attesa: ${JSON.stringify([t.coda, t.poi, !!t.dito])}`; if (prova) guai.push(`${prova} || ${storia.join(' · ')}`);
+  }
+  return { guai, conto };
+};
+for (const [i, modo, nome] of [[0, 'due', 'in partita'], [1, 'enigma', 'in un rompicapo']]) await caso(`in fretta o con calma, gli stessi gesti fanno le stesse mosse: ${nome}`, async () => {
+  const x = await apri({ dati: { sbloccato: true, saMete: 2, saSotto: 2 } }), { guai, conto } = await x.gioco(inFretta, { modo, seme: SEME * 5 + i, secondi: SECONDI || 16, fretta: 3, lento: LENTO }); ok(conto.giri > 5 && conto.passi > 8, `${conto.giri} giri, ${conto.passi} passi, ${conto.insieme} volte con più passi in fila, ${conto.strade} strade`); for (const g of guai) ok(false, g); await x.chiudi();
 });
 
 // ---------- nei menu

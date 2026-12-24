@@ -124,6 +124,8 @@ export class Partita {
     for (let i = 0; i < t.T + 7; i++) this.impronta ^= Z[i * 256 + this.s[i]];
     for (let k = 0; k < t.D; k++) this.occ[this.s[t.P + k * 2]] = k;
   }
+  // diventa uguale a un'altra partita, compresa la strada per tornare indietro
+  copia(p) { this.s.set(p.s); this.occ.set(p.occ); this.pila.set(p.pila.subarray(0, p.n)); this.n = p.n; this.impronta = p.impronta; return this; }
   // letture comode
   get turno() { return this.s[this.t.T + TURNO]; }
   get azioni() { return this.s[this.t.T + AZIONI]; }
