@@ -53,10 +53,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: telefono, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '' }
-          - { nome: pieghevole, api: '36', modello: pixel_fold, grafica: swiftshader, piega: '1', solo: '' }
-          - { nome: del-2022, api: '33', modello: pixel_4, grafica: swiftshader, piega: '', solo: '' }
-          - { nome: vecchio, api: '30', modello: pixel_2, grafica: swiftshader, piega: '', solo: vecchio }
+          - { nome: telefono, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release }
+          - { nome: pieghevole, api: '36', modello: pixel_fold, grafica: swiftshader, piega: '1', solo: '', pacchetto: release }
+          - { nome: del-2022, api: '33', modello: pixel_4, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
+          - { nome: vecchio, api: '30', modello: pixel_2, grafica: swiftshader, piega: '', solo: vecchio, pacchetto: debug }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -67,10 +67,18 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
-      - name: Costruisce l'app di prova e quella per il Play Store (senza firma)
+      # Chi scarica il gioco riceve il pacchetto «release», rimpicciolito: si prova proprio quello, non solo quello di lavoro.
+      # Per poterlo guidare da fuori la pagina resta ispezionabile (solo qui), e la firma è una chiave creata adesso e buttata con la macchina.
+      - if: matrix.pacchetto == 'release'
+        run: |
+          node -e "const f = 'app/src/main/assets/capacitor.config.json', c = JSON.parse(fs.readFileSync(f)); c.android.webContentsDebuggingEnabled = true; fs.writeFileSync(f, JSON.stringify(c))"
+          keytool -genkeypair -keystore usa-e-getta.jks -alias prova -keyalg RSA -keysize 2048 -validity 30 -storepass usa-e-getta -keypass usa-e-getta -dname 'CN=prova'
+          printf 'file=%s\nchiave=prova\npassword=usa-e-getta\n' "$PWD/usa-e-getta.jks" > firma.properties
+        working-directory: giochi/rollburg/android
+      - name: Costruisce l'app
         run: |
           mkdir -p ../foto
-          ./gradlew --no-daemon assembleDebug ${{ matrix.nome == 'telefono' && 'bundleRelease' || '' }}
+          ./gradlew --no-daemon ${{ matrix.pacchetto == 'release' && 'assembleRelease' || 'assembleDebug' }} ${{ matrix.nome == 'telefono' && 'bundleRelease' || '' }}
           (find app/build/outputs -name '*.apk' -o -name '*.aab') | xargs ls -la | tee ../foto/misure.txt
         working-directory: giochi/rollburg/android
       - name: Accende il telefono simulato
@@ -88,7 +96,7 @@ jobs:
           sleep 45
       - name: Gioca col dito
         env: { PIEGA: '${{ matrix.piega }}', SOLO: '${{ matrix.solo }}' }
-        run: node strumenti/telefono/prova-android.mjs android/app/build/outputs/apk/debug/app-debug.apk foto | tee foto/prova.log
+        run: node strumenti/telefono/prova-android.mjs android/app/build/outputs/apk/${{ matrix.pacchetto }}/app-${{ matrix.pacchetto }}.apk foto | tee foto/prova.log
       - if: always()
         run: (timeout 60 adb logcat -d -b crash,main,system | grep -aE 'rollburg|Capacitor|chromium|cr_|AndroidRuntime|DEBUG  |lowmemorykiller|FATAL|ANR in|EGL_|OpenGLRenderer' | tail -6000) > foto/telefono.log || true
       - uses: actions/upload-artifact@v7
@@ -117,6 +125,8 @@ jobs:
           cp strumenti/telefono/prova-ios.js ios/App/App/public/
           sed -i '' 's#</body>#<script src="prova-ios.js"></script></body>#' ios/App/App/public/index.html
           grep -c prova-ios ios/App/App/public/index.html
+          # solo qui: la prova chiede le foto a un programma sullo stesso Mac, e senza questo permesso l'iPhone non glielo lascia fare
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist
           xcodebuild -version
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > foto/costruzione.log 2>&1 || { grep -E 'error:' foto/costruzione.log | head -40; tail -30 foto/costruzione.log; exit 1; }
           tail -3 foto/costruzione.log
