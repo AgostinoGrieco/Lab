@@ -83,6 +83,11 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .foglio { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; width: 100%; max-width: 520px; max-height: calc(100% - var(--su) - 40px); background: var(--avorio); border-radius: 28px 28px 0 0; box-shadow: 0 -6px 30px rgba(31, 42, 48, .28); display: flex; flex-direction: column; pointer-events: auto; animation: sale .3s cubic-bezier(.2, .8, .25, 1); overflow: hidden; }
 .scorre { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 22px 20px 14px; display: flex; flex-direction: column; gap: 14px; } .scorre > * { flex: none; } .fondo { flex: none; padding: 2px 20px calc(var(--giu) + 8px); display: flex; flex-direction: column; gap: 12px; } .foglio > .scorre:last-child { padding-bottom: calc(var(--giu) + 8px); }
 @keyframes sale { from { transform: translateY(40%); opacity: 0; } }
+/* chi vince trova le bandierine della festa di paese appese al bordo del foglio, coi colori di chi ha vinto; chi perde no */
+.foglio.festoso::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 16'%3E%3Cpath d='M1 1h20L11 16z' fill='%23263e88'/%3E%3Cpath d='M23 1h20L33 16z' fill='%23e3b758'/%3E%3Cpath d='M0 0h44v2.500H0z' fill='%23263e88'/%3E%3C/svg%3E") calc(50% + 11px) 0 / 44px 16px repeat-x; transform-origin: top; animation: cala .5s .25s cubic-bezier(.3, 1.6, .5, 1) both; pointer-events: none; }
+.foglio.festoso.arancio::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 16'%3E%3Cpath d='M1 1h20L11 16z' fill='%23d9550f'/%3E%3Cpath d='M23 1h20L33 16z' fill='%23e3b758'/%3E%3Cpath d='M0 0h44v2.500H0z' fill='%23d9550f'/%3E%3C/svg%3E"); }
+@keyframes cala { from { transform: scaleY(0); } }
+@media (max-height: 700px) { .foglio.festoso::before { height: 10px; background-size: 28px 10px; background-position-x: calc(50% + 7px); } }
 .velo { position: absolute; inset: 0; background: rgba(31, 42, 48, .38); pointer-events: auto; animation: vela .2s; }
 @keyframes vela { from { opacity: 0; } }
 .foglio h2 { font-size: 30px; }
