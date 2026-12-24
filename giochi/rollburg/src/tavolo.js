@@ -40,7 +40,7 @@ export class Tavolo {
     this.r = caso((cfg.seme || 1) * 31 + this.mosse.length); this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
     this.nuvola?.remove(); clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.posto2?.replaceChildren(this.volto || h('i.gettone.g2'));
-    this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
+    this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); this.prossimo();
   }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.radice.hidden = true; }
@@ -75,12 +75,12 @@ export class Tavolo {
     if (this.sel === k && k >= 0) return; if (this.sel >= 0) this.scena.solleva(this.sel, false); this.sel = k; this.novita = [];
     if (k >= 0) { this.scena.solleva(k, true); suona('scelta'); vibra('lieve'); this.scelto = true; } this.mostraFacce(k); this.mostraNumeri();
   }
-  // le facce forgiate del dado toccato, anche di quello rivale
+  // le facce forgiate del dado toccato, anche di quello rivale. Dove ci sono dadi forgiati la riga ha sempre il suo posto: se comparisse solo al tocco, il tavolo si sposterebbe sotto il dito
   mostraFacce(k) {
-    const z = k < 0 ? [] : [1, 2, 3, 4, 5, 6].map((n) => [n, this.terra.simboli[k * 8 + n]]).filter((x) => x[1]); const era = this.facce.hidden; this.facce.hidden = !z.length;
-    if (z.length) { this.facce.dataset.sq = this.p.di(k); this.facce.replaceChildren(...z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500)))); } if (era !== this.facce.hidden) this.misura();
+    if (this.facce.hidden) return; const z = k < 0 ? [] : [1, 2, 3, 4, 5, 6].map((n) => [n, this.terra.simboli[k * 8 + n]]).filter((x) => x[1]); this.facce.dataset.n = z.length; if (k >= 0) this.facce.dataset.sq = this.p.di(k);
+    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))]));
   }
-  scoppio(c, z) { const a = this.scena.proietta(c, LATO + 0.35), grande = z === 'unoSei'; if (grande) a.x = Math.max(74, Math.min(this.scena.w - 74, a.x)); const e = h(grande ? 'div.scoppio.grande' : 'div.scoppio', { style: { left: a.x + 'px', top: a.y + 'px' } }, grande ? t('unoSei') : icona('f' + z, 26)); this.radice.append(e); setTimeout(() => e.remove(), grande ? 1500 : 1000); }
+  scoppio(c, z) { const a = this.scena.proietta(c, LATO + 0.35), grande = z === 'unoSei', fs = Math.max(21, Math.min(38, this.scena.passoSchermo() * 0.36)); if (grande) a.x = Math.max(fs * 3.5, Math.min(this.scena.w - fs * 3.5, a.x)); const e = h(grande ? 'div.scoppio.grande' : 'div.scoppio', { style: { left: a.x + 'px', top: a.y + 'px', ...(grande && { fontSize: fs + 'px' }) } }, grande ? t('unoSei') : icona('f' + z, 26)); this.radice.append(e); setTimeout(() => e.remove(), grande ? 1500 : 1000); }
   legale(k, d) { const n = this.p.legali(this.buf); return this.buf.subarray(0, n).includes(k * 4 + d); }
   async fai(k, d) {
     if (this.occupato || this.fase !== 'mia') { if (this.occupato && this.fase === 'mia') this.coda = [k, d]; return false; }
@@ -130,7 +130,7 @@ export class Tavolo {
   togliNumeri() { this.numeri.replaceChildren(); this.nn = null; }
   mostraNumeri() {
     if (this.fase !== 'mia' || this.sel < 0 || this.occupato || this.inStrada) { this.togliNumeri(); if (this.fase === 'mia' && !this.occhio && !this.novita.length) this.scena.segna([]); return; }
-    const col = SQUADRE[this.io].ui, segni = [{ c: this.p.casella(this.sel), colore: AVORIO }], el = [], u = Math.max(26, Math.min(46, this.scena.passoSchermo() * 0.62));
+    const col = SQUADRE[this.io].ui, segni = [{ c: this.p.casella(this.sel), colore: AVORIO }], el = [], passo = this.scena.passoSchermo(), u = Math.max(26, Math.min(passo * 0.62, 30 + passo * 0.26));
     for (let d = 0; d < 4; d++) { const a = anteprima(this.p, this.sel, d); if (!a || a.tipo === 'mio') continue;
       const nemico = this.p.occ[a.c] >= 0, pt = this.scena.proietta(a.c, nemico ? LATO + 0.12 : 0.16), forte = a.tipo === 'conquista' || a.tipo === 'batte'; if (a.tipo !== 'niente' && a.tipo !== 'chiuso') segni.push({ c: a.c, colore: forte ? col : AVORIO, forza: 0.95 });
       el.push(h('span.num.' + a.tipo + (a.z ? '.forgiata' : ''), { style: { left: pt.x + 'px', top: pt.y + 'px', width: u + 'px', height: u + 'px', fontSize: u * 0.6 + 'px' } }, a.z ? [String(a.n), icona('f' + a.z, u * 0.42)] : String(a.n))); }
@@ -142,7 +142,7 @@ export class Tavolo {
   // il numero del paese quando un dado lo nasconde (o sempre, se lo si chiede)
   mostraCifre() {
     if (!this.p || this.radice.hidden) return; const el = [];
-    for (let c = 0; c < this.terra.N; c++) { const w = this.p.padrone(c); if (!w) continue; const q = this.p.occ[c], coperto = q >= 0 && this.p.numero(c) !== this.p.sopra(q); if (!coperto && !(M.cifre && q < 0)) continue; const a = this.scena.proietta(c, 0.05), u = this.scena.passoSchermo(); el.push(h('span.cif.s' + w, { style: { left: a.x + u * 0.36 + 'px', top: a.y + u * 0.3 + 'px' } }, String(this.p.numero(c)))); }
+    for (let c = 0; c < this.terra.N; c++) { const w = this.p.padrone(c); if (!w) continue; const q = this.p.occ[c], coperto = q >= 0 && this.p.numero(c) !== this.p.sopra(q); if (!coperto && !(M.cifre && q < 0)) continue; const a = this.scena.proietta(c, 0.05), u = this.scena.passoSchermo(); el.push(h('span.cif.s' + w, { style: { left: a.x + u * 0.36 + 'px', top: a.y + u * 0.3 + 'px', fontSize: Math.max(13, Math.min(24, u * 0.2)) + 'px' } }, String(this.p.numero(c)))); }
     this.cifre.replaceChildren(...el);
   }
   mostraNovita() { if (this.novita.length) this.scena.segna(this.novita.slice(0, 12).map((c) => ({ c, colore: SQUADRE[3 - this.io].ui, forza: 0.8 }))); else this.scena.segna([]); }

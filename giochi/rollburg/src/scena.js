@@ -35,6 +35,8 @@ export class Scena {
   constructor(canvas, { riduci = false } = {}) {
     this.canvas = canvas; this.riduci = riduci; this.velocita = 1; this.fretta = 1;
     this.moti = new Set(); this.sporco = true; this.spenta = false; this.dpr = Math.min(2, window.devicePixelRatio || 1); this.lenti = 0; this.suona = () => {};
+    // la misura vera prima di accendere la grafica: così la memoria del disegno si prende una volta sola (un telefono simulato con Android 13 restava fermo ai 300x150 di partenza)
+    canvas.width = Math.max(1, Math.floor(innerWidth * this.dpr)); canvas.height = Math.max(1, Math.floor(innerHeight * this.dpr));
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping;
     this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, 1, 90);
@@ -203,7 +205,7 @@ export class Scena {
   }
 
   // ---------- inquadratura e tocco
-  misura(w, h) { this.w = w; this.hh = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); if (this.t) this.inquadra(); this.disegna(); }
+  misura(w, h) { this.w = w; this.hh = h; this.r.setDrawingBufferSize(w, h, this.dpr); if (this.t) this.inquadra(); this.disegna(); }
   inquadra(m) {
     if (m) { const { lato, ...r } = m; Object.assign(this.margine, lato === undefined ? r : { sx: lato, dx: lato, ...r }); } if (!this.w || !this.t) return; const { su, giu, sx, dx } = this.margine, { W, H } = this.t, cam = this.cam, e = this.incl * Math.PI / 180;
     const lw = Math.max(80, this.w - sx - dx), lh = Math.max(80, this.hh - su - giu); cam.aspect = this.w / this.hh; cam.clearViewOffset(); let dist = 24, cz = 0, yc = 0;

@@ -1,48 +1,65 @@
 // Schermate per gli store, prese dal gioco vero. Uso: node strumenti/vetrina/schermate.cjs <cartella> <formati> <lingue> [scene]
-// formati: telefono (Play, 1080×2160), iphone (1320×2868), ipad (2064×2752), tablet (Play 10", 1600×2560), pieghevole (2007×2853)
+// Misure controllate il 24/12/2026 sulle pagine ufficiali. Escono in JPEG: Apple non accetta la trasparenza.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const R = path.join(__dirname, '..', '..'), PAG = 'file://' + path.join(R, 'dist/pagina/index.html');
-const FORMATI = { telefono: [1080, 2160, 2.4], iphone: [1320, 2868, 3], ipad: [2064, 2752, 2], tablet: [1600, 2560, 2], pieghevole: [2007, 2853, 2.4] };
-// ogni scena: titolo nelle due lingue, colore di fondo, come arrivarci
+const { R, PAG, LANCIO, OROLOGIO, giocata, riprendi, testi } = require('./comune.cjs');
+// larghezza, altezza, densità, parte in alto per la scritta
+const FORMATI = {
+  telefono: [1080, 1920, 2.5, 0.185], // Play: servono almeno 3 schermate 1080×1920 per poter essere consigliati
+  tablet: [1600, 2560, 2, 0.18], // Play, 10 pollici
+  iphone: [1320, 2868, 3, 0.19], // App Store, schermo grande
+  medio: [1206, 2622, 2.74, 0.19], // App Store, schermo medio: l'unica misura obbligatoria per iPhone
+  ipad: [2064, 2752, 2, 0.17], // App Store, 13 pollici: obbligatoria se l'app gira su iPad
+  duo: [1398, 2034, 3, 0.18], duoaperto: [2007, 2853, 2.6, 0.17], // iPhone pieghevole, fuori e dentro: obbligatorie da aprile 2027
+};
+const BLU = '#263E88', AMBRA = '#F2A63C', MENTA = '#A9D6C1', VERDE = '#2C6B4A', CARTA = '#F3EEE1', SCURO = '#1F2A30', AVORIO = '#FBF9F3', COTTO = '#A8430A';
+// ogni scena: titolo nelle due lingue, colore di fondo e della scritta, come arrivarci
 const SCENE = {
-  1: { t: ['Dadi senza\nfortuna', 'Dice without\nluck'], c: '#253D86', s: '#FBF9F3', fa: 'meta' },
-  2: { t: ['Il numero sopra\ndiventa un paese', 'The number on top\nbecomes a village'], c: '#A9D6C1', s: '#1F2A30', fa: 'scelta' },
-  3: { t: ['Forgia le facce\ndei tuoi dadi', 'Forge the faces\nof your dice'], c: '#F2A12C', s: '#1F2A30', fa: 'forgia' },
-  4: { t: ['Quaranta terre\nda conquistare', 'Forty lands\nto win'], c: '#2C6B4A', s: '#FBF9F3', fa: 'viaggio' },
-  5: { t: ['Un rompicapo\nnuovo ogni giorno', 'A new puzzle\nevery day'], c: '#F3EEE1', s: '#1F2A30', fa: 'rompicapo' },
-  6: { t: ['Rivedi la mossa\nche ti è sfuggita', 'See the move\nyou missed'], c: '#253D86', s: '#FBF9F3', fa: 'sfuggita' },
-  7: { t: ['Otto avversari,\nnessun aiuto nascosto', 'Eight rivals,\nno hidden help'], c: '#A9D6C1', s: '#1F2A30', fa: 'rivali' },
+  1: { t: ['Dadi\nsenza fortuna', 'Dice\nwithout luck'], c: BLU, s: AVORIO, fa: 'meta' },
+  2: { t: ['Il numero alto vince.\nMa l’1 batte il 6', 'High number wins.\nBut a 1 beats a 6'], c: AMBRA, s: SCURO, fa: 'uno', orologio: true },
+  3: { t: ['Il numero sopra\ndiventa un paese', 'The number on top\nbecomes a village'], c: MENTA, s: SCURO, fa: 'scelta' },
+  4: { t: ['Otto avversari,\notto modi di giocare', 'Eight rivals,\neight ways to play'], c: COTTO, s: AVORIO, fa: 'rivali' },
+  5: { t: ['Quaranta terre\nda conquistare', 'Forty lands\nto win'], c: VERDE, s: AVORIO, fa: 'viaggio' },
+  6: { t: ['Forgia le facce\ndei tuoi dadi', 'Forge the faces\nof your dice'], c: AMBRA, s: SCURO, fa: 'forgia' },
+  7: { t: ['Un rompicapo nuovo\nogni giorno', 'A new puzzle\nevery day'], c: CARTA, s: SCURO, fa: 'rompicapo' },
+  8: { t: ['Rivedi la mossa\nche ti è sfuggita', 'See the move\nyou missed'], c: BLU, s: AVORIO, fa: 'sfuggita' },
 };
 const VIAGGIO = { prato: { passo: 8, facce: [[0, 3, 3], [1, 4, 6], [2, 4, 1], [0, 5, 3], [1, 5, 1], [2, 3, 3], [0, 6, 6]], margini: { 0: 5, 1: 3, 2: 8, 3: 2, 4: 6, 5: 1, 6: 4, 7: 3 }, giro: 0, perse: 0 }, duna: { passo: 3, facce: [[0, 3, 5], [1, 5, 2], [2, 4, 6]], margini: { 0: 4, 1: 2, 2: 7 }, giro: 0, perse: 0 } };
-let mod = null;
-async function giocata({ seme, giro, opz = {}, ambiente = 'prato', debole = false }) {
-  mod ||= { ...(await import('../../src/regole.js')), ...(await import('../../src/cervello.js')), ...(await import('../../src/terre.js')) };
-  const def = mod.terraDaSeme(seme, opz), t = new mod.Terra(def), P = new mod.Partita(t), c = new mod.Cervello(t), r = mod.caso(seme), mosse = [];
-  while (!P.finita && !(P.giro >= giro && P.turno === 1)) { const L = debole && P.turno === 1 ? { svista: 0.4, viste: 12 } : { svista: 0.1, viste: 30, mosse: 8, risposte: 10 }, g = mod.turnoComputer(c, P.s, L, r); let x; do x = g.next(); while (!x.done); for (const m of x.value) { mosse.push(m); P.gioca(m); P.n = 0; } }
-  return { cfg: { tipo: 'libera', livello: 6, seme, ambiente, def }, mosse };
-}
+const FORGIATI = [{ 3: 3, 5: 1 }, { 4: 6 }, { 6: 6, 2: 3 }];
 const FA = {
-  // una partita vera fra due computer, fermata all'inizio del turno di chi gioca (o finita)
-  async partita(p, o) { const x = await giocata(o); await p.evaluate((y) => { __gioco.M.partita = y; __gioco.S.riprendi(); }, x); await p.waitForTimeout(900); },
-  async meta(p) { await FA.partita(p, { seme: 14, giro: 8, opz: { laghi: 2 } }); },
-  async scelta(p) { await FA.partita(p, { seme: 21, giro: 3 }); const q = await p.evaluate(() => { const T = __gioco.tavolo; return T.scena.proietta(T.p.casella(1), 0.74); }); await p.touchscreen.tap(q.x, q.y); await p.waitForTimeout(700); },
-  async forgia(p) { await FA.partita(p, { seme: 9, giro: 9, opz: { facce1: [{ 3: 3, 5: 1 }, { 4: 6 }, { 6: 6, 2: 3 }], facce2: [{ 3: 3, 5: 1 }, { 4: 6 }, { 6: 6, 2: 3 }], citta: 4 }, ambiente: 'duna' }); await p.evaluate(() => { const v = __gioco.M.viaggio.duna; v.passo = 4; v.facce.length = 3; __gioco.S.forgia(1); }); await p.waitForTimeout(700); const c = await p.$('.carta'); if (c) await c.click(); await p.waitForTimeout(500); },
+  async partita(p, o) { await riprendi(p, await giocata(o)); if (o.giro < 13) await p.waitForFunction(() => { const T = __gioco.tavolo; return T.fase === 'mia' && !T.occupato; }, null, { timeout: 30000 }); await p.waitForTimeout(600); },
+  async meta(p, o, l) { await FA.partita(p, { seme: 14, giro: 8, opz: { laghi: 2 } }); await p.evaluate((x) => { const T = __gioco.tavolo, su = T.scena.proietta(3, 0.8).y - document.querySelector('.punteggio').getBoundingClientRect().bottom; T.umore('felice'); if (su > 56) T.parla(x, 60000); /* la battuta solo dove non copre il tavolo */ }, (await testi()).b6i[l === 'it' ? 0 : 1]); await p.waitForTimeout(500); },
+  // il momento in cui l'1 fa volare via il 6: si rigioca una partita vera fino a lì e si ferma l'orologio a metà del volo
+  async uno(p, o) {
+    const { seme = 119, laghi = 0, n = 45, m = 10, ms = 520 } = o || {}, x = await giocata({ seme, giro: 9, opz: laghi ? { laghi } : {} }); x.partita.mosse.length = n; await riprendi(p, x);
+    for (let i = 0; i < 30; i++) await p.evaluate(() => __scatto(33));
+    await p.evaluate((m) => { __gioco.tavolo.scena.lenti = -1e9; __gioco.tavolo.fai(m >> 2, m & 3); }, m); for (let t = 0; t < ms; t += 20) await p.evaluate(() => __scatto(20));
+    if (!(await p.evaluate(() => !!document.querySelector('.scoppio.grande')))) throw new Error('in questa posizione l’1 non batte il 6: la partita è cambiata, cercarne un’altra');
+  },
+  // un dado scelto, con i numeri dove può arrivare
+  async scelta(p, o) { const { seme = 63, giro = 5, laghi = 4, k = 1 } = o || {}; await FA.partita(p, { seme, giro, opz: laghi ? { laghi } : {} }); await p.evaluate((k) => { __gioco.M.saMete = 2; __gioco.tavolo.seleziona(k); }, k); await p.waitForFunction(() => document.querySelectorAll('.num.meta').length > 2); await p.waitForTimeout(500); },
+  async forgia(p) { await FA.partita(p, { seme: 9, giro: 9, opz: { facce1: FORGIATI, facce2: FORGIATI, citta: 4 }, ambiente: 'duna' }); await p.evaluate(() => { const v = __gioco.M.viaggio.duna; v.passo = 4; v.facce.length = 3; __gioco.S.forgia(1); }); await p.waitForTimeout(700); const c = await p.$('.carta'); if (c) await c.click(); await p.waitForTimeout(500); },
   async viaggio(p) { await p.evaluate(() => { __gioco.M.sbloccato = true; __gioco.S.viaggio(); }); await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('.corpo').scrollTop = 0; }); await p.waitForTimeout(200); },
   async rompicapo(p) { await p.evaluate(() => { __gioco.S.giorno?.(); }); await p.waitForTimeout(500); const b = await p.$('.foglio .primo'); if (b) await b.click(); await p.waitForTimeout(1500); },
   async sfuggita(p) { await FA.partita(p, { seme: 33, giro: 99, debole: true }); await p.waitForFunction(() => document.querySelector('.sfuggita .bottoni:not([hidden])'), null, { timeout: 60000 }); await p.waitForTimeout(600); },
-  async rivali(p) { await p.evaluate(() => { __gioco.M.ultimoLivello = 6; __gioco.S.libera(); }); await p.waitForTimeout(700); },
+  async rivali(p) { await p.evaluate(() => { __gioco.M.ultimoLivello = 7; __gioco.S.libera(); }); await p.waitForTimeout(700); },
 };
-(async () => {
+async function dentro(b, { w, h, d, l, S, o }) { // il gioco, senza cornice
+  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, hasTouch: true, locale: l === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message));
+  if (S.orologio) await p.addInitScript(OROLOGIO);
+  await p.addInitScript((x) => localStorage.setItem('rollburg-1', JSON.stringify(x)), { v: 1, lezioni: 9, suoni: false, lingua: l, viaggio: VIAGGIO, sbloccato: true, giocate: {}, vinte: {}, forzaDati: {} });
+  await p.goto(PAG); if (S.orologio) for (let i = 0; i < 200 && !(await p.evaluate(() => document.documentElement.dataset.pronto === '1')); i++) { await p.evaluate(() => __scatto(50)); await p.waitForTimeout(20); } else await p.waitForFunction(() => document.documentElement.dataset.pronto === '1');
+  await FA[S.fa](p, o, l); const png = await p.screenshot(); await c.close(); return png;
+}
+module.exports = { SCENE, dentro };
+if (require.main === module) (async () => {
   const [fuori, formati = 'telefono', lingue = 'it', scene = Object.keys(SCENE).join(',')] = process.argv.slice(2); fs.mkdirSync(fuori, { recursive: true });
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), font = ['Fraunces-Soft-600-Display'].map((f) => fs.readFileSync(path.join(R, 'src/font', f + '.woff2')).toString('base64'))[0];
+  const b = await chromium.launch(LANCIO), font = fs.readFileSync(path.join(R, 'src/font/Fraunces-Soft-600-Display.woff2')).toString('base64');
   for (const f of formati.split(',')) for (const l of lingue.split(',')) for (const n of scene.split(',')) {
-    const [W, H, d] = FORMATI[f], S = SCENE[n], w = Math.round(W / d), h = Math.round(H / d), testa = Math.round(h * 0.2), gw = Math.round(w * 0.86), gh = h - testa; // il gioco occupa il telefono finto fino al bordo in basso
-    const c = await b.newContext({ viewport: { width: gw, height: Math.round(gh * 1.0) }, deviceScaleFactor: d, hasTouch: true, locale: l === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message));
-    await p.addInitScript((x) => localStorage.setItem('rollburg-1', JSON.stringify(x)), { v: 1, lezioni: 9, suoni: false, lingua: l, viaggio: VIAGGIO, sbloccato: true, giocate: {}, vinte: {}, forzaDati: {} });
-    await p.goto(PAG); await p.waitForFunction(() => document.documentElement.dataset.pronto === '1'); await FA[S.fa](p); const dentro = (await p.screenshot()).toString('base64'); await c.close();
-    const c2 = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d }), q = await c2.newPage();
-    await q.setContent(`<style>@font-face{font-family:Titolo;src:url(data:font/woff2;base64,${font})}*{margin:0;box-sizing:border-box}body{width:${w}px;height:${h}px;background:${S.c};overflow:hidden;display:flex;flex-direction:column;align-items:center}h1{height:${testa}px;display:flex;align-items:center;text-align:center;white-space:pre-line;font:600 ${Math.round(Math.min(w * 0.098, h * 0.052))}px/1.12 Titolo;color:${S.s};letter-spacing:-.01em}div{width:${gw}px;height:${gh}px;border-radius:${Math.round(w * 0.075)}px ${Math.round(w * 0.075)}px 0 0;overflow:hidden;box-shadow:0 10px 50px rgba(20,28,34,.35),0 0 0 ${Math.round(w * 0.014)}px #1F2A30}img{width:100%;display:block}</style><h1>${S.t[l === 'it' ? 0 : 1]}</h1><div><img src="data:image/png;base64,${dentro}"></div>`);
-    await q.evaluate(() => document.fonts.ready); await q.waitForTimeout(100); const nome = `${f}-${l}-${n}.png`; await q.screenshot({ path: path.join(fuori, nome) }); await c2.close(); console.log(nome, W, H);
+    const [W, H, d, parte] = FORMATI[f], S = SCENE[n], w = Math.round(W / d), h = Math.round(H / d), testa = Math.round(h * parte), gw = Math.round(w * 0.88), gh = h - testa; // il gioco occupa il telefono finto fino al bordo in basso
+    const png = (await dentro(b, { w: gw, h: gh, d, l, S })).toString('base64');
+    const c = await b.newContext({ viewport: { width: Math.ceil(W / d), height: Math.ceil(H / d) }, deviceScaleFactor: d }), q = await c.newPage(), r = Math.round(w * 0.07);
+    await q.setContent(`<style>@font-face{font-family:Titolo;src:url(data:font/woff2;base64,${font})}*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;background:${S.c};overflow:hidden;display:flex;flex-direction:column;align-items:center}h1{height:${testa}px;padding-top:${Math.round(testa * 0.04)}px;display:flex;align-items:center;text-align:center;white-space:pre-line;font:600 ${Math.round(Math.min(w * 0.093, h * 0.052))}px/1.13 Titolo;color:${S.s};letter-spacing:-.01em}div{width:${gw}px;height:${gh + 9}px;border-radius:${r}px ${r}px 0 0;overflow:hidden;box-shadow:0 10px 50px rgba(20,28,34,.35),0 0 0 ${Math.round(w * 0.013)}px ${SCURO}}img{width:100%;display:block}</style><h1>${S.t[l === 'it' ? 0 : 1]}</h1><div><img src="data:image/png;base64,${png}"></div>`);
+    await q.evaluate(() => document.fonts.ready); await q.waitForTimeout(100); const nome = `${f}-${l}-${n}.jpg`; await q.screenshot({ path: path.join(fuori, nome), type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: W / d, height: H / d } }); await c.close(); console.log(nome);
   }
   await b.close();
 })();
