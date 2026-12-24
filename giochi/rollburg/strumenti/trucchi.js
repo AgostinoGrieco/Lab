@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Partita, PASSA, SOPRA, GIRA, caso } from '../src/regole.js';
 import { Cervello, turnoComputer } from '../src/cervello.js';
 import { nuovaTerra } from '../src/terre.js';
+import { anteprima, arrivi } from '../src/aiuti.js';
 
 const fino = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
 const arrivo = (p, m) => { const k = m >> 2, d = m & 3, c = p.t.vicini[p.casella(k) * 4 + d]; return { k, d, c, su: SOPRA[GIRA[p.verso(k) * 4 + d]], di: p.padrone(c), occupata: p.occ[c] }; };
@@ -24,13 +25,25 @@ function copia() { return (p, r, chi, ultime) => { // rifà allo specchio le mos
   const fatte = [], n0 = p.n, b = new Uint8Array(64); for (const m of ultime) { if (p.finita || p.turno !== chi) break; const n = p.legali(b), k = m >> 2, w = m === PASSA ? PASSA : ((chi === 1 ? k - p.t.dA : k + p.t.dA) << 2) | ((m + 2) & 3), L = b.subarray(0, n), x = L.includes(w) ? w : n ? L[(r() * n) | 0] : PASSA; fatte.push(x); p.gioca(x); }
   while (!p.finita && p.turno === chi) { const n = p.legali(b), x = n ? b[(r() * n) | 0] : PASSA; fatte.push(x); p.gioca(x); } p.annulla(n0); return fatte; }; }
 TRUCCHI['copiare il rivale'] = copia();
+// tocca solo i numeri che il gioco accende, senza chiedersi quale convenga: è ciò che fa chi si fida degli aiuti e non pensa
+TRUCCHI['numeri accesi'] = (p, r, io) => {
+  const via = [], n0 = p.n; while (p.turno === io && !p.finita && via.length < 6) {
+    const dadi = []; for (let k = 0; k < p.t.D; k++) if (p.di(k) === io) dadi.push(k); dadi.sort(() => r() - 0.5); let sc = null, ris = null;
+    for (const k of dadi) {
+      const vic = [0, 1, 2, 3].map((d) => anteprima(p, k, d)).filter((a) => a && a.tipo !== 'mio' && a.tipo !== 'chiuso'), buoni = vic.filter((a) => a.tipo === 'conquista' || a.tipo === 'batte'), qui = p.casella(k), vicine = [0, 1, 2, 3].map((d) => p.t.vicini[qui * 4 + d]);
+      if (buoni.length) { sc = [k, [buoni[(r() * buoni.length) | 0].d]]; break; } const mete = [...arrivi(p, k)].filter(([c, m]) => m.presa && c !== qui && !vicine.includes(c)); if (mete.length) { sc = [k, mete[(r() * mete.length) | 0][1].via]; break; }
+      const vuote = vic.filter((a) => a.tipo === 'fonda').sort((a, b) => b.n - a.n); if (vuote.length && (!ris || vuote[0].n > ris[2])) ris = [k, [vuote[0].d], vuote[0].n]; else if (!ris && vic.length) ris = [k, [vic[(r() * vic.length) | 0].d], 0];
+    }
+    const L = sc || ris; if (!L) { via.push(PASSA); break; } for (const d of L[1]) { if (p.turno !== io || p.finita) break; p.gioca(L[0] * 4 + d); via.push(L[0] * 4 + d); }
+  } p.annulla(n0); return via;
+};
 export function prova(nome, livello, n, seme) {
   let v = 0; for (let i = 0; i < n; i++) { const t = nuovaTerra(seme + (i >> 1), { laghi: 2 }), c = new Cervello(t), p = new Partita(t), r = caso(seme * 7 + i), io = 1 + (i & 1); let ultime = [];
     while (!p.finita) { const chi = p.turno, L = chi === io ? TRUCCHI[nome](p, r, chi, ultime) : fino(turnoComputer(c, p.s, livello, r)); for (const m of L) { p.gioca(m); p.n = 0; } ultime = L; } v += p.vincitore() === io ? 1 : 0; } return v;
 }
 if (!isMainThread && workerData?.trucchi) parentPort.on('message', (m) => parentPort.postMessage(prova(m.nome, m.livello, m.n, m.seme)));
 else if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
-  const n = Number(process.argv[2]) || 400, liv = process.argv.slice(3).map(Number), TH = Number(process.env.TH) || 2, W = Array.from({ length: TH }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { trucchi: 1 } }));
-  for (const nome in TRUCCHI) { const riga = []; for (const livello of liv) { const k = Math.ceil(n / TH / 2) * 2, R = await Promise.all(W.map((w, i) => new Promise((ok) => { w.once('message', ok); w.postMessage({ nome, livello, n: k, seme: 9000 + i * 100000 }); }))), p = R.reduce((a, b) => a + b, 0) / (k * TH), e = 196 * Math.sqrt(Math.max(p * (1 - p), 1 / (k * TH)) / (k * TH)); riga.push(`contro L${livello} ${(100 * p).toFixed(0)}%±${e.toFixed(0)}`); } console.log(nome.padEnd(18), riga.join('  ')); }
+  const n = Number(process.argv[2]) || 400, liv = process.argv.slice(3).map(Number), solo = process.env.SOLO, TH = Number(process.env.TH) || 2, W = Array.from({ length: TH }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { trucchi: 1 } }));
+  for (const nome in TRUCCHI) { if (solo && nome !== solo) continue; const riga = []; for (const livello of liv) { const k = Math.ceil(n / TH / 2) * 2, R = await Promise.all(W.map((w, i) => new Promise((ok) => { w.once('message', ok); w.postMessage({ nome, livello, n: k, seme: 9000 + i * 100000 }); }))), p = R.reduce((a, b) => a + b, 0) / (k * TH), e = 196 * Math.sqrt(Math.max(p * (1 - p), 1 / (k * TH)) / (k * TH)); riga.push(`contro L${livello} ${(100 * p).toFixed(0)}%±${e.toFixed(0)}`); } console.log(nome.padEnd(18), riga.join('  ')); }
   W.forEach((w) => w.terminate());
 }

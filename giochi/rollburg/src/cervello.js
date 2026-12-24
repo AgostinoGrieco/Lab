@@ -114,10 +114,10 @@ export class Cervello extends Partita {
     this.annulla(segno); this.conto = conto; return MODI[modo](q);
   }
   // generatore: si ferma ogni tanto, così lo schermo non si blocca mentre pensa
-  *pensa(s, o) {
+  *pensa(s, o, r) {
     this.pronto(s);
     const p = this.turno, elenco = this.finali(p, o.largo || 1e9), perde = (x, y) => y.v - x.v;
-    for (const e of elenco) { e.g = o.modo ? this.gusto(e.a, o.modo) : 0; e.v += e.g; } elenco.sort(perde);
+    for (const e of elenco) { e.g = (o.modo ? this.gusto(e.a, o.modo) : 0) + (r && o.varia ? r() * o.varia : 0); e.v += e.g; } elenco.sort(perde);
     if (elenco.length === 1 || elenco[0].v > 5e4 || !o.mosse) return elenco[0];
     // primo sguardo: per ogni mia fine di turno, la risposta migliore del rivale
     const scelte = elenco.slice(0, o.mosse), segno = this.n, conto = this.conto;
@@ -159,16 +159,17 @@ export class Cervello extends Partita {
 // ---------- livelli
 // Otto avversari a gradini regolari, misurati facendoli giocare fra loro (docs/misure.md). Nessuno riceve aiuti: cambia solo quanto guardano.
 // caso: sceglie un rotolamento alla volta, a occhio, e ogni tanto a caso. svista: probabilità, a ogni turno, di vedere solo pochi piani (viste).
+// varia: fra piani quasi uguali sceglie a sorte (in punti di giudizio: 3 = tre decimi di paese), così una partita vinta non si rifà a memoria.
 // modo: che cosa preferisce fare (MODI). mosse, risposte: quanti piani suoi pesa e quante risposte del rivale. seguito, ancora: quanti turni dopo guarda ancora.
 export const LIVELLI = [
   { id: 1, caso: 0.3, numero: 0 },
-  { id: 2, svista: 1, viste: 7, modo: 'largo' },
-  { id: 3, svista: 0.75, viste: 10, modo: 'macina' },
-  { id: 4, svista: 0.5, viste: 12, modo: 'prende' },
-  { id: 5, svista: 0.35, viste: 24, modo: 'caccia' },
-  { id: 6, svista: 0.16, viste: 30, mosse: 8, risposte: 10, modo: 'centro' },
-  { id: 7, mosse: 14, risposte: 20, seguito: 2, seguitoLargo: 8, modo: 'alto' },
-  { id: 8, mosse: 40, seguito: 6, seguitoLargo: 30, ancora: 3, ancoraLargo: 14, piano: true },
+  { id: 2, svista: 0.95, viste: 8, modo: 'largo' },
+  { id: 3, svista: 0.62, viste: 12, modo: 'macina' },
+  { id: 4, svista: 0.36, viste: 20, modo: 'prende', varia: 3 },
+  { id: 5, svista: 0.22, viste: 28, mosse: 8, risposte: 10, modo: 'caccia', varia: 3 },
+  { id: 6, mosse: 12, risposte: 16, modo: 'centro', varia: 3 },
+  { id: 7, mosse: 20, risposte: 30, seguito: 3, seguitoLargo: 12, modo: 'alto', varia: 3 },
+  { id: 8, mosse: 40, seguito: 6, seguitoLargo: 30, ancora: 3, ancoraLargo: 14, piano: true, varia: 3 },
 ];
 // Gioca a occhio, come chi comincia: un rotolamento alla volta, prende quello che vede subito e ogni tanto muove a caso.
 function aOcchio(c, s, L, r) {
@@ -193,7 +194,7 @@ export function* turnoComputer(cervello, s, livello, r) {
     for (let i = 0; i < L.viste; i++) viste.push(tutte[(r() * tutte.length) | 0]);
     if (L.modo) for (const e of new Set(viste)) e.v += cervello.gusto(e.a, L.modo); viste.sort((a, b) => b.v - a.v); yield; return viste[0].a;
   }
-  return (yield* cervello.pensa(s, L)).a;
+  return (yield* cervello.pensa(s, L, r)).a;
 }
 export const casoPartita = caso;
 export { LIBERI };

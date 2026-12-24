@@ -6,6 +6,7 @@ const chiaro = (d, c = '#FFFDF6') => `<path d="${d}" fill="${c}" stroke="#CDC3AB
 const occhi = (dx, dy) => tondo(23, 42, 6.4, AV) + tondo(41, 42, 6.4, AV) + tondo(23 + dx, 42 + dy, 3.2, NERO) + tondo(41 + dx, 42 + dy, 3.2, NERO);
 const UMORE = {
   normale: [occhi(-1.4, 1.4), tratto('M26 54.500q6 4.500 12 0')],
+  chiusi: [tratto('M17.500 42.500q5.500 3 11 0M35.500 42.500q5.500 3 11 0', NERO, 3), tratto('M26 54.500q6 4.500 12 0')],
   pensa: [occhi(1.8, -2.4), tratto('M29 56.500h8')],
   felice: [tratto('M17.500 43.500q5.500-7 11 0M35.500 43.500q5.500-7 11 0', NERO, 3.2), pieno('M23.500 52.500h17a8.500 8 0 0 1-17 0z', NERO) + pieno('M27.500 58.500q4.500-2.500 9 0a8.500 8 0 0 1-9 0z', '#F2A63C')],
   triste: [occhi(0.4, 2.2) + tratto('M16.500 34.500l9-3.500M47.500 34.500l-9-3.500', NERO, 2.6), tratto('M26.500 58q5.500-5 11 0') + pieno('M51.500 41c3 4 4 5.800 4 7.600a4 4 0 0 1-8 0c0-1.800 1-3.600 4-7.600z', '#A9DAF0')],

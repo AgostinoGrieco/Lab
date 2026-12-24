@@ -1,6 +1,6 @@
 // Il salvataggio sta solo sul telefono. Nessun account, nessun dato spedito.
 const CHIAVE = 'rollburg-1';
-const BASE = { v: 1, lingua: null, suoni: true, vibra: true, riduci: null, auto: false, cifre: false, lezioni: 0, partita: null, forzaDati: {}, vinte: {}, giocate: {}, giorni: {}, rompicapo: {}, viaggio: {}, sbloccato: false, fucina: [{ 5: 3 }, { 3: 1 }, { 4: 2 }], forgiati: false, ultimoLivello: 2, volte: 0 };
+const BASE = { v: 1, lingua: null, suoni: true, vibra: true, riduci: null, auto: false, numeri: true, lezioni: 0, partita: null, forzaDati: {}, vinte: {}, giocate: {}, giorni: {}, rompicapo: {}, viaggio: {}, sbloccato: false, fucina: [{ 5: 3 }, { 3: 1 }, { 4: 2 }], forgiati: false, ultimoLivello: 2, volte: 0 };
 let dati = structuredClone(BASE), fuori = null, timer = 0;
 // entra solo ciò che ha la stessa forma: un pezzo rovinato non prende il posto di quello buono
 const forma = (x) => (x == null ? 'niente' : Array.isArray(x) ? 'lista' : typeof x);

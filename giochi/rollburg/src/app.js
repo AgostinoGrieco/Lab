@@ -1,5 +1,8 @@
 // Ciò che le schermate hanno in comune: tavoli, pagine, fogli.
-import { h } from './ui.js';
+import { h, bottone } from './ui.js';
+import { t } from './testi.js';
+import { M } from './memoria.js';
+import { Partita, Terra } from './regole.js';
 import * as suoni from './suoni.js';
 
 export const app = { scena: null, tavolo: null, enigma: null, pagina: null, rifai: null, foglio: null, radice: null, vetrina: 0 };
@@ -19,5 +22,11 @@ export function apriFoglio(contenuto, { velo = true, chiudibile = true, classe =
   app.foglio = h('div', {}, velo && h('div.velo', { on: { click: () => chiudibile && chiudiFoglio() } }), f); app.foglio.chiudibile = chiudibile; app.radice.append(app.foglio); return f;
 }
 export function spegniVetrina() { app.vetrina++; app.scena.finisciSubito(); app.scena.velocita = 1; }
-export function apriTavolo(quale, cfg, mosse) { spegniVetrina(); mostraPagina(null); suoni.sveglia(); (quale === app.tavolo ? app.enigma : app.tavolo).esci(); return quale.inizia(cfg, mosse); }
+// a che giro è la partita lasciata a metà; 0 se non c'è o se non ha ancora un giro intero
+export function giroAMeta() { const x = M.partita; if (!x) return 0; const p = new Partita(new Terra(x.cfg.def)); for (const m of x.mosse) { p.gioca(m); p.n = 0; } return p.giro ? p.giro + 1 : 0; }
+export function apriTavolo(quale, cfg, mosse) {
+  const giro = quale === app.tavolo && cfg.salva !== false && !mosse && giroAMeta(); // una partita cominciata non sparisce perché se ne apre un'altra: prima si chiede
+  if (giro) { const x = M.partita.cfg; return void apriFoglio([h('h2', {}, t('aMeta')), h('p', {}, t('aMetaT', t(x.livello ? 'con' + x.livello : 'due'), giro, x.def.giri)), h('div.bottoni', {}, bottone('secondo', t('altraPartita'), clic(() => { M.partita = null; apriTavolo(quale, cfg); })), bottone('primo', t('riprendiQuella'), clic(() => S.riprendi())))]); }
+  spegniVetrina(); mostraPagina(null); suoni.sveglia(); (quale === app.tavolo ? app.enigma : app.tavolo).esci(); return quale.inizia(cfg, mosse);
+}
 export const inGioco = () => (!app.tavolo.radice.hidden ? app.tavolo : !app.enigma.radice.hidden ? app.enigma : null);
