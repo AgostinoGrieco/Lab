@@ -26,6 +26,21 @@ Le soglie sono scritte in `brief.md` prima delle misure. «±» è l'intervallo 
 
 Le 120 terre delle partite libere sono state scelte apposta fra quelle in parità. La misura di chi comincia è fatta con partite nuove, mai usate per sceglierle. Su terre prese a caso chi comincia vince fra il 43% e il 51% delle volte, secondo il tipo di terra.
 
+### Chi comincia, livello per livello
+
+La parità della tabella vale fra giocatori medi (il 5° livello) e forti (il 7°). Ai livelli più bassi chi comincia ha un vantaggio, in mezzo uno svantaggio. Misurato con `node strumenti/scala.js comincia`, due giocatori uguali sulle 120 terre delle partite libere.
+
+| Livello di tutti e due | Chi comincia vince | Partite |
+|---|---|---|
+| 1° | 57,4% ±2,0 | 2.400 |
+| 2° | 52,4% ±2,0 | 2.400 |
+| 3° | 47,4% ±2,0 | 2.400 |
+| 4° | 42,5% ±2,0 | 2.400 |
+| 5° | 51,1% ±3,7 | 720 |
+| 6° | 45,7% ±3,6 | 720 |
+
+Il 1° e il 4° sono fuori dal 46–54% che ci eravamo dati. Contro il computer pesa poco, perché chi comincia cambia da una partita all'altra. Fra due persone allo stesso telefono si comincia a turno, e la rivincita pareggia i conti.
+
 ## Un trucco solo non basta
 
 Quante volte vince chi segue una regola semplice e non pensa ad altro. «Numeri accesi» è un caso a parte: non è un trucco, è chi tocca soltanto i numeri che il gioco stesso mette in evidenza.
@@ -80,9 +95,27 @@ Dal 2° al 7° avversario ognuno ha un'abitudine, scritta nella sua descrizione.
 Al primo viaggio chi gioca vince fra il 44% e il 57% delle volte, in media il 50%; ricominciando una regione, fra il 46% e il 56%, in media il 50%. Margine ±6 per ogni terra.
 <!-- /viaggio -->
 
+### Le terre aperte a tutti non si vincono toccando il numero più vistoso
+
+Quanto vince chi tocca solo i numeri che il gioco accende, contro il rivale che c'è davvero in quella terra. 600 partite per terra, `node strumenti/scala.js accesi 600`.
+
+| Terra | Prato | Duna |
+|---|---|---|
+| 1 | 1° avversario: 98% ±1 | 2°: 86% ±3 |
+| 2 | 2°: 93% ±2 | 3°: 60% ±4 |
+| 3 | 2°: 86% ±3 | 3°: 58% ±4 |
+| 4 | 3°: 73% ±4 | 3°: 60% ±4 |
+| 5 | 3°: 65% ±4 | 4°: 15% ±3 |
+| 6 | 3°: 68% ±4 | 4°: 18% ±3 |
+| 7 | 4°: 22% ±3 | 4°: 17% ±3 |
+| 8 | 4°: 11% ±3 | 5°: 5% ±2 |
+
+Le prime sei terre sono facili apposta: servono a imparare. Il gradino vero è alla settima di Prato e alla quinta di Duna. Prima dell'ultima correzione anche la settima e l'ottava di Prato si vincevano così, due volte su tre.
+
 Il primo viaggio e le ripartenze si misurano separati: contarli insieme aveva lasciato passare una terra (Neve 8) in cui, al primo viaggio, chi gioca vinceva solo il 40% delle volte.
 
 ## Che cosa queste misure non dicono
 - Se una persona si diverte e ricomincia da sola: servono 5-10 persone vere e due domande, «ne fai un'altra?» e «perché hai perso?».
 - Se far girare un dado in testa per tre passi stanca chi non è abituato.
 - Quanto è forte l'ultimo avversario contro una persona esperta: qui ha giocato solo contro altri computer.
+- Quanto cambia la difficoltà da una terra all'altra. Un indizio c'è: contro la Leggenda lo stesso giocatore automatico vince il 19% ±9 nella Duna e l'1-2% in Prato e in Laguna. «La tua forza» non ne tiene conto: una vittoria nella Duna vale come le altre.

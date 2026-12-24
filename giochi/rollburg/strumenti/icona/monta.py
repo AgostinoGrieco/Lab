@@ -24,7 +24,7 @@ for dpi, k in (('mdpi', 1), ('hdpi', 1.5), ('xhdpi', 2), ('xxhdpi', 3), ('xxxhdp
     metti(Image.new('RGBA', (n, n)), mono, 58 * k).save(os.path.join(d, 'ic_launcher_monochrome.png'), optimize=True)
 ios = os.path.join(R, 'ios/App/App/Assets.xcassets')
 intera(1024).save(os.path.join(ios, 'AppIcon.appiconset/AppIcon-512@2x.png'), optimize=True)
-sp = Image.new('RGBA', (2732, 2732), (207, 227, 216, 255)); metti(sp, fig, 620).convert('RGB').quantize(128, dither=Image.Dither.NONE).save(os.path.join(ios, 'Splash.imageset/splash.png'), optimize=True)
+sp = Image.new('RGBA', (2732, 2732), (185, 211, 198, 255)); metti(sp, fig, 620).convert('RGB').quantize(128, dither=Image.Dither.NONE).save(os.path.join(ios, 'Splash.imageset/splash.png'), optimize=True)
 json.dump({"images": [{"idiom": "universal", "filename": "splash.png"}], "info": {"author": "xcode", "version": 1}}, open(os.path.join(ios, 'Splash.imageset/Contents.json'), 'w'), indent=2)
 os.makedirs(os.path.join(R, 'store/immagini'), exist_ok=True); intera(512).convert('RGBA').save(os.path.join(R, 'store/immagini/icona-512.png'), optimize=True) # Google la vuole a 32 bit
 f = fig.copy(); f.thumbnail((900, 900), Image.LANCZOS); f.save(os.path.join(R, 'store/immagini/dado.png'), optimize=True)

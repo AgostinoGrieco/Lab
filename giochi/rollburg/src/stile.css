@@ -90,6 +90,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .colonna { display: flex; flex-direction: column; gap: 10px; }
 .pieno { width: 100%; }
 @media (min-width: 640px) { .foglio { bottom: 24px; border-radius: 28px; max-height: calc(100% - 48px); } }
+@media (min-width: 640px) and (max-height: 720px) { .foglio { bottom: 12px; max-height: calc(100% - 24px); } } /* pieghevole aperto e coricato: così l'ultima riga non finisce sotto il tasto */
 /* col pieghevole aperto e sui tablet il foglio non arriva in fondo: sotto spunterebbero i tasti che stanno dietro */
 @media (min-width: 640px) and (min-height: 561px) { :has(> div > .foglio) > .tavolo .basso, :has(> div > .foglio) > .pagina .piede { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }

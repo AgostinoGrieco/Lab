@@ -15,7 +15,8 @@ JavaScript puro in moduli, three.js per la grafica 3D, Capacitor per farne un'ap
 Godot darebbe grafica nativa, un editor visivo e una fluidità più prevedibile sui telefoni economici. Qui il gioco vive dentro il browser di sistema del telefono, che non controlliamo: su iPhone la grafica può spegnersi senza avviso, e Apple può respingere un'app che sembra un sito.
 
 ## Che cosa facciamo per ridurre quel rischio
-- Partita salvata a ogni mossa e grafica che si ricostruisce da sola se si spegne.
+- Partita salvata a ogni rotolamento e grafica che si ricostruisce da sola se si spegne.
+- Il gioco guarda da solo se il tavolo si vede davvero, e se no rifà la memoria del disegno. Su due versioni vecchie del browser interno di Android il tavolo non compariva, senza nessun errore: è successo sui telefoni simulati, e nessuna prova se n'era accorta finché non abbiamo guardato le foto.
 - Tutto dentro il pacchetto, giocabile senza rete, senza indirizzi web.
 - Si ridisegna solo quando qualcosa si muove.
 - Prima di pubblicare: prova su un Android economico e su un iPhone vero.

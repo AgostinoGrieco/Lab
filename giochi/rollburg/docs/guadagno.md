@@ -19,7 +19,7 @@
 - **Solo Android**, dove di solito compra lo 0,4%: 1.000 × 0,4% × 3,48 € = circa 14 € ogni 1.000 download.
 - **Solo italiani**: in Italia il 63,5% dei telefoni è Android ([StatCounter](https://gs.statcounter.com/os-market-share/mobile/italy)). 63,5% × 0,4% + 36,5% × 1,3% = 0,73% di acquisti, cioè circa 25 € ogni 1.000 download. L'inglese serve dal primo giorno.
 
-**Pareggio.** Account Google 25 $ una volta, account Apple 99 $ l'anno: 36 vendite il primo anno, cioè circa 3.600 download all'1%. Con il solo Android bastano 8 vendite, cioè circa 2.000 download.
+**Pareggio.** Account Google 25 $ una volta, account Apple 99 $ l'anno (qui un dollaro è contato come un euro, per prudenza): 36 vendite il primo anno, cioè circa 3.600 download all'1%. Con il solo Android bastano 8 vendite, cioè circa 2.000 download.
 
 **Quanti ci arrivano.** Il 41,5% di 12.294 giochi di strategia su Google Play non ha mai superato le 1.000 installazioni ([studio di ottobre 2026](https://www.testerscommunity.com/research/is-it-worth-building-a-game-in-2026)). È di una società che vende prove di app, e non conta i giochi già tolti: la realtà è probabilmente peggiore.
 
