@@ -10,7 +10,7 @@ export async function costruisci() {
   const codice = js.outputFiles[0].text, html = readFileSync(D('src/index.html'), 'utf8'), sicuro = codice.replace(/<\/script/g, '<\\/script');
   rmSync(D('dist/pagina'), { recursive: true, force: true }); rmSync(D('dist/app'), { recursive: true, force: true }); mkdirSync(D('dist/pagina'), { recursive: true }); mkdirSync(D('dist/app'), { recursive: true });
   writeFileSync(D('dist/pagina/index.html'), html.replace('<!--STILE-->', () => `<style>${dentro.outputFiles[0].text}</style>`).replace('<!--CODICE-->', () => `<script>${sicuro}</script>`));
-  writeFileSync(D('dist/app/index.html'), html.replace('<!--STILE-->', '<link rel="stylesheet" href="stile.css">').replace('<!--CODICE-->', '<script src="gioco.js"></script>')); writeFileSync(D('dist/app/gioco.js'), jsApp.outputFiles[0].text); writeFileSync(D('dist/app/stile.css'), fuori.outputFiles[0].text); cpSync(D('src/vecchio.html'), D('dist/app/vecchio.html')); cpSync(D('src/font'), D('dist/app/font'), { recursive: true, filter: (f) => !f.endsWith('.txt') });
+  writeFileSync(D('dist/app/index.html'), html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('<!--STILE-->', '<link rel="stylesheet" href="stile.css">').replace('<!--CODICE-->', '<script src="gioco.js"></script>')); writeFileSync(D('dist/app/gioco.js'), jsApp.outputFiles[0].text); writeFileSync(D('dist/app/stile.css'), fuori.outputFiles[0].text); cpSync(D('src/vecchio.html'), D('dist/app/vecchio.html')); cpSync(D('src/font'), D('dist/app/font'), { recursive: true, filter: (f) => !f.endsWith('.txt') });
   return { js: codice.length };
 }
 const r = await costruisci(); console.log(`costruito: codice ${(r.js / 1024).toFixed(0)} KB`);

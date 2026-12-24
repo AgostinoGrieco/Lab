@@ -66,7 +66,7 @@ export class Scena {
     const g = new T.CircleGeometry(1, 48, 0, Math.PI * 2); g.rotateX(-Math.PI / 2); this.geoFondo = new T.RingGeometry(0, 1, 48, 14); this.geoFondo.rotateX(-Math.PI / 2);
     this.geoFondo.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(this.geoFondo.attributes.position.count * 3), 3));
     this.fondo = new T.Mesh(this.geoFondo, new T.MeshBasicMaterial({ vertexColors: true })); this.fondo.position.y = -0.62; this.fondo.scale.setScalar(26);
-    this.ombra = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: '#1E3242', opacity: 0.24 })); this.ombra.position.y = -0.6; this.ombra.receiveShadow = true;
+    this.ombra = new T.Mesh(new T.PlaneGeometry(18, 18).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: '#1E3242', opacity: 0.24 })); this.ombra.position.y = -0.6; this.ombra.receiveShadow = true;
     this.sc.add(this.fondo, this.ombra);
   }
   #fisse() { // forme che non cambiano da una terra all'altra
@@ -228,7 +228,7 @@ export class Scena {
     const coda = [], epoca = this.epoca, viva = () => epoca === this.epoca;
     for (const e of ev) {
       if (e.t === 'rotola') {
-        const b = ev.find((x) => x.t === 'batte'), gigante = b && e.n === 1, f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.pose[e.k].alto = 0; this.suona('rotola');
+        const b = ev.find((x) => x.t === 'batte'), gigante = b && e.n === 1, f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.pose[e.k].alto = 0; this.ospite.guarda(e.a); this.suona('rotola');
         if (b) coda.push(this.pausa(ms * 0.55).then(() => { if (!viva()) return; this.suona(gigante ? 'gigante' : 'batte'); if (gigante) { this.simbolo?.(e.a, 'unoSei'); this.trema(); this.sbuffo(e.a, '#FFD24A', 14); } return this.vola(b.q, b.a, gigante); }));
         const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { if (!viva()) return; this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, this.vis[e.a].f, 200); this.#case(e.a); }));
         await r; if (!viva()) return; { const z = this.t.simboli[e.k * 8 + e.n]; if (z) this.simbolo?.(e.a, z); } this.suona(f ? (f.t === 'conquista' ? 'conquista' : 'fonda') : 'posa', e.n); this.sbuffo(e.a, f ? SQUADRE[f.p].tessera : '#FFF8EA', f?.t === 'conquista' ? 11 : 7); coda.push(this.posa(e.k));
@@ -256,10 +256,19 @@ export class Scena {
     for (let g = 0; g < 24; g++) { cam.position.set(0, Math.sin(e) * dist, Math.cos(e) * dist + cz); cam.lookAt(0, 0, cz); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); let mx = 0, a = 9, b = -9; for (const p of angoli) { V.copy(p).project(cam); mx = Math.max(mx, Math.abs(V.x)); a = Math.min(a, V.y); b = Math.max(b, V.y); } yc = (a + b) / 2; const f = Math.max((mx * this.w) / lw, ((b - a) / 2 * this.hh) / lh); if (Math.abs(f - 1) < 0.002) break; dist *= f; }
     const centro = su + lh / 2, ora = (1 - yc) / 2 * this.hh; cam.setViewOffset(this.w, this.hh, (dx - sx) / 2, ora - centro, this.w, this.hh); cam.far = dist + 40; cam.near = Math.max(1, dist - 14); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.#stendi(); this.ospite.posiziona(); this.disegna(); this.dopoInquadra?.();
   }
-  // come inquadra, ma se sopra e sotto il vassoio avanza abbastanza posto il rivale si siede in cima al tavolo
+  // dove comincia e dove finisce il vassoio sullo schermo, dall'alto in basso
+  get vassoio() { return { su: this.punto(0, -0.1, -this.t.H / 2 - 0.21).y, giu: this.punto(0, -0.55, this.t.H / 2 + 0.21).y }; }
+  // come inquadra, ma col rivale seduto in cima al tavolo, se c'è posto. Dove l'altezza non avanza e le caselle sono grandi (pieghevole aperto, tablet) il tavolo si stringe un po' per lui
   inquadraCon(m, livello) {
-    this.posto = 0; this.inquadra(m); const { su, giu } = this.margine, a = this.punto(0, -0.1, -this.t.H / 2 - 0.21).y, b = this.punto(0, -0.55, this.t.H / 2 + 0.21).y, avanza = a - su + (this.hh - giu - b), p = Math.round(Math.min(132, this.w * 0.3, avanza * 0.42)), si = !!livello && p >= 76 && avanza > p + 40;
-    this.ospite.siede(si ? livello : 0, p); if (si) { this.posto = p - 12; this.inquadra({ ...m, su: su + p - 12 }); } return si;
+    this.spostamento = (this.spostamento || 0) + 1; this.posto = 0; this.inquadra(m); if (!livello) { this.ospite.siede(0); return false; } const { su, giu } = this.margine, v = this.vassoio, avanza = v.su - su + (this.hh - giu - v.giu);
+    const siede = (p) => { this.ospite.siede(livello, p); this.posto = p - 12; this.inquadra({ ...m, su: su + p - 12 }); }, p = Math.round(Math.min(150, this.w * 0.4, avanza * 0.42)), q = Math.round(Math.min(118, this.passoSchermo() * 1.55));
+    if (p >= 76 && avanza > p + 40) { siede(p); return true; } if (q >= 90) { siede(q); if (this.passoSchermo() >= 54) return true; } this.posto = 0; this.ospite.siede(0); this.inquadra(m); return false;
+  }
+  // il tavolo passa da un'inquadratura a un'altra senza scatti, col rivale che cambia misura insieme. L'ultimo spostamento chiesto ferma quelli di prima
+  get inquadratura() { return { su: this.margine.su, giu: this.margine.giu, px: this.ospite.px, posto: this.posto || 0 }; }
+  sposta({ su, giu, px, posto = 0 }, da = this.inquadratura, ms = 320) {
+    const n = this.spostamento = (this.spostamento || 0) + 1, tra = (a, b, u) => a + (b - a) * u;
+    return this.moto(ms, (u) => { if (n !== this.spostamento) return; if (px) this.ospite.px = tra(da.px, px, u); this.posto = tra(da.posto, posto, u); this.inMoto = u < 1; this.inquadra({ su: tra(da.su, su, u), giu: tra(da.giu, giu, u) }); }, curva.entraEsce).then(() => n === this.spostamento);
   }
   punto(x, y, z) { V.set(x, y, z).project(this.cam); return { x: (V.x + 1) / 2 * this.w, y: (1 - V.y) / 2 * this.hh }; }
   terraSotto(x, y) { this.raggio.setFromCamera(new T.Vector2((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2), this.cam); const R = this.raggio.ray, t = (0.1 - R.origin.y) / R.direction.y; return { x: R.origin.x + R.direction.x * t, z: R.origin.z + R.direction.z * t }; }

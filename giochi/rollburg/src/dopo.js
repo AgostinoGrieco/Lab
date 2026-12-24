@@ -22,7 +22,7 @@ export function riquadroSfuggita(e) {
   (async () => {
     const g = rivedi(T.terra, e.mosse, T.io); let x; await app.scena.pausa(500);
     do { const q = performance.now(); do x = g.next(); while (!x.done && performance.now() - q < 7); if (!x.done) await fotogramma(); if (!el.isConnected && T.vita !== vita) return; } while (!x.done);
-    z = x.value; el.removeAttribute('aria-busy'); if (!z) { nome.textContent = t('sfuggitaNo'); testo.textContent = t('nessunaSf'); conti.remove(); tasti.remove(); return; }
+    z = x.value; el.removeAttribute('aria-busy'); if (!z) { nome.textContent = t('sfuggitaNo'); testo.textContent = t('nessunaSf'); conti.remove(); tasti.remove(); T.saluta(); return; } // il foglio è più corto: il tavolo si riprende il posto
     testo.textContent = t(z.decisivo ? 'sfDecisiva' : 'sfuggitaT', z.giro + 1); if (z.decisivo) conti.remove(); else { conti.removeAttribute('aria-hidden'); conti.replaceChildren(riga('laTua', z.conLaTua, T.io), riga('laMigliore', z.conQuesta, T.io)); } vedi.disabled = qui.disabled = false;
   })(); return el;
 }
@@ -43,7 +43,7 @@ S.statistiche = () => {
   corpo.append(h('section.scheda.forza', {}, h('h3', {}, t('forza')), F ? h('div.numerone', {}, h('b', {}, String(F.forza)), h('span', {}, '± ' + F.errore)) : null, h('p', {}, F ? t('forzaT', Math.round(100 * probabilita(F.forza, vicino(F.forza))), t('con' + vicino(F.forza))) : t('forzaNo')), F ? h('p.sottile', {}, t('forzaSolo')) : null));
   corpo.append(h('section.scheda', {}, h('h3', {}, t('libera')), h('div.righe', {}, LIVELLI.map(({ id: l }) => { const g = M.giocate[l] || 0, v = M.vinte[l] || 0; return h('div.rigaS', {}, volto(l, g && v * 2 < g ? 'felice' : 'normale', 34), h('span', {}, t('l' + l)), h('div.barra2', {}, h('i', { style: { width: g ? (100 * v) / g + '%' : '0' } })), h('b', {}, g ? `${v}/${g}` : '–')); }))));
   const st = NOMI_LIBRI.map((_, l) => stelleLibro(l)), terre = REGIONI.reduce((a, _, r) => a + (statoRegione(r).giro ? TERRE : statoRegione(r).passo), 0), giorni = Object.values(M.giorni);
-  corpo.append(h('section.caselle3', {}, dato(terre + '/40', 'terreVinte'), dato([stellina(20), String(st.reduce((a, b) => a + b, 0))], 'rompicapo'), dato(String(giorni.length), 'sfideFatte')));
+  corpo.append(h('section.caselle3', {}, dato(terre + '/40', 'terreVinte'), dato([stellina(20), String(st.reduce((a, b) => a + b, 0))], 'rompicapo'), dato(String(giorni.length), giorni.length === 1 ? 'sfidaFatta' : 'sfideFatte')));
   void tot; mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('statistiche'))), corpo));
 };
 const dato = (n, k) => h('div', {}, h('b', {}, n), h('span', {}, t(k)));

@@ -35,15 +35,16 @@ export class Tavolo {
   }
   // ---------- inizio e fine
   // cfg.caso: il numero da cui escono le scelte del rivale, nuovo a ogni partita e salvato con lei
-  async inizia(cfg, mosse = []) {
+  async inizia(cfg, mosse = [], aperte = 0) {
     const vita = ++this.vita; this.cfg = cfg; cfg.caso ??= seme(); this.occupato = false; this.dito = this.coda = this.poi = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.bOcchio?.setAttribute('aria-pressed', 'false'); this.scelto = false; this.dici('');
-    for (const m of mosse) { this.p.gioca(m); this.p.n = 0; this.mosse.push(m); }
+    const chiuse = mosse.length - Math.max(0, Math.min(mosse.length, aperte | 0)); let chi = 0; mosse.forEach((m, i) => { if (i < chiuse) { this.p.gioca(m); this.p.n = 0; } else { chi ||= this.p.turno; this.segni.push(this.p.n); this.p.gioca(m); } this.mosse.push(m); }); // `aperte`: i rotolamenti del turno lasciato a metà, che si possono ancora annullare
     this.cervello = cfg.livello ? new Cervello(this.terra) : null;
-    this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
+    this.io = cfg.livello ? cfg.io || 1 : chi || this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
     this.nuvola?.remove(); this.addio = null; this.alto.style.visibility = ''; clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.scena.ospite.umore('normale');
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
-    this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); this.prossimo();
+    this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
   }
+  riprende() { this.fase = this.p.turno !== this.io || this.p.finita ? 'conferma' : 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); if (this.fase === 'conferma') this.avvisa(); else this.seFermo(); }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.scena.ospite.siede(0); this.radice.hidden = true; }
   // dove c'è posto il rivale si siede in cima al tavolo, altrimenti la sua faccia sta nella barra
   misura() {
@@ -51,19 +52,22 @@ export class Tavolo {
     this.seduto = this.scena.inquadraCon(m, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2')); if (this.addio?.foglio.isConnected) this.saluta();
     if (s) { const q = this.scena.punto(this.terra.W / 2 + 0.2, -0.1, -this.terra.H / 2 - 0.21), copre = s.bottom + 6 - q.y; if (copre > 0 && q.x > s.left) this.scena.inquadra({ ...m, su: m.su + copre }); } // il vassoio non va sotto «So già giocare»
   }
-  // a partita finita: se il foglio lo lascia vedere intero, il rivale saluta dal suo posto; se lo taglierebbe a metà si alza, e parla dentro il foglio
+  // a partita finita il foglio sale da sotto e il tavolo si stringe nel posto che resta, così si vede intero com'è finita. La barra va via: il punteggio è nel foglio.
+  // Se ci sta, il rivale saluta dal suo posto; altrimenti si alza e parla dentro il foglio. Se il foglio prende quasi tutto lo schermo, il tavolo resta dov'è
   saluta(foglio = this.addio?.foglio, frase = this.addio?.frase) {
-    if (!foglio || foglio.hidden) return; this.addio = { foglio, frase }; this.nuvola?.remove(); const f = foglio.querySelector('.parla'), o = this.scena.ospite;
-    if (f) { f.hidden = this.seduto; const intero = f.hidden = this.seduto && foglio.offsetTop > o.riquadro().giu + 6; o.copri(this.seduto && !intero); if (intero) this.parla(frase, 1e8); }
-    this.alto.style.visibility = foglio.offsetTop < this.alto.getBoundingClientRect().bottom + 4 ? 'hidden' : ''; // la barra si vede intera o non si vede
+    const chiuso = () => !foglio?.isConnected || !!foglio.closest('[hidden]'); if (chiuso()) return; this.addio = { foglio, frase }; this.nuvola?.remove(); const S = this.scena, o = S.ospite, f = foglio.querySelector('.parla'), bordo = parseFloat(getComputedStyle(this.alto).paddingTop) || 8, vita = this.vita;
+    if (f) f.hidden = true; let cima = foglio.offsetTop, px = Math.round(Math.min(130, S.w * 0.34, (cima - bordo) * 0.27)); const nuvola = S.w - px < 420 ? 60 : 8, lui = !!f && this.seduto && px >= 72 && cima - bordo - nuvola - px > 170; // la battuta sta sopra la testa sugli schermi stretti, di fianco sugli altri
+    if (f && !lui) { f.hidden = false; cima = foglio.offsetTop; }
+    o.copri(this.seduto && !lui); const alza = !coricato() && cima - bordo > 200; this.alto.style.visibility = alza || cima < this.alto.getBoundingClientRect().bottom + 4 ? 'hidden' : ''; if (!alza) return; if (!lui) px = 0;
+    const posto = lui ? nuvola + px - 12 : 0; S.sposta({ su: bordo + posto, giu: S.hh - cima + 6, px, posto }).then((si) => { if (si && lui && vita === this.vita && !chiuso()) this.parla(frase, 1e8); });
   }
-  scopri() { this.nuvola?.remove(); this.alto.style.visibility = ''; this.scena.ospite.copri(false); }
-  salva() { if (this.cfg.salva === false) return; M.partita = this.p.finita ? null : { regole: REGOLE, cfg: this.cfg, mosse: [...this.mosse] }; salva(); }
+  scopri() { const S = this.scena, da = S.inquadratura; this.nuvola?.remove(); this.alto.style.visibility = ''; S.ospite.copri(false); this.misura(); if (!coricato()) S.sposta(S.inquadratura, da); }
+  salva() { if (this.cfg.salva === false) return; const aperte = this.segni.length; M.partita = this.p.finita && !aperte ? null : { regole: REGOLE, cfg: this.cfg, mosse: [...this.mosse], aperte }; salva(); } // a ogni rotolamento: una telefonata non fa perdere niente
   prossimo() {
     this.p.n = 0; this.segni = []; this.salva();
     if (this.p.finita) return this.finale();
     if (this.cfg.livello && this.p.turno !== this.io) return this.turnoRivale();
-    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); this.mostraNovita(); if (this.guida && !this.mosse.length) this.dici(this.cfg.livello ? t('cominciTu', this.p.azioni) : t('cominciaP', t(this.io === 1 ? 'blu' : 'arancio'), this.p.azioni), 5000); else if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(this.cfg.livello ? t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua') : t('ultimaPari', t(this.terra.spareggio === 1 ? 'blu' : 'arancio')), 5000); if (this.occhio) this.mostraPericoli(true); this.seFermo();
+    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); this.mostraNovita(); if (this.guida && !this.mosse.length) this.dici(this.cfg.livello ? t('cominciTu', this.p.azioni) : t('cominciaP', t(this.io === 1 ? 'blu' : 'arancio'), this.p.azioni), 5000); else if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(this.cfg.livello ? t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua') : `${t('tocca' + this.io)}. ${t('ultimaPari', t(this.terra.spareggio === 1 ? 'blu' : 'arancio'))}`, 5000); else if (this.guida && !this.cfg.livello) this.dici(t('tocca' + this.io), 2600); if (this.occhio) this.mostraPericoli(true); this.seFermo();
   }
   // tutti i dadi chiusi in un angolo: capita di rado, ma il turno si deve poter chiudere
   seFermo() { if (this.guida && this.fase === 'mia' && !this.p.legali(this.buf)) this.dici(t('nessunaMossa')); }
@@ -84,15 +88,15 @@ export class Tavolo {
     if (!this.volto) return; const b = ev.find((e) => e.t === 'batte'), [a, z] = this.p.punti(), capo = Math.sign(a - z) * (this.io === 1 ? 1 : -1), cambio = capo && this.capo && capo !== this.capo; if (capo) this.capo = capo;
     if (b) this.umore(this.p.di(b.q) === this.io ? 'felice' : 'ahi', 1700); else if (cambio) this.umore(capo > 0 ? 'triste' : 'felice', 1700);
   }
-  parla(x, ms = 2600) { // accanto a lui se è seduto al tavolo, altrimenti dentro la barra: mai sopra i dadi
+  parla(x, ms = 2600) { // sopra la testa o accanto a lui se è seduto al tavolo, altrimenti dentro la barra: mai sopra i dadi
     this.nuvola?.remove(); const n = this.nuvola = h('div.fumetto', {}, x), W = this.scena.w, sotto = coricato(); this.radice.append(n);
-    if (this.seduto) { const q = this.scena.ospite.riquadro(); n.classList.add('accanto'); Object.assign(n.style, { left: q.dx + 13 + 'px', maxWidth: Math.min(220, W - q.dx - 21) + 'px' }); n.style.top = Math.max(q.su - 6, (q.su + q.giu) / 2 - n.offsetHeight / 2 + 4) + 'px'; }
+    if (this.seduto) { const q = this.scena.ospite.riquadro(), cielo = this.alto.style.visibility ? 0 : this.alto.getBoundingClientRect().bottom, sopra = W - q.dx < 210 && q.su - cielo > 56, stringi = () => { const z = document.createRange(); z.selectNodeContents(n); const s = getComputedStyle(n); n.style.width = Math.ceil(z.getBoundingClientRect().width / (n.getBoundingClientRect().width / n.offsetWidth || 1)) + 1 + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + 'px'; }; n.classList.add(sopra ? 'sopra' : 'accanto'); if (sopra) { Object.assign(n.style, { left: '0px', maxWidth: Math.min(260, W - 24) + 'px' }); stringi(); Object.assign(n.style, { left: (q.sx + q.dx - n.offsetWidth) / 2 + 'px', top: Math.max(cielo + 6, q.su - n.offsetHeight - 9) + 'px' }); } else Object.assign(n.style, { left: q.dx + 13 + 'px', maxWidth: Math.min(220, W - q.dx - 21) + 'px' }); if (!sopra) stringi(); if (!sopra) n.style.top = Math.max(q.su - 6, (q.su + q.giu) / 2 - n.offsetHeight / 2 + 4) + 'px'; }
     else { const f = this.posto2.getBoundingClientRect(), q = this.posto2.closest('.punteggio').getBoundingClientRect(); n.classList.add(sotto ? 'sotto2' : 'dentro'); Object.assign(n.style, sotto ? { left: q.left + 'px', top: q.bottom + 11 + 'px', width: q.width + 'px' } : { left: q.left + 5 + 'px', top: q.top + 4 + 'px', height: q.height - 8 + 'px', width: f.left - q.left - 12 + 'px' }); if (n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth) n.classList.add('fitta'); }
-    setTimeout(() => n.classList.add('via'), ms); setTimeout(() => n.remove(), ms + 260); }
+    setTimeout(() => n.classList.add('svanisce'), ms); setTimeout(() => n.remove(), ms + 260); }
   // ---------- scelta e mossa
   seleziona(k) {
     if (this.sel === k && k >= 0) return; if (this.sel >= 0) this.scena.solleva(this.sel, false); this.sel = k; this.novita = [];
-    if (k >= 0) { this.scena.solleva(k, true); suona('scelta'); vibra('lieve'); this.scelto = true; } this.mostraFacce(k); this.mostraNumeri();
+    if (k >= 0) { this.scena.solleva(k, true); this.scena.ospite.guarda(this.p.casella(k)); suona('scelta'); vibra('lieve'); this.scelto = true; } this.mostraFacce(k); this.mostraNumeri();
   }
   // le facce forgiate del dado toccato, anche di quello rivale. Dove ci sono dadi forgiati la riga ha sempre il suo posto: se comparisse solo al tocco, il tavolo si sposterebbe sotto il dito
   mostraFacce(k) {
@@ -104,7 +108,7 @@ export class Tavolo {
   async fai(k, d) {
     if (this.occupato || this.fase !== 'mia') { if (this.occupato && this.fase === 'mia') this.coda = [k, d]; return false; }
     if (!this.legale(k, d)) { this.perche(k, d); return false; }
-    const vita = this.vita, ev = [], p = this.p; this.occupato = true; this.sicuro = false; this.segni.push(p.n); p.gioca(k * 4 + d, ev); this.mosse.push(k * 4 + d); this.togliNumeri(); this.togliCifre(ev); this.scena.segna([]); this.dici(this.solita?.());
+    const vita = this.vita, ev = [], p = this.p; this.occupato = true; this.sicuro = false; this.segni.push(p.n); p.gioca(k * 4 + d, ev); this.mosse.push(k * 4 + d); this.salva(); this.togliNumeri(); this.togliCifre(ev); this.scena.segna([]); this.dici(this.solita?.());
     const chiuso = p.turno !== this.io || p.finita; if (chiuso) this.fase = 'conferma'; this.aggiorna();
     const visto = this.scena.racconta(ev, p); this.reagisce(ev); await visto; if (vita !== this.vita) return true; vibra(ev.some((e) => e.t === 'batte') ? 'forte' : ev.some((e) => e.t === 'conquista') ? 'medio' : 'lieve');
     this.occupato = false; this.mostraCifre(); if (!chiuso) this.spiegaSotto(k); if (this.dopoMossa?.(ev)) { this.coda = this.poi = null; return true; }
@@ -126,13 +130,13 @@ export class Tavolo {
     this.dici(!a ? (x >= 0 && y >= 0 && x < W && y < this.terra.H ? t('acqua') : '') : a.tipo === 'mio' ? t('tuoDado') : a.contro === 6 ? t('serveSei') : t('serve', a.contro), 2200);
   }
   async torna(k, d) {
-    const vita = this.vita, S = this.scena, { c, o } = S.pose[k]; this.occupato = true; this.sicuro = false; this.mosse.pop(); this.p.annulla(this.segni.pop()); this.fase = 'mia'; this.togliNumeri(); S.segna([]); this.dici(this.solita?.());
+    const vita = this.vita, S = this.scena, { c, o } = S.pose[k]; this.occupato = true; this.sicuro = false; this.mosse.pop(); this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.togliNumeri(); S.segna([]); this.dici(this.solita?.());
     for (const q of S.pose) q.alto = 0; S.allinea(this.p); S.riporta(k, c, o); suona('rotola'); await S.rotola(k, this.p.casella(k), d, this.p.verso(k), 150); if (vita !== this.vita) return;
     this.occupato = false; S.allinea(this.p); this.dopoRitorno(k); if (this.dito) this.trascina();
   }
   dopoRitorno(k) { this.sel = -1; this.mostraCifre(); this.aggiorna(); this.capo = 0; this.umore(); this.reagisce([]); this.seleziona(k); this.dopoAnnulla?.(); }
   annulla() {
-    if (this.occupato) { this.poi = 'annulla'; return; } if (!this.segni.length || (this.fase !== 'mia' && this.fase !== 'conferma')) return; const k = this.mosse.pop() >> 2; this.p.annulla(this.segni.pop()); this.fase = 'mia'; this.sicuro = false; suona('tasto'); this.scena.segna([]); this.dici(this.solita?.());
+    if (this.occupato) { this.poi = 'annulla'; return; } if (!this.segni.length || (this.fase !== 'mia' && this.fase !== 'conferma')) return; const k = this.mosse.pop() >> 2; this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.sicuro = false; suona('tasto'); this.scena.segna([]); this.dici(this.solita?.());
     for (const q of this.scena.pose) q.alto = 0; this.scena.allinea(this.p); this.dopoRitorno(k);
   }
   fineTurno() {
@@ -154,7 +158,7 @@ export class Tavolo {
     const col = SQUADRE[this.io].ui, segni = [{ c: this.p.casella(this.sel), colore: AVORIO }], el = [], passo = this.scena.passoSchermo(), u = Math.max(26, Math.min(passo * 0.62, 30 + passo * 0.26));
     for (let d = 0; d < 4; d++) { const a = anteprima(this.p, this.sel, d); if (!a || a.tipo === 'mio') continue;
       const nemico = this.p.occ[a.c] >= 0, pt = this.gettone(a.c), forte = a.tipo === 'conquista' || a.tipo === 'batte'; if (a.tipo !== 'niente' && a.tipo !== 'chiuso') segni.push({ c: a.c, colore: forte ? col : AVORIO, forza: 0.95 });
-      el.push(h('span.num.' + a.tipo + (a.z ? '.forgiata' : ''), { style: { left: pt.x + 'px', top: pt.y + 'px', width: u + 'px', height: u + 'px', fontSize: u * 0.6 + 'px' } }, a.z ? [String(a.n), icona('f' + a.z, u * 0.42)] : String(a.n))); if (nemico || this.p.padrone(a.c)) el.push(this.cifra(a.c)); }
+      el.push(h('span.num.' + (a.tipo === 'chiuso' ? 'vietato' : a.tipo) + (a.z ? '.forgiata' : ''), { style: { left: pt.x + 'px', top: pt.y + 'px', width: u + 'px', height: u + 'px', fontSize: u * 0.6 + 'px' } }, a.z ? [String(a.n), icona('f' + a.z, u * 0.42)] : String(a.n))); if (nemico || this.p.padrone(a.c)) el.push(this.cifra(a.c)); }
     const qui = this.p.casella(this.sel), vicine = [0, 1, 2, 3].map((d) => this.terra.vicini[qui * 4 + d]); this.mete = this.guida ? new Map([...arrivi(this.p, this.sel)].filter(([c, m]) => m.presa && c !== qui && !vicine.includes(c))) : null;
     if (this.mete) for (const [c, m] of this.mete) { const pt = this.gettone(c); el.push(this.cifra(c)); segni.push({ c, colore: col }); el.push(h('span.num.conquista.meta', { style: { left: pt.x + 'px', top: pt.y + 'px', width: u + 'px', height: u + 'px', fontSize: u * 0.6 + 'px' } }, String(m.n))); }
     this.numeri.dataset.sq = this.io; this.numeri.replaceChildren(...el); this.scena.segna(segni);
@@ -167,7 +171,7 @@ export class Tavolo {
   cartellino(n, w, x, y, c) { return h('span.cif.s' + w, { 'data-c': c, style: { left: x + 'px', top: y + 'px', fontSize: Math.max(13, Math.min(24, this.scena.passoSchermo() * 0.2)) + 'px' } }, String(n)); }
   // su ogni paese il suo numero; sotto un dado, al piede, solo quando è diverso da quello del dado
   mostraCifre() {
-    if (!this.p || this.radice.hidden) return; const el = [], p = this.p, u = this.scena.passoSchermo();
+    if (!this.p || this.radice.hidden) return; const el = [], p = this.p, u = this.scena.passoSchermo(); if (this.scena.inMoto || u < 34) { this.cifre.replaceChildren(); return; } // mentre il tavolo si sposta, o quando è rimpicciolito sopra il risultato, bastano i colori
     for (let c = 0; c < this.terra.N; c++) { const w = p.padrone(c), q = p.occ[c]; if (!w) continue; if (q < 0) { if (M.numeri) el.push(this.cifra(c)); } else if (p.numero(c) !== p.sopra(q)) { const a = this.scena.proietta(c, 0.05); el.push(this.cartellino(p.numero(c), w, a.x + u * 0.36, a.y + u * 0.3, c)); } }
     this.cifre.replaceChildren(...el);
   }

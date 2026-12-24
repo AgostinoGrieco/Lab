@@ -59,7 +59,7 @@ async function accendiVetrina() {
 }
 
 // ---------- partite
-S.riprendi = () => apriTavolo(app.tavolo, M.partita.cfg, M.partita.mosse);
+S.riprendi = () => apriTavolo(app.tavolo, M.partita.cfg, M.partita.mosse, M.partita.aperte);
 const gruppo = (voci, scelto, nome, fatto) => { const b = voci.map((v) => bottone('scelta', nome(v), () => { suoni.suona('tasto'); fatto(v); segna(v); })), segna = (v) => b.forEach((x, i) => x.setAttribute('aria-pressed', String(voci[i] === v))); segna(scelto); return b; };
 // scelta della partita: avversario (se c'è), terra, dadi
 function sceglie(titolo, livelli, gioca) {
