@@ -1,6 +1,6 @@
-// Ogni pagina e ogni foglio su nove misure di schermo: niente fuori, niente tagliato, tasti da 48, scritte leggibili.
+// Ogni pagina e ogni foglio su undici misure di schermo: niente fuori, niente tagliato, tasti da 48, scritte leggibili.
 import { apri, caso, ok, fine, guasti, aMeta, STATI, FOTO } from './base.mjs';
-const MISURE = ['320x568', '344x882', '360x640', '412x915', '673x890', '829x690', '768x1024', '915x412', '780x360'], scelte = process.argv.slice(2).filter((x) => /\d+x\d+/.test(x));
+const MISURE = ['320x568', '344x882', '360x640', '412x915', '673x890', '829x690', '768x1024', '915x412', '780x360', '780x312', '882x293'], scelte = process.argv.slice(2).filter((x) => /\d+x\d+/.test(x));
 const VISTE = {
   menu: (S) => S.inizio(), impostazioni: (S) => { S.inizio(); S.impostazioni(); }, negozio: (S) => { S.inizio(); S.negozio(); }, libera: (S) => { S.inizio(); S.libera(); }, due: (S) => { S.inizio(); S.due(); }, fucina: (S) => { S.inizio(); S.fucina(() => {}); },
   viaggio: (S) => S.viaggio(), terra: (S) => { S.viaggio(); S.terra(1, 5); }, terraBella: (S) => { S.viaggio(); S.terra(0, 7); }, rompicapo: (S) => S.rompicapo(), archivio: (S) => S.archivio(), statistiche: (S) => S.statistiche(), info: (S) => S.info(), regole: (S) => S.regole(),

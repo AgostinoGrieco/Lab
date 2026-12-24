@@ -23,6 +23,14 @@ non prende il dito».
   gira con tutte le altre prove). I sei casi li avevo pensati io, quindi coprivano solo quello a cui avevo pensato: la scimmia
   ha trovato subito altri tre difetti piccoli. Un dado scelto e lasciato nello stesso istante restava sospeso a mezz'aria. Premendo
   «Fine turno» mentre il dado rotolava, i numeri non si riaccendevano. «Da capo», in un rompicapo, toccato mentre il dado rotolava, si perdeva.
+- **Fatto, dopo il quarto controllo**: un revisore ha trovato altri sette difetti nello stesso punto (il dado sbagliato
+  che si muoveva, un tasto premuto che scattava più tardi, due colpi contati come due mosse…). La causa vera era una
+  sola: avevo rattoppato tre volte, e ogni rattoppo teneva un appunto suo su «che cosa fare dopo». Ora c'è una fila
+  sola, e i gesti si fanno nell'ordine in cui sono stati chiesti. La prova giusta non elenca i casi: fa lo stesso
+  copione a caso due volte, in fretta e con calma, e pretende le stesse mosse (`inFretta` in `prove/scimmia.mjs`). Sulla
+  versione di prima falliva in pochi secondi. I sette casi del revisore sono anche in `prove/tocchi.mjs`, uno per uno.
+- **Sempre**: al secondo difetto nello stesso punto non si aggiunge un altro rimedio. Si chiede se i rimedi di prima si
+  parlano fra loro.
 - **Sempre**: se una prova cade solo su una macchina lenta, prima di dare la colpa alla macchina ci si chiede che cosa
   succede a una persona che ha fretta.
   - Giusto: «Il secondo gesto è arrivato mentre il dado rotolava: succede anche a chi gioca svelto?»

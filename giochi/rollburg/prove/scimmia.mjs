@@ -42,6 +42,7 @@ const sulTavolo = async ({ modo, seme, secondi, fretta, lento }) => {
     else if (u < 0.98) { const b = scena.proietta(n(t.terra.N), 0.2), a1 = { x: a.x + 60, y: a.y }, b1 = { x: b.x + 40, y: b.y }; storia.push('due dita'); ev('pointerdown', a); ev('pointerdown', b, 2); ev('pointermove', b1, 2); ev('pointermove', a1); ev('pointerup', a1); ev('pointerup', b1, 2); }
     else { storia.push('occhio'); t.bOcchio?.click(); }
   };
+  conto.mosse = 0; for (const t of [app.tavolo, app.enigma]) { const f = t.fai; t.fai = function (...a) { const prima = t.mosse.length, r = f.apply(t, a); if (t.mosse.length > prima) conto.mosse++; return r; }; } // un tavolo che non risponde al dito non fa errori: si conta che le mosse riescano
   await comincia(); const fine = performance.now() + secondi * 1000;
   while (performance.now() < fine && guai.length < 4) {
     const t = T(); if (t.radice.hidden || t.fase === 'finita' || app.foglio) { await dormi(900); await comincia(); continue; }
@@ -50,7 +51,7 @@ const sulTavolo = async ({ modo, seme, secondi, fretta, lento }) => {
   return { guai, conto };
 };
 for (const [i, modo, nome] of [[0, 'libera', 'contro il rivale'], [1, 'due', 'in due'], [2, 'enigma', 'in un rompicapo']]) await caso(`la scimmia sul tavolo, ${nome}`, async () => {
-  const x = await apri({ dati: { sbloccato: true, saMete: 2, saSotto: 2 } }), { guai, conto } = await x.gioco(sulTavolo, { modo, seme: SEME * 3 + i, secondi: SECONDI || 14, fretta: 4, lento: LENTO }); ok(conto.gesti > 40 && conto.soste > 3, `${conto.gesti} gesti, ${conto.soste} controlli`); for (const g of guai) ok(false, g); await x.chiudi();
+  const x = await apri({ dati: { sbloccato: true, saMete: 2, saSotto: 2 } }), { guai, conto } = await x.gioco(sulTavolo, { modo, seme: SEME * 3 + i, secondi: SECONDI || 14, fretta: 4, lento: LENTO }); ok(conto.gesti > 40 && conto.soste > 3 && conto.mosse > conto.gesti / 20, `${conto.gesti} gesti, ${conto.mosse} mosse riuscite, ${conto.soste} controlli`); for (const g of guai) ok(false, g); await x.chiudi();
 });
 
 // ---------- in fretta o con calma, gli stessi gesti fanno le stesse mosse

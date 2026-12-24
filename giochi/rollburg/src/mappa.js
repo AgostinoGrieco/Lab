@@ -32,7 +32,7 @@ S.viaggio = () => {
   });
   const el = h('section.pagina.elenco.viaggio', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('viaggio'))), corpo); mostraPagina(el, S.viaggio);
   // prima la regione dove si gioca (finite tutte quelle aperte, la prima che resta), poi le altre una alla volta: la pagina si apre subito anche su un telefono lento
-  const mia = carte.find((c) => (via ? c.r === via.r : c.stato.chiusa)) || carte[0], centra = () => mia.posto.closest('.regione').scrollIntoView({ block: 'center' }); dipingi(mia, el); centra();
+  const mia = carte.find((c) => (via ? c.r === via.r : c.stato.chiusa)) || carte[0], centra = () => { const R = mia.posto.closest('.regione'); R.scrollIntoView({ block: 'center' }); const v = R.querySelector('.via'); if (v) corpo.scrollTop -= Math.max(0, corpo.getBoundingClientRect().top + 6 - v.getBoundingClientRect().top); /* coricato la regione è più alta dello schermo: l'invito a giocare si vede intero lo stesso */ }; dipingi(mia, el); centra();
   el.misurata = () => { for (const c of carte) dipingi(c, el); }; (async () => { for (const c of carte) if (c !== mia) { await new Promise((ok) => requestAnimationFrame(ok)); if (!el.isConnected) return; dipingi(c, el); } })();
 };
 function dipingi({ r, posto, tappe, stato }, pagina) {

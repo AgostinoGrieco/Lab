@@ -17,7 +17,7 @@ export class Enigma extends Tavolo {
       this.bAiuto = bottone('tondo', icona('lampada'), () => this.aiuta(), { 'aria-label': t('aiuto') }));
   }
   faiBasso() {
-    return h('footer.basso', {}, this.dritta = h('div.dritta', { role: 'status' }), this.facce = h('div.facce', { hidden: true }), h('div.riga.enigma', {}, this.bAnnulla = bottone('lato', [icona('annulla'), h('span', {}, t('annulla'))], () => this.annulla()), this.mosseT = h('div.passi', {}, this.passiT = h('b', {}, '0'), this.minimoT = h('span')), this.bDaCapo = bottone('lato', [icona('dacapo'), h('span', {}, t('daCapo'))], () => this.daCapo())));
+    return h('footer.basso', {}, this.dritta = h('div.dritta', { role: 'status' }), this.facce = h('div.facce', { hidden: true }), h('div.riga.enigma', {}, this.bAnnulla = bottone('lato', [icona('annulla'), h('span', {}, t('annulla'))], () => this.annulla(), { 'aria-label': t('annulla') }), this.mosseT = h('div.passi', {}, this.passiT = h('b', {}, '0'), this.minimoT = h('span')), this.bDaCapo = bottone('lato', [icona('dacapo'), h('span', {}, t('daCapo'))], () => this.daCapo(), { 'aria-label': t('daCapo') })));
   }
   preparato() {
     for (const e of this.radice.querySelectorAll('.salto, .mano')) e.remove(); // ciò che resta di una lezione lasciata a metà
@@ -27,7 +27,7 @@ export class Enigma extends Tavolo {
   solita() { return this.cfg.testo || ''; }
   prossimo() { this.segni = []; this.fase = 'mia'; this.io = 1; this.aggiorna(); if (this.terra.dA === 1) { this.seleziona(0); } this.cfg.pronto?.(this); }
   mostraNumeri() { super.mostraNumeri(); if (this.segnoMeta >= 0 && this.fase === 'mia') this.scena.segna([...(this.scena.segnati || []), { c: this.segnoMeta, colore: META }]); }
-  aggiorna() { this.radice.dataset.turno = 1; this.radice.classList.toggle('finita', this.fase === 'finita' && this.cfg.lezione === undefined); this.passiT.textContent = this.mosse.length; this.passiT.classList.toggle('oltre', this.mosse.length > this.cfg.minimo); this.bAnnulla.disabled = !this.segni.length; this.bDaCapo.disabled = !this.segni.length; }
+  aggiorna() { this.radice.dataset.turno = 1; this.radice.classList.toggle('finita', this.fase === 'finita' && this.cfg.lezione === undefined); this.passiT.textContent = this.mosse.length; this.passiT.classList.toggle('oltre', this.mosse.length > this.cfg.minimo); this.bAnnulla.disabled = !this.segni.length; this.bDaCapo.disabled = !this.segni.length; this.stringi(); }
   mostraPericoli() {}
   fineTurno() {}
   finitoBene(ev) { const m = this.cfg.meta; return m?.tipo === 'arriva' ? this.p.casella(0) === m.c : m?.tipo === 'batti' ? ev.some((e) => e.t === 'batte') : risolto(this.p, this.celle); }

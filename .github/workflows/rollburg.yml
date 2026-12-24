@@ -41,7 +41,7 @@ jobs:
       - run: npm test
       - run: node strumenti/controlla.js && node strumenti/controlla-testi.js
 
-  # Le stesse schermate usate col dito nel Chrome già installato sulla macchina. Divise in tre: su una macchina sola ci vuole mezz'ora.
+  # Le stesse schermate usate col dito nel Chrome già installato sulla macchina. Divise in quattro: su una macchina sola ci vuole mezz'ora.
   # Una prova nuova va messa in uno dei gruppi (se la si dimentica, npm test lo dice).
   dito:
     runs-on: ubuntu-26.04
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prove: [tavolo acquisto grandi velocita, aspetto a-meta enigmi scimmia, tocchi viaggio partita lezioni]
+        prove: [tavolo acquisto velocita, grandi lezioni, aspetto a-meta enigmi scimmia, tocchi viaggio partita]
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }

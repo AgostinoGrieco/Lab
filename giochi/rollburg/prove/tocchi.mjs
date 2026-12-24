@@ -34,6 +34,8 @@ await caso('un tasto premuto subito dopo un trascinamento veloce risponde', asyn
     await dito('touchStart', q.a, t); for (let i = 1; i <= 5; i++) await dito('touchMove', su(i / 5), t + (moto * i) / 5); await dito('touchEnd', null, t + moto); await dito('touchStart', an, t + moto + dopo); await dito('touchEnd', null, t + moto + dopo + 40);
     await x.p.waitForTimeout(60); if (!(await x.gioco(() => __click))) persi++; await x.libero(); fatti.push(await x.gioco((n) => __gioco.tavolo.mosse.length - n, q.n)); while ((await x.gioco(() => __gioco.tavolo.segni.length)) > 0) { await x.gioco(() => __gioco.tavolo.annulla()); await x.libero(); }
   }
+  // il conto dei persi dipende da quanto è occupata la macchina: questo no. Il telefono non deve cominciare a scorrere la pagina, o si tiene il tocco seguente
+  ok(await x.gioco(() => { const e = new TouchEvent('touchstart', { bubbles: true, cancelable: true }); __gioco.scena.canvas.dispatchEvent(e); return e.defaultPrevented; }), 'il tavolo ferma lo scorrimento del telefono');
   ok(persi === 0, `nessun tocco su «Annulla» si perde (persi ${persi} su 4)`); ok(fatti.every((n) => n === 0), `e il passo appena fatto torna indietro ogni volta (${fatti})`); await x.chiudi();
 });
 await caso('un dado che si è appena mosso resta acceso se lo si tocca', async () => {
@@ -113,6 +115,43 @@ for (const volte of [1, 2]) await caso(`gesti veloci: «Annulla» ${volte === 1 
 await caso('gesti veloci: «Fine turno» mentre il dado rotola, coi rotolamenti avanzati', async () => {
   const x = await comincia(), { P, k } = x.via; await x.tempo(PIANO); await trascina(x, [P[0], P[1]]); const u = await dove(x, '.riga .primo'), m = await x.adesso(); await x.subito(...u); await x.tempo(1); await x.libero(); await x.dorme(400);
   const s = await x.gioco(() => { const T = __gioco.tavolo; return { sel: T.sel, numeri: T.numeri.querySelectorAll('.num').length, avviso: T.dritta.textContent, tasto: T.bFine.textContent }; }); ok(m.rotola && s.tasto === 'Chiudo lo stesso', `l’avviso compare appena il dado si ferma: «${s.avviso}»`); ok(s.sel === k && s.numeri > 0, `e i numeri del dado scelto sono accesi: ${s.numeri}`); await x.chiudi();
+});
+// una posizione precisa e i suoi punti: le mosse si chiedono per nome, «2o» è il dado 2 verso ovest
+const posizione = async (opz, dati = {}) => {
+  const x = await apri({ dati: { partita: await aMeta(opz), saMete: 2, saSotto: 2, ...dati } }); await x.premi('Riprendi'); await x.libero(); await x.dorme(400); await x.gioco(() => { globalThis.__n = __gioco.tavolo.mosse.length; });
+  x.tempo = (v) => x.gioco((v) => { __gioco.scena.fretta = v; }, v); x.su = (c, alto = 0.74, v = 0) => x.gioco(([c, h, v]) => { const S = __gioco.scena, z = S.proietta(c, h); return [z.x, z.y + v * S.passoSchermo()]; }, [c, alto, v]); x.cella = (k) => x.gioco((k) => __gioco.tavolo.p.casella(k), k); x.accanto = (c, d) => x.gioco(([c, d]) => __gioco.tavolo.terra.vicini[c * 4 + d], [c, d]);
+  x.fatte = () => x.gioco(() => __gioco.tavolo.mosse.slice(__n).map((m) => (m === 255 ? 'passa' : (m >> 2) + 'neso'[m & 3])).join(' ')); x.attesa = () => x.gioco(() => { const T = __gioco.tavolo; return { rotola: T.occupato, inFila: T.coda?.length || 0, tasto: T.poi || '', fase: T.fase, scritta: T.bFine.textContent, sel: T.sel, io: T.io, sicuro: T.sicuro }; }); return x;
+};
+for (const [tasto, che] of [['.lato', '«Annulla»'], ['.primo', '«Fine turno»']]) await caso(`gesti veloci: ${che} e un altro dado mentre il primo fa una strada, niente scatta dopo`, async () => {
+  const x = await posizione({ giro: 2, seme: 40, livello: 3 }), b = await x.cella(1); await x.subito(...(await x.su(await x.cella(0)))); await x.dorme(350); const meta = await x.su(1, 0.12), t = await dove(x, '.riga ' + tasto), B = await x.su(b); ok((await x.gioco(() => __gioco.tavolo.mete.get(1)?.via.length)) > 1, 'il bersaglio è a più di un passo');
+  await x.tempo(PIANO); await x.subito(...meta); const m = await x.attesa(); await x.subito(...t); await x.subito(...B); await x.tempo(1); await x.libero(); await x.dorme(900); const f = await x.attesa(), prima = await x.fatte(); ok(m.rotola && !f.inFila && !f.tasto && f.sel === 1, `a tavolo fermo è scelto l’altro dado e niente è in attesa: ${JSON.stringify(f)}`);
+  await x.rotola(1, 0); await x.dorme(1200); const dopo = await x.fatte(), g = await x.attesa(); ok(dopo === `${prima} 1n`.trim() && g.io === f.io && g.fase !== 'rivale', `il rotolamento fatto con calma resta, e il turno anche: «${prima}», poi «${dopo}»`); await x.chiudi();
+});
+await caso('gesti veloci: scelto un altro dado mentre il primo rotola, si muove quello', async () => {
+  const x = await posizione({ giro: 2, seme: 40, livello: 3 }), a = await x.cella(2), b = await x.cella(1); await x.subito(...(await x.su(a))); await x.dorme(300); await x.tempo(PIANO); await x.subito(...(await x.su(await x.accanto(a, 3), 0.16))); const m = await x.attesa(); await x.subito(...(await x.su(b))); await x.subito(...(await x.su(await x.accanto(b, 0), 0.16))); await x.tempo(1); await x.libero(); await x.dorme(900);
+  const f = await x.fatte(); ok(m.rotola && f === '2o 1n', `chiesto «2o 1n», fatto «${f}»`); await x.chiudi();
+});
+await caso('gesti veloci: due colpi sul dado da battere valgono uno', async () => {
+  const x = await posizione({ giro: 6, seme: 48, livello: 3 }), a = await x.cella(0), z = await x.accanto(a, 0); await x.subito(...(await x.su(a))); await x.dorme(300); const q = await x.su(z, 0.74, -0.2); await x.tempo(PIANO); const t = await ora(x); await tocco(x, q, t); await tocco(x, q, t + 150); const m = await x.attesa(); await x.tempo(1); await x.libero(); await x.dorme(900);
+  const f = await x.fatte(); ok(m.rotola && f === '0n', `il secondo cadrebbe sulla casella dietro: chiesto «0n», fatto «${f}»`); await x.chiudi();
+});
+await caso('gesti veloci: «Fine turno» aspetta i rotolamenti già chiesti', async () => {
+  const x = await comincia(), { P, c } = x.via; await x.subito(P[0].x, P[0].y); await x.dorme(300); await x.tempo(PIANO); await x.subito(P[1].x, P[1].y); await x.subito(P[2].x, P[2].y); await x.subito(...(await dove(x, '.riga .primo'))); const m = await x.adesso(); await x.tempo(1); await x.libero(); await x.dorme(500); const f = await x.adesso(), s = await x.gioco(() => [__gioco.tavolo.bFine.textContent, __gioco.tavolo.dritta.textContent]);
+  ok(m.rotola && f.mosse === x.n + 2 && f.casella === c[2], `chiesti due passi e poi la fine: fatti ${f.mosse - x.n}`); ok(s[0] === 'Chiudo lo stesso' && s[1] === 'Ti resta un rotolamento', `e solo dopo si avvisa: «${s.join('», «')}»`); await x.chiudi();
+});
+await caso('in due: il secondo colpo su «Fine turno» non è già dell’altro', async () => {
+  const x = await posizione({ giro: 3, livello: 2, io: 2, cfg: { tipo: 'due', livello: 0 } }); await x.gioco(async () => { const T = __gioco.tavolo; while (T.fase === 'mia') { T.p.legali(T.buf); await T.fai(T.buf[0] >> 2, T.buf[0] & 3); } }); await x.dorme(500); const prima = await x.attesa(); await due(x, '.riga .primo'); const f = await x.attesa(); ok(prima.fase === 'conferma' && f.io !== prima.io && !f.sicuro && f.scritta === 'Fine turno', `ora tocca all’altro, e nessuno ha cominciato a chiudergli il turno: «${f.scritta}»`); await x.chiudi();
+});
+await caso('l’avviso di «Fine turno» dura per intero anche la seconda volta', async () => {
+  const x = await posizione({ giro: 2, seme: 40, livello: 3 }), s = await x.gioco(async () => { const T = __gioco.tavolo, t0 = performance.now(), dopo = (ms) => __finche(() => performance.now() - t0 > ms, `passano ${ms} millesimi`); T.fineTurno(); await T.fai(2, 3); await dopo(2700); T.fineTurno(); const premuto = performance.now() - t0; await dopo(3900); return { premuto: Math.round(premuto), ancora: T.sicuro, scritta: T.bFine.textContent }; });
+  ok(s.premuto < 3400 && s.ancora && s.scritta === 'Chiudo lo stesso', `il conto della prima volta non spegne la seconda: ${JSON.stringify(s)}`); await x.chiudi();
+});
+await caso('gesti veloci: «Da capo» e il dito già sul dado, nessun passo da solo', async () => {
+  const x = await apri(); await x.premi('Sfida del giorno'); await x.libero(); await x.dorme(500); const q = await x.gioco(() => { const T = __gioco.app.enigma, S = T.scena, B = new Uint8Array(64), n = T.p.legali(B), m = [...B.subarray(0, n)].find((m) => { const j = T.terra.vicini[T.p.casella(m >> 2) * 4 + (m & 3)]; return T.p.occ[j] < 0 && T.p.padrone(j) !== 2; }), k = m >> 2, c = T.p.casella(k), j = T.terra.vicini[c * 4 + (m & 3)], P = (c, h) => { const z = S.proietta(c, h); return { x: z.x, y: z.y }; }; return { k, c, a: P(c, 0.5), b: P(j, 0.5) }; });
+  await x.gioco(() => { __gioco.scena.fretta = 0.03; }); await trascina(x, [q.a, q.b]); const m = await x.gioco(() => [__gioco.app.enigma.occupato, __gioco.app.enigma.mosse.length]); await x.subito(...(await dove(x, '.lato', 'Da capo')));
+  // il dito si posa dove il dado sta arrivando; il rompicapo riparte; solo dopo il dito scivola un poco, senza staccarsi
+  const manda = async (type, u) => (await x.dita).send('Input.dispatchTouchEvent', { type, touchPoints: u === undefined ? [] : [{ x: q.b.x + 6 * u, y: q.b.y + u }] }); await manda('touchStart', 0); await x.gioco(() => { __gioco.scena.fretta = 1; }); await x.p.waitForFunction(() => !__gioco.app.enigma.occupato && !__gioco.app.enigma.mosse.length, null, { timeout: 20000 }); for (let u = 1; u <= 5; u++) await manda('touchMove', u); await x.dorme(1200);
+  const f = await x.gioco((k) => { const T = __gioco.app.enigma; return { passi: T.mosse.length, casella: T.p.casella(k), scritti: T.passiT.textContent }; }, q.k); await manda('touchCancel'); ok(m[0] && m[1] === 1 && f.passi === 0 && f.casella === q.c && f.scritti === '0', `il rompicapo riparte e il dado sta fermo: ${JSON.stringify({ ...f, era: q.c })}`); await x.chiudi();
 });
 await caso('gesti veloci: un dado scelto e lasciato nello stesso istante torna giù', async () => {
   const x = await comincia(), s = await x.gioco(async (k) => {

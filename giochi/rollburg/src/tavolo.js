@@ -33,7 +33,7 @@ export class Tavolo {
   }
   faiBasso() {
     return h('footer.basso', {}, this.dritta = h('div.dritta', { role: 'status' }), this.facce = h('div.facce', { hidden: true }),
-      h('div.riga', {}, this.bAnnulla = bottone('lato', [icona('annulla'), h('span', {}, t('annulla'))], () => this.annulla()), this.mosseT = h('div.resto', {}, this.restoT = h('b'), this.restoP = h('span')), this.bFine = bottone('primo', t('fineTurno'), () => this.fineTurno())));
+      h('div.riga', {}, this.bAnnulla = bottone('lato', [icona('annulla'), h('span', {}, t('annulla'))], () => this.annulla(), { 'aria-label': t('annulla') }), this.mosseT = h('div.resto', {}, this.restoT = h('b'), this.restoP = h('span')), this.bFine = bottone('primo', t('fineTurno'), () => this.fineTurno())));
   }
   // ---------- inizio e fine
   // cfg.caso: il numero da cui escono le scelte del rivale, nuovo a ogni partita e salvato con lei
@@ -52,7 +52,7 @@ export class Tavolo {
   misura() {
     const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena, largo = coricato(), m = largo ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }, s = !largo && this.radice.querySelector('.salto')?.getBoundingClientRect();
     this.seduto = this.scena.inquadraCon(m, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2')); if (this.addio?.foglio.isConnected) this.saluta();
-    if (s) { const q = this.scena.punto(this.terra.W / 2 + 0.2, -0.1, -this.terra.H / 2 - 0.21), copre = s.bottom + 6 - q.y; if (copre > 0 && q.x > s.left) this.scena.inquadra({ ...m, su: m.su + copre }); } this.stringiFacce(); // il vassoio non va sotto «So già giocare»
+    if (s) { const q = this.scena.punto(this.terra.W / 2 + 0.2, -0.1, -this.terra.H / 2 - 0.21), copre = s.bottom + 6 - q.y; if (copre > 0 && q.x > s.left) this.scena.inquadra({ ...m, su: m.su + copre }); } this.stringiFacce(); this.stringi(); // il vassoio non va sotto «So già giocare»
   }
   // a partita finita il foglio sale da sotto e il tavolo si stringe nel posto che resta, così si vede intero com'è finita. La barra va via: il punteggio è nel foglio.
   // Se ci sta, il rivale saluta dal suo posto; altrimenti si alza e parla dentro il foglio. Se il foglio prende quasi tutto lo schermo, il tavolo resta dov'è
@@ -81,10 +81,10 @@ export class Tavolo {
     const giro = Math.min(this.terra.giri, p.giro + (this.fase === 'conferma' && p.turno === this.terra.comincia ? 0 : 1)); this.giroT.textContent = giro === this.terra.giri ? t('ultimoGiro') : t('giro', giro, this.terra.giri); this.giroT.classList.toggle('ultimo', giro === this.terra.giri);
     const chi = mio ? this.io : p.turno; this.radice.dataset.turno = chi; this.radice.classList.toggle('attesa', !mio); this.radice.classList.toggle('finita', this.fase === 'finita');
     const restano = p.finita || this.fase === 'conferma' || (this.fase === 'rivale' && p.turno === this.io) ? 0 : p.azioni; this.restoT.textContent = restano; this.restoP.textContent = t(restano === 1 ? 'rotolamento' : 'rotolamenti'); // anche quelli del rivale, mentre muove
-    this.bAnnulla.disabled = !mio || !this.segni.length; this.bFine.disabled = !mio; this.bFine.classList.toggle('pronto', this.fase === 'conferma'); this.bFine.textContent = this.sicuro ? t('chiudoComunque') : t('fineTurno');
+    this.bAnnulla.disabled = !mio || !this.segni.length; this.bFine.disabled = !mio; this.bFine.classList.toggle('pronto', this.fase === 'conferma'); this.bFine.textContent = this.sicuro ? t('chiudoComunque') : t('fineTurno'); this.stringi();
   }
   // l'avviso in basso; quando si toglie, le parole se ne vanno dopo che il fondo è sparito
-  dici(x, ms = 0) { clearTimeout(this.timerD); clearTimeout(this.timerV); if (x) this.dritta.textContent = x; else this.timerV = setTimeout(() => { this.dritta.textContent = ''; }, 200); this.dritta.classList.toggle('c', !!x); if (ms) this.timerD = setTimeout(() => this.dici(this.solita?.() || ''), ms); }
+  dici(x, ms = 0) { clearTimeout(this.timerD); clearTimeout(this.timerV); if (x) this.dritta.textContent = x; else this.timerV = setTimeout(() => { this.dritta.textContent = ''; }, 200); this.dritta.classList.toggle('c', !!x); this.stringi(); if (ms) this.timerD = setTimeout(() => this.dici(this.solita?.() || ''), ms); }
   // ---------- l'avversario: faccia, umore, battute
   umore(u = 'normale', ms = 0) { if (!this.volto) return; clearTimeout(this.timerU); if (this.umoreOra !== u) { const v = volto(this.cfg.livello, u, 39); this.volto.replaceWith(v); this.volto = v; this.umoreOra = u; this.scena.ospite.umore(u); } if (ms) this.timerU = setTimeout(() => this.umore(this.fase === 'rivale' ? 'pensa' : 'normale'), ms); }
   reagisce(ev) { // un dado battuto, o il vantaggio che passa di mano
@@ -94,7 +94,7 @@ export class Tavolo {
   parla(x, ms = 2600) { // sopra la testa o accanto a lui se è seduto al tavolo, altrimenti dentro la barra: mai sopra i dadi. Dove fra testa e barra c'è poca aria sta su una riga lunga, e semmai copre un po' la barra
     this.nuvola?.remove(); const n = this.nuvola = h('div.fumetto', {}, x), W = this.scena.w, sotto = coricato(); this.radice.append(n);
     if (this.seduto) { const q = this.scena.ospite.riquadro(), cielo = this.alto.style.visibility ? 0 : this.alto.getBoundingClientRect().bottom, aria = q.su - cielo, sopra = W - q.dx < 210, stringi = () => { const z = document.createRange(); z.selectNodeContents(n); const s = getComputedStyle(n); n.style.width = Math.ceil(z.getBoundingClientRect().width / (n.getBoundingClientRect().width / n.offsetWidth || 1)) + 1 + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + 'px'; }; n.classList.add(sopra ? 'sopra' : 'accanto'); if (sopra) { Object.assign(n.style, { left: '0px', maxWidth: Math.min(aria > 56 ? 260 : 420, W - 24) + 'px' }); stringi(); Object.assign(n.style, { left: (q.sx + q.dx - n.offsetWidth) / 2 + 'px', top: Math.max(aria > 56 ? cielo + 6 : 8, q.su - n.offsetHeight - 9) + 'px' }); } else Object.assign(n.style, { left: q.dx + 13 + 'px', maxWidth: Math.min(220, W - q.dx - 21) + 'px' }); if (!sopra) stringi(); if (!sopra) n.style.top = Math.max(q.su - 6, (q.su + q.giu) / 2 - n.offsetHeight / 2 + 4) + 'px'; }
-    else { const f = this.posto2.getBoundingClientRect(), q = this.posto2.closest('.punteggio').getBoundingClientRect(); n.classList.add(sotto ? 'sotto2' : 'dentro'); Object.assign(n.style, sotto ? { left: q.left + 'px', top: q.bottom + 11 + 'px', width: q.width + 'px' } : { left: q.left + 5 + 'px', top: q.top + 4 + 'px', height: q.height - 8 + 'px', width: f.left - q.left - 12 + 'px' }); if (n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth) n.classList.add('fitta'); }
+    else { const f = this.posto2.getBoundingClientRect(), q = this.posto2.closest('.punteggio').getBoundingClientRect(); n.classList.add(sotto ? 'sotto2' : 'dentro'); Object.assign(n.style, sotto ? { left: q.left + 'px', top: q.bottom + 11 + 'px', width: q.width + 'px' } : { left: q.left + 5 + 'px', top: q.top + 4 + 'px', height: q.height - 8 + 'px', width: f.left - q.left - 12 + 'px' }); if (n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth) n.classList.add('fitta'); if (sotto) for (let z = 0.95; z > 0.6 && n.offsetTop + n.offsetHeight > this.scena.hh - 6; z -= 0.05) n.style.setProperty('--meno', z); }
     setTimeout(() => n.classList.add('svanisce'), ms); setTimeout(() => n.remove(), ms + 260); }
   // ---------- scelta e mossa
   seleziona(k) {
@@ -104,7 +104,13 @@ export class Tavolo {
   // le facce forgiate del dado toccato, anche di quello rivale. Dove ci sono dadi forgiati la riga ha sempre il suo posto: se comparisse solo al tocco, il tavolo si sposterebbe sotto il dito
   mostraFacce(k) {
     if (this.facce.hidden) return; const z = k < 0 ? [] : [1, 2, 3, 4, 5, 6].map((n) => [n, this.terra.simboli[k * 8 + n]]).filter((x) => x[1]); this.facce.dataset.n = z.length; if (k >= 0) this.facce.dataset.sq = this.p.di(k);
-    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))])); this.stringiFacce();
+    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))])); this.stringiFacce(); this.stringi();
+  }
+  // telefono coricato: la colonna dei comandi è alta poco più di trecento punti e deve starci tutta, anche con le scritte grandi. Prima dei tasti resta il disegno, poi dei rotolamenti resta il numero; una frase lunga si stringe un poco, se non basta si allarga verso il tavolo, e per ultimo prende il posto delle facce forgiate finché la si legge
+  stringi() {
+    const B = this.basso, D = this.dritta, L = this.bAnnulla.parentElement, [a, b] = this.bDaCapo ? [this.bAnnulla, this.bDaCapo] : [this.mosseT, this.bAnnulla], sotto = () => b.offsetTop >= a.offsetTop + a.offsetHeight, detta = D.classList.contains('c'), sta = () => ![detta && D, this.facce].some((e) => e && e.offsetParent && e.offsetTop < 4);
+    const prova = (z, larga, sola) => { D.classList.toggle('larga', !!larga); B.classList.toggle('sola', !!sola); B.style.setProperty('--meno', z); return sta(); }; L.classList.remove('corta', 'minima'); D.classList.remove('larga'); B.classList.remove('sola'); B.style.removeProperty('--meno'); if (!coricato() || !B.offsetParent) return;
+    if (sotto()) L.classList.add('corta'); if (sotto()) L.classList.add('minima'); if (!sta()) [0.95, 0.9].some((z) => prova(z)) || [1, 0.95, 0.9, 0.85, 0.8, 0.75].some((z) => prova(z, detta)) || [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6].some((z) => prova(z, detta, detta));
   }
   stringiFacce() { const F = this.facce, a = F.firstElementChild; F.classList.remove('stretto'); if (a && a.getBoundingClientRect().left < F.getBoundingClientRect().left - 0.5) F.classList.add('stretto'); } // se i nomi non ci stanno restano numero e simbolo: con le scritte grandi, o su uno schermo stretto
   scoppio(c, z) { const a = this.scena.proietta(c, LATO + 0.35), grande = z === 'unoSei', fs = Math.max(21, Math.min(38, this.scena.passoSchermo() * 0.36)); if (grande) a.x = Math.max(fs * 3.5, Math.min(this.scena.w - fs * 3.5, a.x)); const e = h(grande ? 'div.scoppio.grande' : 'div.scoppio', { style: { left: a.x + 'px', top: a.y + 'px', ...(grande && { fontSize: fs + 'px' }) } }, grande ? t('unoSei') : icona('f' + z, 26)); this.radice.append(e); setTimeout(() => e.remove(), grande ? 1500 : 1000); }
