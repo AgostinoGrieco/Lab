@@ -5,13 +5,15 @@ import { Partita, Terra, FACCE, PASSA, caso } from '../src/regole.js';
 import { Cervello, LIVELLI, turnoComputer } from '../src/cervello.js';
 import { espandi, risolvi, bersagli, risolto } from '../src/rompicapo.js';
 import { LEZIONI, PRIMA } from '../src/lezioni.js';
-import { terraDaSeme, nuovaTerra } from '../src/terre.js';
+import { terraDaSeme, nuovaTerra, TIPI } from '../src/terre.js';
+import { terraLibera } from '../src/libere.js';
 import { REGIONI, TERRE, DOVE, proposte, facceRivale, defViaggio } from '../src/viaggio.js';
 import { stima, segna, probabilita, FORZE } from '../src/forza.js';
 import { rivedi, turni } from '../src/analisi.js';
 import { tutti } from '../src/testi.js';
 import LIBRI from '../src/dati/rompicapo.json' with { type: 'json' };
 import GIORNI from '../src/dati/giorni.json' with { type: 'json' };
+import LIBERE from '../src/dati/libere.json' with { type: 'json' };
 
 const fino = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
 const controlla = (corto, nome) => { const { def, minimo } = espandi(corto), s = risolvi(def, { massimo: minimo, tetto: 4e6 }); assert.ok(s, nome + ': non si risolve'); assert.equal(s.minimo, minimo, nome); const p = new Partita(new Terra(def)); for (const m of s.via) p.gioca(m); assert.ok(risolto(p, bersagli(def)), nome + ': la soluzione non risolve'); };
@@ -59,4 +61,9 @@ test('la mossa sfuggita: chi butta via un turno se lo sente dire, chi gioca come
 test('gli avversari vanno dal più debole al più forte', () => {
   const sfida = (a, b, n) => { let v = 0; for (let i = 0; i < n; i++) { const t = nuovaTerra(700 + (i >> 1), { laghi: 2 }), p = new Partita(t), c = new Cervello(t), r = caso(i); while (!p.finita) { const l = (p.turno === 1) === !(i & 1) ? a : b; for (const m of fino(turnoComputer(c, p.s, l, r))) { p.gioca(m); p.n = 0; } } v += (p.vincitore() === 1) === !(i & 1) ? 1 : 0; } return v / n; };
   for (let l = 2; l <= 7; l++) assert.ok(sfida(l, l - 1, 40) >= 0.6, `livello ${l}`);
+});
+
+test('le terre libere non finiscono mai, nemmeno dopo cento partite di fila, e non si ripetono subito', () => {
+  for (const tipo of Object.keys(TIPI)) { const L = LIBERE[tipo]; assert.ok(L.length >= 40 && new Set(L).size === L.length, tipo + ': ' + L.length + ' terre');
+    const viste = []; for (let k = 0; k < 100; k++) { const x = terraLibera(tipo, 1 + (k & 1)), t = new Terra(x.def); assert.ok(L.includes(x.seme)); assert.equal(t.comincia, 1 + (k & 1)); assert.ok(!viste.slice(-15).includes(x.seme), 'tornata troppo presto'); viste.push(x.seme); assert.ok(new Partita(t).legali(new Uint8Array(64)) > 0); } }
 });

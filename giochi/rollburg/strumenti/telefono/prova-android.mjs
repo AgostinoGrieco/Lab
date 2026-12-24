@@ -14,15 +14,15 @@ const foto = (n) => { const g = schermo('-p'); writeFileSync(`${D}/${n}.png`, g.
 let ws = null, nid = 0; const attesa = new Map();
 const manda = (method, params = {}) => new Promise((ok, no) => { const id = ++nid; attesa.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => attesa.delete(id) && no(new Error('nessuna risposta: ' + method)), 60000); });
 async function collega() { // si attacca alla pagina dentro l'app, come fa Chrome con «Ispeziona»
-  ws?.close(); for (let g = 0; g < 60; g++) {
+  ws?.close(); for (let g = 0; g < 150; g++) {
     try {
-      const pid = sh(`pidof ${APP} || true`).trim().split(' ')[0]; if (!pid) throw new Error('app non ancora aperta'); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+      const pid = sh(`pidof ${APP} || true`).trim().split(' ')[0]; if (!pid) { if (g % 25 === 24) { dici('l’app non risulta aperta: la riapro'); sh(`am start -W -n ${APP}/.MainActivity`); } throw new Error('app non ancora aperta'); } adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
       const L = await (await fetch('http://127.0.0.1:9333/json')).json(), pag = L.find((x) => x.type === 'page' && x.url.includes('localhost')); if (!pag) throw new Error('pagina non ancora pronta');
       ws = new WebSocket(pag.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
       ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const x = attesa.get(m.id); attesa.delete(m.id); if (x) m.error ? x[1](new Error(m.error.message)) : x[0](m.result); } else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; errori.push('errore nella pagina: ' + (d.exception?.description || d.text)); dici('ERRORE', d.exception?.description || d.text); } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') dici('console', m.params.args.map((a) => a.value || a.description).join(' ')); };
       await manda('Runtime.enable'); return;
     } catch { await dormi(1000); }
-  } throw new Error('non riesco a collegarmi alla pagina');
+  } foto('00-non-si-collega'); dici('attività in primo piano:', sh('dumpsys activity activities | grep -m3 -E "ResumedActivity|topResumed" || true').trim()); throw new Error('non riesco a collegarmi alla pagina');
 }
 const val = async (codice) => { const r = await manda('Runtime.evaluate', { expression: `(async () => { ${codice} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
 const aspetta = async (cond, che, secondi = 90) => { for (let g = 0; g < secondi * 2; g++) { if (await val(`return !!(${cond})`).catch(() => false)) return true; await dormi(500); } controlla(false, 'aspettavo: ' + che); return false; };
