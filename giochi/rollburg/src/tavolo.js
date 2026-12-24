@@ -52,7 +52,7 @@ export class Tavolo {
   misura() {
     const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena, largo = coricato(), m = largo ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }, s = !largo && this.radice.querySelector('.salto')?.getBoundingClientRect();
     this.seduto = this.scena.inquadraCon(m, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2')); if (this.addio?.foglio.isConnected) this.saluta();
-    if (s) { const q = this.scena.punto(this.terra.W / 2 + 0.2, -0.1, -this.terra.H / 2 - 0.21), copre = s.bottom + 6 - q.y; if (copre > 0 && q.x > s.left) this.scena.inquadra({ ...m, su: m.su + copre }); } // il vassoio non va sotto «So già giocare»
+    if (s) { const q = this.scena.punto(this.terra.W / 2 + 0.2, -0.1, -this.terra.H / 2 - 0.21), copre = s.bottom + 6 - q.y; if (copre > 0 && q.x > s.left) this.scena.inquadra({ ...m, su: m.su + copre }); } this.stringiFacce(); // il vassoio non va sotto «So già giocare»
   }
   // a partita finita il foglio sale da sotto e il tavolo si stringe nel posto che resta, così si vede intero com'è finita. La barra va via: il punteggio è nel foglio.
   // Se ci sta, il rivale saluta dal suo posto; altrimenti si alza e parla dentro il foglio. Se il foglio prende quasi tutto lo schermo, il tavolo resta dov'è
@@ -104,8 +104,9 @@ export class Tavolo {
   // le facce forgiate del dado toccato, anche di quello rivale. Dove ci sono dadi forgiati la riga ha sempre il suo posto: se comparisse solo al tocco, il tavolo si sposterebbe sotto il dito
   mostraFacce(k) {
     if (this.facce.hidden) return; const z = k < 0 ? [] : [1, 2, 3, 4, 5, 6].map((n) => [n, this.terra.simboli[k * 8 + n]]).filter((x) => x[1]); this.facce.dataset.n = z.length; if (k >= 0) this.facce.dataset.sq = this.p.di(k);
-    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))]));
+    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))])); this.stringiFacce();
   }
+  stringiFacce() { const F = this.facce, a = F.firstElementChild; F.classList.remove('stretto'); if (a && a.getBoundingClientRect().left < F.getBoundingClientRect().left - 0.5) F.classList.add('stretto'); } // se i nomi non ci stanno restano numero e simbolo: con le scritte grandi, o su uno schermo stretto
   scoppio(c, z) { const a = this.scena.proietta(c, LATO + 0.35), grande = z === 'unoSei', fs = Math.max(21, Math.min(38, this.scena.passoSchermo() * 0.36)); if (grande) a.x = Math.max(fs * 3.5, Math.min(this.scena.w - fs * 3.5, a.x)); const e = h(grande ? 'div.scoppio.grande' : 'div.scoppio', { style: { left: a.x + 'px', top: a.y + 'px', ...(grande && { fontSize: fs + 'px' }) } }, grande ? t('unoSei') : icona('f' + z, 26)); this.radice.append(e); setTimeout(() => e.remove(), grande ? 1500 : 1000); }
   legale(k, d) { const n = this.p.legali(this.buf); return this.buf.subarray(0, n).includes(k * 4 + d); }
   async fai(k, d) {

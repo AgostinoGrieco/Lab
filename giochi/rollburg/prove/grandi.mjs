@@ -12,4 +12,11 @@ for (const [m, F] of [['360x640', 1.3], ['360x640', 1.6], ['412x915', 1.6], ['34
   for (const [nome, vai] of Object.entries(VISTE)) { await x.p.evaluate(`(${vai})(__gioco.S)`); await x.dorme(['viaggio', 'partita'].includes(nome) ? 900 : 120); await x.ferma(); for (const g of await guasti(x.p)) male.push(`${nome}: ${g}`); if (process.env.FOTO) await x.foto(`grandi-${nome}-${m}-${lingua}-${F}`); }
   ok(!male.length, `${m} ${lingua} ×${F}` + (male.length ? ': ' + male.slice(0, 8).join('; ') : `: ${Object.keys(VISTE).length} viste a posto`)); await x.chiudi();
 });
+// i nomi delle facce forgiate sotto il tavolo: se ingranditi non ci stanno, restano numero e simbolo
+const FUCINA = [{ 1: 2, 5: 2, 6: 6 }, { 2: 1, 3: 3, 4: 5 }, { 4: 6, 5: 8, 6: 8 }];
+for (const [m, F] of [['344x882', 1], ['344x882', 1.3], ['360x640', 1.6], ['412x915', 1.6]]) await caso(`${m} facce forgiate, scritte ×${F}`, async () => {
+  const [w, h] = m.split('x').map(Number), x = await apri({ w, h, dati: { ...STATI.tutto, fucina: FUCINA, ultimaTerra: 'prato', ultimoLivello: 7, saMete: 2, saSotto: 2 } }), male = []; let nomi = 0; if (F > 1) await x.gioco(ingrandisci, F); await x.corri(); await x.gioco(() => { __gioco.S.libera(); document.querySelector('.foglio .primo').click(); }); await x.libero();
+  for (const k of [0, 1, 2]) { await x.gioco((k) => { const T = __gioco.tavolo; T.sel = -1; T.seleziona((T.p.di(0) === T.io ? 0 : T.terra.dA) + k); }, k); await x.dorme(120); for (const g of await guasti(x.p)) male.push(`dado ${k + 1}: ${g}`); nomi += await x.gioco(() => [...document.querySelectorAll('.faccia span')].filter((e) => e.offsetParent).length); } if (process.env.FOTO) await x.foto(`grandi-forgiate-${m}-${F}`);
+  ok(!male.length && (F > 1 || nomi === 9), `${m} ×${F}: ` + (male.length ? male.slice(0, 6).join('; ') : `le facce dei tre dadi stanno nello schermo, ${nomi} nomi su 9 in vista`)); await x.chiudi();
+});
 await fine();

@@ -61,7 +61,9 @@ export const guasti = (p) => p.evaluate(() => {
   const cifre = (s) => (s.match(/[\d.]+/g) || []).map(Number), luce = ([a, b, c]) => { const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(a) + 0.7152 * f(b) + 0.0722 * f(c); };
   for (const q of document.querySelectorAll(dentro)) for (const e of [q, ...q.querySelectorAll('*')]) {
     if (e.closest('[hidden], svg svg, .cifre, .numeri, .scoppio, .mano, .fumetto') || !e.offsetParent && e !== q) continue; const b = e.getBoundingClientRect(), s = getComputedStyle(e); if (!b.width || !b.height || s.visibility === 'hidden' || s.opacity === '0') continue;
-    if (b.right > W + 1 || b.left < -1) r.add('fuori ai lati: ' + nome(e)); if (e.clientWidth && e.scrollWidth > e.clientWidth + 2 && s.overflowX !== 'visible') r.add('tagliato: ' + nome(e));
+    if (b.right > W + 1 || b.left < -1) r.add('fuori ai lati: ' + nome(e));
+    // un tasto o una scritta che tocca il bordo dello schermo sembra un errore anche se si legge tutto: ci vogliono almeno 6 punti, salvo ciò che va da bordo a bordo apposta
+    if (b.width < W - 12 && (b.left < 6 || b.right > W - 6) && (e.matches('button, a') || [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()))) r.add(`attaccato al bordo (${Math.round(b.left)}, ${Math.round(W - b.right)}): ` + nome(e)); if (e.clientWidth && e.scrollWidth > e.clientWidth + 2 && s.overflowX !== 'visible') r.add('tagliato: ' + nome(e));
     const scorre = e.closest('.corpo, .scorre'); if (!scorre && b.bottom > H + 1) r.add('fuori in basso: ' + nome(e)); if (!scorre && b.top < -1) r.add('fuori in alto: ' + nome(e));
     if (e.matches('button, a') && (b.width < (W < 340 ? 44 : 47.5) || b.height < 47.5)) r.add(`piccolo ${Math.round(b.width)}x${Math.round(b.height)}: ` + nome(e));
     if (e.matches('button') && b.top >= 0 && b.bottom <= H && !scorre) { const z = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); if (z && !e.contains(z) && !z.contains(e)) r.add('coperto: ' + nome(e)); }
