@@ -159,8 +159,8 @@ export class Tavolo {
     this.numeri.dataset.sq = this.io; this.numeri.replaceChildren(...el); this.scena.segna(segni);
     if (this.mete?.size && !this.detteMete && (M.saMete || 0) < 2) { this.detteMete = true; M.saMete = (M.saMete || 0) + 1; salva(); this.dici(t('saMete'), 6500); } // le prime due partite lo si dice
   }
-  // il numero che uscirebbe sta un po' in basso a sinistra: in alto a destra resta leggibile quello da battere
-  gettone(c) { const a = this.scena.proietta(c, this.p.occ[c] >= 0 ? LATO + 0.12 : 0.16), u = this.scena.passoSchermo(); return { x: a.x - u * 0.09, y: a.y + u * 0.08 }; }
+  // il numero che uscirebbe sta un po' in basso a sinistra: in alto a destra resta leggibile quello da battere. Se davanti c'è un dado sale, per non coprirne la faccia
+  gettone(c) { const a = this.scena.proietta(c, this.p.occ[c] >= 0 ? LATO + 0.12 : 0.16), u = this.scena.passoSchermo(), dado = this.p.occ[this.terra.vicini[c * 4 + 2]] >= 0; return { x: a.x - u * 0.09, y: a.y + u * (dado ? -0.09 : 0.08) }; }
   // cartellino con il numero da battere: del dado, se ce n'è uno sopra, altrimenti del paese
   cifra(c) { const p = this.p, q = p.occ[c], u = this.scena.passoSchermo(), a = this.scena.proietta(c, q >= 0 ? LATO + 0.12 : 0.05); return this.cartellino(q >= 0 ? p.sopra(q) : p.numero(c), q >= 0 ? p.di(q) : p.padrone(c), a.x + u * 0.34, a.y - u * 0.29, c); }
   cartellino(n, w, x, y, c) { return h('span.cif.s' + w, { 'data-c': c, style: { left: x + 'px', top: y + 'px', fontSize: Math.max(13, Math.min(24, this.scena.passoSchermo() * 0.2)) + 'px' } }, String(n)); }

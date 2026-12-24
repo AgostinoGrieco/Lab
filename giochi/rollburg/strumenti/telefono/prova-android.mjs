@@ -3,6 +3,7 @@
 // Variabili: PIEGA=1 prova anche a piegare lo schermo; SOLO=vecchio controlla l'avviso sui telefoni troppo vecchi.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tutti } from '../../src/testi.js'; // i nomi dei tasti si leggono dal gioco: scritti a mano qui, erano rimasti quelli vecchi
 
 const [apk, D = 'foto'] = process.argv.slice(2), APP = 'com.rollburg.app'; mkdirSync(D, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', timeout: 180000 }), sh = (s) => adb('shell', s), dormi = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -57,7 +58,7 @@ dici('avvio in secondi', ((Date.now() - t0) / 1000).toFixed(0)); await dormi(400
 await premi('.piede .primo'); await aspetta(`__gioco.app.enigma.p`, 'la prima lezione'); await dormi(2500); foto('02-lezione');
 for (let g = 0; g < 2; g++) { const q = await val('const E = __gioco.app.enigma, S = E.scena || __gioco.scena, c = E.p.casella(0), j = E.p.t.vicini[c * 4]; return { a: S.proietta(c, 0.4), b: S.proietta(j, 0.3) }'); await dito('touchStart', q.a.x, q.a.y); for (let i = 1; i <= 6; i++) { await dito('touchMove', q.a.x + ((q.b.x - q.a.x) * i) / 6, q.a.y + ((q.b.y - q.a.y) * i) / 6); await dormi(30); } await dito('touchEnd'); await dormi(2500); }
 if (await aspetta('__gioco.M.lezioni >= 1 || __gioco.app.foglio', 'la prima lezione si finisce trascinando il dado', 45)) dici('sì la prima lezione si finisce trascinando il dado'); await dormi(1500); foto('03-lezione-fatta');
-await val('__gioco.M.lezioni = 9; __gioco.S.inizio()'); await dormi(800); await menuGiusto('dopo la lezione'); await premi('.voce', 'libera|Free match'); await dormi(800); foto('04-scelta'); await premi('.foglio .primo'); await aspetta(`__gioco.tavolo.fase === 'mia'`, 'la partita comincia', 120);
+await val('__gioco.M.lezioni = 9; __gioco.S.inizio()'); await dormi(800); await menuGiusto('dopo la lezione'); await premi('.voce', tutti().libera.join('|')); await dormi(800); foto('04-scelta'); await premi('.foglio .primo'); await aspetta(`__gioco.tavolo.fase === 'mia'`, 'la partita comincia', 120);
 await turno(); await turno(); await aspetta(`__gioco.tavolo.fase === 'mia' && !__gioco.tavolo.occupato`, 'il rivale ha risposto'); foto('05-partita'); const n1 = await mosse(); controlla(n1 >= 6, `la partita è salvata (${n1} mosse)`);
 sh('input keyevent KEYCODE_BACK'); await dormi(1500); controlla(await val('return !!__gioco.app.foglio'), 'il tasto indietro apre la pausa, non chiude il gioco'); foto('06-pausa'); sh('input keyevent KEYCODE_BACK'); await dormi(1000);
 const steso = await val('return innerWidth > innerHeight'); sh('settings put system user_rotation 1'); await dormi(5000); controlla((await val('return innerWidth > innerHeight')) !== steso, 'lo schermo ruota'); controlla((await mosse()) === n1, 'ruotando la partita resta'); foto('07-orizzontale'); sh('settings put system user_rotation 0'); await dormi(4000);

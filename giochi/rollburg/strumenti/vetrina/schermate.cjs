@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const { R, PAG, LANCIO, OROLOGIO, giocata, riprendi, testi } = require('./comune.cjs');
 // larghezza, altezza, densità, parte in alto per la scritta
 const FORMATI = {
-  telefono: [1080, 1920, 2.5, 0.185], // Play: servono almeno 3 schermate 1080×1920 per poter essere consigliati
+  telefono: [1080, 1920, 2.05, 0.168], // Play: servono almeno 3 schermate 1080×1920 per poter essere consigliati
   tablet: [1600, 2560, 2, 0.18], // Play, 10 pollici
   iphone: [1320, 2868, 3, 0.19], // App Store, schermo grande
   medio: [1206, 2622, 2.74, 0.19], // App Store, schermo medio: l'unica misura obbligatoria per iPhone
@@ -27,21 +27,22 @@ const VIAGGIO = { prato: { passo: 8, facce: [[0, 3, 3], [1, 4, 6], [2, 4, 1], [0
 const FORGIATI = [{ 3: 3, 5: 1 }, { 4: 6 }, { 6: 6, 2: 3 }];
 const FA = {
   async partita(p, o) { await riprendi(p, await giocata(o)); if (o.giro < 13) await p.waitForFunction(() => { const T = __gioco.tavolo; return T.fase === 'mia' && !T.occupato; }, null, { timeout: 30000 }); await p.waitForTimeout(600); },
-  async meta(p, o, l) { await FA.partita(p, { seme: 14, giro: 8, opz: { laghi: 2 } }); await p.evaluate((x) => { const T = __gioco.tavolo, su = T.scena.proietta(3, 0.8).y - document.querySelector('.punteggio').getBoundingClientRect().bottom; T.umore('felice'); if (su > 56) T.parla(x, 60000); /* la battuta solo dove non copre il tavolo */ }, (await testi()).b6i[l === 'it' ? 0 : 1]); await p.waitForTimeout(500); },
+  // a metà partita, col rivale seduto al tavolo che dice la sua (se non c'è posto per farlo sedere sta zitto)
+  async meta(p, o, l) { const { seme = 21, giro = 6, opz = { H: 6, giri: 10, laghi: 2 }, livello = 6 } = o || {}; await FA.partita(p, { seme, giro, opz, livello }); await p.evaluate((x) => { const T = __gioco.tavolo; T.umore('felice'); if (T.scena.posto) T.parla(x, 60000); }, (await testi())[`b${livello}i`][l === 'it' ? 0 : 1]); await p.waitForTimeout(500); },
   // il momento in cui l'1 fa volare via il 6: si rigioca una partita vera fino a lì e si ferma l'orologio a metà del volo
   async uno(p, o) {
-    const { seme = 119, laghi = 0, n = 45, m = 10, ms = 520 } = o || {}, x = await giocata({ seme, giro: 9, opz: laghi ? { laghi } : {} }); x.partita.mosse.length = n; await riprendi(p, x);
+    const { seme = 7, laghi = 0, n = 33, m = 10, ms = 520, H = 6 } = o || {}, x = await giocata({ seme, giro: 11, opz: { H, giri: H < 7 ? 10 : 12, ...(laghi ? { laghi } : {}) } }); x.partita.mosse.length = n; await riprendi(p, x);
     for (let i = 0; i < 30; i++) await p.evaluate(() => __scatto(33));
     await p.evaluate((m) => { __gioco.tavolo.scena.lenti = -1e9; __gioco.tavolo.fai(m >> 2, m & 3); }, m); for (let t = 0; t < ms; t += 20) await p.evaluate(() => __scatto(20));
     if (!(await p.evaluate(() => !!document.querySelector('.scoppio.grande')))) throw new Error('in questa posizione l’1 non batte il 6: la partita è cambiata, cercarne un’altra');
   },
   // un dado scelto, con i numeri dove può arrivare
-  async scelta(p, o) { const { seme = 63, giro = 5, laghi = 4, k = 1 } = o || {}; await FA.partita(p, { seme, giro, opz: laghi ? { laghi } : {} }); await p.evaluate((k) => { __gioco.M.saMete = 2; __gioco.tavolo.seleziona(k); }, k); await p.waitForFunction(() => document.querySelectorAll('.num.meta').length > 2); await p.waitForTimeout(500); },
+  async scelta(p, o) { const { seme = 62, giro = 4, laghi = 4, k = 1, H = 6 } = o || {}; await FA.partita(p, { seme, giro, opz: { H, giri: H < 7 ? 10 : 12, ...(laghi ? { laghi } : {}) } }); await p.evaluate((k) => { __gioco.M.saMete = 2; __gioco.tavolo.seleziona(k); }, k); await p.waitForFunction(() => document.querySelectorAll('.num.meta').length > 2); await p.waitForTimeout(500); },
   async forgia(p) { await FA.partita(p, { seme: 9, giro: 9, opz: { facce1: FORGIATI, facce2: FORGIATI, citta: 4 }, ambiente: 'duna' }); await p.evaluate(() => { const v = __gioco.M.viaggio.duna; v.passo = 4; v.facce.length = 3; __gioco.S.forgia(1); }); await p.waitForTimeout(700); const c = await p.$('.carta'); if (c) await c.click(); await p.waitForTimeout(500); },
   async viaggio(p) { await p.evaluate(() => { __gioco.M.sbloccato = false; __gioco.S.viaggio(); }); // com'è per chi non ha comprato: i lucchetti si vedono
     await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('.corpo').scrollTop = 0; }); await p.waitForTimeout(200); },
   async rompicapo(p) { await p.evaluate(() => { __gioco.S.giorno?.(); }); await p.waitForTimeout(500); const b = await p.$('.foglio .primo'); if (b) await b.click(); await p.waitForTimeout(1500); },
-  async sfuggita(p) { await FA.partita(p, { seme: 33, giro: 99, debole: true }); await p.waitForFunction(() => document.querySelector('.sfuggita .bottoni:not([hidden])'), null, { timeout: 60000 }); await p.waitForTimeout(600); },
+  async sfuggita(p, o) { const { seme = 35, opz = {} } = o || {}; await FA.partita(p, { seme, giro: 99, debole: true, opz }); await p.waitForFunction(() => document.querySelector('.sfuggita:not([aria-busy]) .bottoni'), null, { timeout: 60000 }); await p.waitForTimeout(600); },
   async rivali(p) { await p.evaluate(() => { __gioco.M.ultimoLivello = 7; __gioco.S.libera(); }); await p.waitForTimeout(700); },
 };
 async function dentro(b, { w, h, d, l, S, o }) { // il gioco, senza cornice

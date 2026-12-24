@@ -3,7 +3,7 @@
   const dici = (...a) => console.log('PROVA ' + a.join(' ')), dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), errori = [];
   const problema = (s) => { errori.push(s); dici('PROBLEMA', s); }, controlla = (ok, che) => (ok ? dici('sì', che) : problema(che));
   addEventListener('error', (e) => problema('errore nella pagina: ' + e.message + ' ' + (e.filename || '') + ':' + e.lineno)); addEventListener('unhandledrejection', (e) => problema('promessa caduta: ' + (e.reason?.stack || e.reason)));
-  const foto = async (n) => { dici('FOTO', n, Date.now()); await dormi(6000); }; // da fuori si fotografa di continuo: poi si tiene lo scatto caduto in questi sei secondi
+  const foto = async (n) => { dici('FOTO', n, Date.now()); await dormi(9000); }; // da fuori si fotografa di continuo: poi si tiene lo scatto caduto in questi nove secondi
   const aspetta = async (f, che, s = 60) => { for (let i = 0; i < s * 4; i++) { try { if (f()) return true; } catch { /* non ancora */ } await dormi(250); } problema('aspettavo: ' + che); return false; };
   const premi = (sel, testo) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null && (!testo || x.textContent.includes(testo))); if (!e) return problema('tasto non trovato: ' + (testo || sel)); e.click(); };
   const dito = (tipo, x, y) => document.getElementById('campo').dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: tipo === 'pointerup' ? 0 : 1 }));
