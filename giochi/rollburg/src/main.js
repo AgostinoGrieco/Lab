@@ -10,7 +10,7 @@ import { h, icona, bottone, colonne } from './ui.js';
 import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
 import { apri, M, salva, azzera } from './memoria.js';
 import * as suoni from './suoni.js';
-import { deposito, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra } from './telefono.js';
+import { deposito, ascoltaBordi, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra } from './telefono.js';
 import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, rifaiPagina, apriTavolo, inGioco, coricato, giroAMeta, ascoltaDito } from './app.js';
 import { esitoEnigma, registraEnigma } from './schede.js';
 import { oggi, scrivi } from './giorni.js';
@@ -116,7 +116,7 @@ function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const 
   let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.append(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
   scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();
   addEventListener('resize', () => { misura(); setTimeout(sgombra, 600); }); // aprendo o chiudendo un pieghevole i bordi arrivano un attimo dopo la misura
-  addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
+  ascoltaBordi(misura); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
   let giorno = oggi(); ascoltaRitorno(() => { if (giorno !== (giorno = oggi())) rifaiPagina(); }); ascoltaPausa(() => salva(true)); ascoltaIndietro(() => { if (app.foglio?.torna) { app.foglio.torna(); return true; } if (app.foglio?.chiudibile) { congeda(); return true; } if (inGioco()) { app.foglio ? S.inizio() : S.pausa(); return true; } if (!app.pagina?.classList.contains('inizio')) { S.inizio(); return true; } return false; });
   globalThis.__gioco = { app, scena, S, M, azzera, get tavolo() { return inGioco() || app.tavolo; } }; S.inizio(); document.documentElement.dataset.pronto = '1';
 })();

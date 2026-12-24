@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prove: [tavolo acquisto grandi velocita, aspetto a-meta enigmi, tocchi viaggio partita lezioni]
+        prove: [tavolo acquisto grandi velocita, aspetto a-meta enigmi scimmia, tocchi viaggio partita lezioni]
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }

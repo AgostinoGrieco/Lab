@@ -19,6 +19,10 @@ non prende il dito».
 ## Azione (controlli)
 - **Fatto**: sei casi «gesti veloci» in `prove/tocchi.mjs`, col dado rallentato apposta. Cinque li ho visti fallire prima
   della correzione e passare dopo; il sesto controlla che una strisciata lunga valga ancora un passo solo.
+- **Fatto**: una «scimmia» che fa gesti a caso, in fretta, e a ogni pausa controlla che il gioco sia intero (`prove/scimmia.mjs`,
+  gira con tutte le altre prove). I sei casi li avevo pensati io, quindi coprivano solo quello a cui avevo pensato: la scimmia
+  ha trovato subito altri tre difetti piccoli. Un dado scelto e lasciato nello stesso istante restava sospeso a mezz'aria. Premendo
+  «Fine turno» mentre il dado rotolava, i numeri non si riaccendevano. «Da capo», in un rompicapo, toccato mentre il dado rotolava, si perdeva.
 - **Sempre**: se una prova cade solo su una macchina lenta, prima di dare la colpa alla macchina ci si chiede che cosa
   succede a una persona che ha fretta.
   - Giusto: «Il secondo gesto è arrivato mentre il dado rotolava: succede anche a chi gioca svelto?»

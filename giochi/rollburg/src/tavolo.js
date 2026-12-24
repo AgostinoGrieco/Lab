@@ -117,8 +117,8 @@ export class Tavolo {
     const visto = this.scena.racconta(ev, p); this.reagisce(ev); await visto; if (vita !== this.vita) return true; vibra(ev.some((e) => e.t === 'batte') ? 'forte' : ev.some((e) => e.t === 'conquista') ? 'medio' : 'lieve');
     this.occupato = false; this.mostraCifre(); if (!chiuso) this.spiegaSotto(k); if (this.dopoMossa?.(ev)) { this.coda = this.poi = null; return true; }
     if (chiuso) { this.coda = null; if (this.sel >= 0) { this.scena.solleva(this.sel, false); this.sel = -1; } if (this.sbriga()) return true; if (M.auto && !p.finita && this.cfg.livello) { await this.scena.pausa(320); if (vita === this.vita && this.fase === 'conferma') this.fineTurno(); } else { if (this.occhio) this.mostraPericoli(true); this.avvisa(); } return true; }
-    if (this.sel === k) { const q = this.scena.pose[k]; q.alto = 0; this.scena.solleva(k, true); this.daSolo = true; }
-    if (!this.inStrada && this.sbriga()) return true; this.mostraNumeri(); this.riprendiGesto(); this.seFermo(); return true;
+    if (this.sel === k) { this.scena.abbassa([this.scena.pose[k]]); this.scena.solleva(k, true); this.daSolo = true; }
+    this.mostraNumeri(); if (!this.inStrada && this.sbriga()) return true; this.riprendiGesto(); this.seFermo(); return true;
   }
   // un tasto toccato mentre il dado rotola non va perso: si fa appena si ferma
   sbriga() { const f = this.poi; this.poi = null; if (f) { this.coda = null; this[f](); } return !!f; }
@@ -139,13 +139,13 @@ export class Tavolo {
   }
   async torna(k, d) {
     const vita = this.vita, S = this.scena, { c, o } = S.pose[k]; this.occupato = true; this.sicuro = false; this.mosse.pop(); this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.togliNumeri(); S.segna([]); this.dici(this.solita?.());
-    for (const q of S.pose) q.alto = 0; S.allinea(this.p); S.riporta(k, c, o); suona('rotola'); await S.rotola(k, this.p.casella(k), d, this.p.verso(k), 150); if (vita !== this.vita) return;
+    S.abbassa(); S.allinea(this.p); S.riporta(k, c, o); suona('rotola'); await S.rotola(k, this.p.casella(k), d, this.p.verso(k), 150); if (vita !== this.vita) return;
     this.occupato = false; S.allinea(this.p); this.dopoRitorno(k); if (!this.sbriga()) this.riprendiGesto();
   }
   dopoRitorno(k) { this.sel = -1; this.mostraCifre(); this.aggiorna(); this.capo = 0; this.umore(); this.reagisce([]); this.seleziona(k); this.daSolo = true; this.dopoAnnulla?.(); }
   annulla() {
     if (this.occupato) { this.poi = 'annulla'; return; } if (!this.segni.length || (this.fase !== 'mia' && this.fase !== 'conferma')) return; const k = this.mosse.pop() >> 2; this.dito = null; this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.sicuro = false; suona('tasto'); this.scena.segna([]); this.dici(this.solita?.());
-    for (const q of this.scena.pose) q.alto = 0; this.scena.allinea(this.p); this.dopoRitorno(k);
+    this.scena.abbassa(); this.scena.allinea(this.p); this.dopoRitorno(k);
   }
   fineTurno() {
     if (this.occupato) { this.poi = 'fineTurno'; return; } if (this.fase === 'mia') { if (!this.sicuro && this.p.legali(this.buf)) { this.sicuro = true; this.dici(this.p.azioni === 1 ? t('restaUno') : t('restano', this.p.azioni), 3500); this.aggiorna(); compare(); setTimeout(() => { if (this.sicuro) { this.sicuro = false; this.aggiorna(); } }, 3500); return; } this.p.gioca(PASSA); this.mosse.push(PASSA); } else if (this.fase !== 'conferma') return;

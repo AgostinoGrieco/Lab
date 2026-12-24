@@ -64,7 +64,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .resto { justify-self: center; text-align: center; line-height: 1; background: rgba(251, 249, 243, .86); border-radius: 16px; padding: 5px 8px 7px; min-width: 88px; } .resto b { display: block; font-size: 27px; font-weight: 800; color: var(--sq); } .resto span { font-size: 13px; font-weight: 700; color: #34454c; }
 .attesa .riga > button { pointer-events: none; }
 .dritta { min-height: 34px; padding: 6px 16px; border-radius: 17px; background: rgba(31, 42, 48, .86); color: var(--avorio); font-size: 15px; font-weight: 600; opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s; text-align: center; text-wrap: balance; max-width: 100%; }
-.dritta.c { opacity: 1; transform: none; }
+.dritta.c { opacity: 1; transform: none; } .dritta:empty { opacity: 0; transition: none; } /* su un telefono lento la frase si svuotava prima di sparire, e restava una pillola scura senza parole */
 .numeri, .cifre { position: absolute; inset: 0; pointer-events: none; }
 .num { position: absolute; transform: translate(-50%, -50%); border-radius: 34%; display: grid; place-items: center; font-weight: 800; line-height: 1; background: var(--avorio); color: var(--p1); box-shadow: 0 2px 6px rgba(31, 42, 48, .35); animation: spunta .14s ease-out; }
 .numeri[data-sq="2"] .num { color: var(--p2); }

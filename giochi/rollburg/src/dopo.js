@@ -38,7 +38,7 @@ async function mostra(T, z) {
   const vita = T.vita, sc = app.scena, vera = T.p, p = new Partita(T.terra), aggiorna = () => { T.aggiorna(); T.mostraCifre(); }; let basta = false;
   const W = abbassa(T, () => { basta = true; T.ripete = false; sc.finisciSubito(); sc.velocita = 1; T.dici(''); sc.segna([]); T.p = vera; sc.allinea(vera); aggiorna(); }), qui = () => !basta && T.vita === vita && app.foglio === W;
   p.carica(z.s); T.p = p; T.ripete = true; sc.finisciSubito(); sc.velocita = 1; sc.allinea(p); aggiorna(); T.dici(t('eriQui', z.giro + 1)); sc.segna([]); await sc.pausa(1100);
-  for (const m of z.meglio) { if (!qui()) return; if (m === PASSA) break; const k = m >> 2, ev = []; sc.segna([{ c: p.casella(k), colore: SQUADRE[T.io].ui }]); sc.solleva(k, true); await sc.pausa(420); if (!qui()) return; sc.segna([]); sc.pose[k].alto = 0; p.gioca(m, ev); p.n = 0; T.togliCifre(ev); await sc.racconta(ev, p, 420); if (!qui()) return; aggiorna(); await sc.pausa(360); }
+  for (const m of z.meglio) { if (!qui()) return; if (m === PASSA) break; const k = m >> 2, ev = []; sc.segna([{ c: p.casella(k), colore: SQUADRE[T.io].ui }]); sc.solleva(k, true); await sc.pausa(420); if (!qui()) return; sc.segna([]); p.gioca(m, ev); p.n = 0; T.togliCifre(ev); await sc.racconta(ev, p, 420); if (!qui()) return; aggiorna(); await sc.pausa(360); }
   if (!qui()) return; sc.velocita = 1; T.ripete = false; T.dici(t('cosiMeglio'));
 }
 

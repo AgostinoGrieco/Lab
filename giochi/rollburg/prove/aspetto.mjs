@@ -21,6 +21,14 @@ const conBordi = async (w, h) => { const x = await apri({ w, h, dati: STATI.avan
 if (!scelte.length) await caso('iPhone normale', async () => { // al primo avvio il bordo in alto arriva dopo il gioco: l'ora non deve sparire nemmeno per un attimo
   const [x, bordi] = await conBordi(402, 874); await x.dorme(1200); await bordi(62, 0, 34); await x.dorme(200); await x.schermo(402, 873, 900); ok(!(await x.gioco(() => __barre.length)) && !(await x.gioco(() => document.documentElement.hasAttribute('data-foro'))), 'ora e segnale non si toccano, anche se i bordi arrivano tardi'); await x.chiudi();
 });
+// dall'alto in basso: il titolo, la cima del personaggio, il vassoio, i tasti. Se i bordi arrivano dopo il gioco si devono spostare tutti insieme: il cappello finiva sul titolo
+if (!scelte.length) await caso('iPhone: i bordi arrivano quando il menu è già aperto', async () => {
+  for (const [w, h, su] of [[402, 874, 62], [393, 852, 59], [440, 956, 62]]) {
+    const [x, bordi] = await conBordi(w, h), fila = () => x.gioco(() => { const S = __gioco.scena, V = S.cam.position.constructor, v = new V(), G = S.ospite.gruppo, b = (s) => document.querySelector(s).getBoundingClientRect(), t = b('.testata'), p = b('.piede'); let cima = S.vassoio.su; if (S.ospite.visibile) { G.updateWorldMatrix(true, true); G.traverseVisible((m) => { const g = m.geometry?.attributes.position; if (g) for (let i = 0; i < g.count; i++) { v.fromBufferAttribute(g, i).applyMatrix4(m.matrixWorld); cima = Math.min(cima, S.punto(v.x, v.y, v.z).y); } }); } return { titolo: t.bottom, cima, vassoio: S.vassoio.giu, tasti: p.left < t.right - 1 ? p.top : S.hh, chi: S.ospite.visibile }; });
+    await x.dorme(400); const prima = await fila(); await bordi(su, 0, 34); await x.p.waitForFunction((t) => document.querySelector('.testata').getBoundingClientRect().bottom > t + 30, prima.titolo); await x.dorme(200); const q = await fila(), n = Math.round;
+    ok(q.cima >= q.titolo - 1 && q.vassoio <= q.tasti && q.chi, `${w}x${h}: titolo fino a ${n(q.titolo)}, personaggio da ${n(q.cima)}, vassoio fino a ${n(q.vassoio)}, tasti da ${n(q.tasti)}${q.chi ? '' : ', ma il personaggio non c’è'}`); await x.chiudi();
+  }
+});
 if (!scelte.length) await caso('iPhone pieghevole', async () => {
   const [x, bordi] = await conBordi(466, 678);
   await bordi(0, 84, 34); await x.p.reload(); await x.pronta(); await x.dorme(1200); ok((await x.gioco(() => __barre.join())) === 'nascoste StatusBar', 'chiuso: ora e segnale nascosti una volta sola'); await x.corri(); const male = [];

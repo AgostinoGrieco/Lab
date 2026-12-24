@@ -100,4 +100,14 @@ await caso('gesti veloci: dopo «Annulla» non parte un passo rimasto in coda', 
   const x = await comincia(), { P, c, k, d } = x.via; await x.subito(P[0].x, P[0].y); await x.dorme(300); await x.tempo(PIANO); await x.subito(P[1].x, P[1].y); await x.subito(P[2].x, P[2].y); const u = await dove(x, '.riga .lato'), m = await x.adesso(); await x.subito(...u); await x.tempo(1); await x.libero(); await x.dorme(700); const s = await x.adesso();
   ok(m.rotola && s.mosse === x.n && s.casella === c[0], `«Annulla» premuto mentre rotola: si torna a prima (${s.mosse - x.n} passi)`); await x.rotola(k, d); await x.dorme(1200); const f = await x.adesso(); ok(f.mosse === x.n + 1 && f.casella === c[1], `il rotolamento dopo è uno solo: ${f.mosse - x.n}`); await x.chiudi();
 });
+await caso('gesti veloci: «Fine turno» mentre il dado rotola, coi rotolamenti avanzati', async () => {
+  const x = await comincia(), { P, k } = x.via; await x.tempo(PIANO); await trascina(x, [P[0], P[1]]); const u = await dove(x, '.riga .primo'), m = await x.adesso(); await x.subito(...u); await x.tempo(1); await x.libero(); await x.dorme(400);
+  const s = await x.gioco(() => { const T = __gioco.tavolo; return { sel: T.sel, numeri: T.numeri.querySelectorAll('.num').length, avviso: T.dritta.textContent, tasto: T.bFine.textContent }; }); ok(m.rotola && s.tasto === 'Chiudo lo stesso', `l’avviso compare appena il dado si ferma: «${s.avviso}»`); ok(s.sel === k && s.numeri > 0, `e i numeri del dado scelto sono accesi: ${s.numeri}`); await x.chiudi();
+});
+await caso('gesti veloci: un dado scelto e lasciato nello stesso istante torna giù', async () => {
+  const x = await comincia(), s = await x.gioco(async (k) => {
+    const T = __gioco.tavolo, S = T.scena, q = S.proietta(T.p.casella(k), 0.6), r = S.canvas.getBoundingClientRect(), dito = (tipo) => S.canvas.dispatchEvent(new PointerEvent(tipo, { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: q.x + r.left, clientY: q.y + r.top })), alto = () => S.pose[k].alto || 0;
+    T.seleziona(-1); await S.pausa(400); const prima = alto(); dito('pointerdown'); dito('pointerup'); const scelto = T.sel === k; dito('pointerdown'); dito('pointerup'); const lasciato = T.sel === -1; await S.pausa(500); return { prima, scelto, lasciato, dopo: alto() };
+  }, x.via.k); ok(!s.prima && s.scelto && s.lasciato && s.dopo < 0.001, `non resta sospeso a mezz’aria: alto ${s.dopo}`); await x.chiudi();
+});
 await fine();

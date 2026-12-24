@@ -20,6 +20,13 @@ export function sgombra() {
   const copre = innerWidth < 600 && innerHeight > innerWidth && bordo('top') < 10 && bordo('right') > 40; if (copre === scoperto) return; scoperto = copre; // il bordo a destra c'è solo lì: sugli altri iPhone quello in alto può arrivare in ritardo, e da solo farebbe sparire l'ora per un attimo
   if (copre) r.style.setProperty('--foro', bordo('right') + 'px'); r.toggleAttribute('data-foro', copre); B[copre ? 'hide' : 'show']({ bar: 'StatusBar' })?.catch?.(() => {});
 }
+// I bordi riservati (fotocamera, barra in basso) sugli iPhone possono arrivare un attimo dopo l'avvio, e lo schermo intanto non cambia misura: il titolo scendeva,
+// il tavolo restava dov'era e il cappello gli finiva sopra. Un quadratino invisibile grande quanto i bordi si accorge di quando cambiano
+export function ascoltaBordi(fn) {
+  const e = document.createElement('i'), b = (l) => `env(safe-area-inset-${l})`, misura = () => { const r = e.getBoundingClientRect(); return r.width + 'x' + r.height; };
+  e.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;width:calc(${b('left')} + 3 * ${b('right')});height:calc(${b('top')} + 3 * ${b('bottom')})`; document.documentElement.append(e);
+  let ultima = misura(); new ResizeObserver(() => { if (ultima !== (ultima = misura())) fn(); }).observe(e);
+}
 export async function condividi(testo) { // prima il menu del telefono, poi gli appunti, poi il testo da copiare a mano
   const N = C()?.Plugins?.Share; // le app Android non hanno la condivisione delle pagine: serve il componente ufficiale
   try { if (N) { await N.share({ text: testo }); return 'fatto'; } if (navigator.share) { await navigator.share({ text: testo }); return 'fatto'; } } catch (e) { if (e?.name === 'AbortError' || /cancel/i.test(e?.message)) return 'annullato'; }

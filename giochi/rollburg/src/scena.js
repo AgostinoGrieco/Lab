@@ -143,6 +143,7 @@ export class Scena {
     this.tela.scale.z = fine[1] - fine[0]; this.tela.position.z = (fine[0] + fine[1]) / 2;
   }
   // rimette un dado dov'era un attimo fa: serve a farlo tornare indietro rotolando
+  abbassa(chi = this.pose) { for (const p of chi) { p.alto = 0; p.alzate = (p.alzate || 0) + 1; } } // giù subito, senza animazione
   riporta(k, c, o) { const d = this.pose[k]; Object.assign(d, { c, o, x: this.X(c), y: this.vis[c].h + LATO / 2, z: this.Z(c) }); d.q.copy(GIRI[o]); this.#dado(k); }
   coloreCella(c, p) { const a = this.A.libera, W = this.t.W; return this.t.acqua[c] ? this.A.acqua : p ? SQUADRE[p].tessera : a[((c % W) + ((c / W) | 0)) % 2]; }
   altezza(c) { return this.vis[c].h; }
@@ -226,13 +227,14 @@ export class Scena {
   }
   // dove si vede passare sullo schermo un dado che vola da una casella a casa sua: lì i cartellini si tolgono, se no gli stanno davanti
   passaggio(da, a, alla) { const x0 = this.X(da), z0 = this.Z(da), dx = this.X(a) - x0, dz = this.Z(a) - z0, alto = salto(dx, dz, alla); return Array.from({ length: 13 }, (_, i) => { const u = i / 12; return this.punto(x0 + dx * u, LATO + alto * 4 * u * (1 - u), z0 + dz * u); }); }
-  solleva(k, si) { const p = this.pose[k]; if (!p) return; const a0 = p.alto || 0, a1 = si ? 0.13 : 0; if (a0 === a1) return; return this.moto(120, (u) => { p.alto = a0 + (a1 - a0) * u; p.y = this.vis[p.c].h + LATO / 2 + p.alto; this.#dado(k); }, curva.esce); }
+  // vale solo l'ultima richiesta: chi sceglie un dado e lo lascia nello stesso istante non deve trovarselo sospeso a mezz'aria
+  solleva(k, si) { const p = this.pose[k]; if (!p) return; const a0 = p.alto || 0, a1 = si ? 0.13 : 0, mia = (p.alzate = (p.alzate || 0) + 1); if (a0 === a1) return; return this.moto(120, (u) => { if (p.alzate !== mia) return; p.alto = a0 + (a1 - a0) * u; p.y = this.vis[p.c].h + LATO / 2 + p.alto; this.#dado(k); }, curva.esce); }
   // racconta una mossa, evento per evento
   async racconta(ev, partita, ms = 235) {
     const coda = [], epoca = this.epoca, viva = () => epoca === this.epoca; if (this.riduci) ms = 90;
     for (const e of ev) {
       if (e.t === 'rotola') {
-        const b = ev.find((x) => x.t === 'batte'), gigante = b && e.n === 1, f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.pose[e.k].alto = 0; this.ospite.guarda(e.a); this.suona('rotola');
+        const b = ev.find((x) => x.t === 'batte'), gigante = b && e.n === 1, f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.abbassa([this.pose[e.k]]); this.ospite.guarda(e.a); this.suona('rotola');
         if (b) coda.push(this.pausa(ms * 0.55).then(() => { if (!viva()) return; this.suona(gigante ? 'gigante' : 'batte'); if (gigante) { this.simbolo?.(e.a, 'unoSei'); this.trema(); this.sbuffo(e.a, '#FFD24A', 14); } return this.vola(b.q, b.a, gigante); }));
         const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { if (!viva()) return; this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, this.vis[e.a].f, 200); this.#case(e.a); }));
         await r; if (!viva()) return; { const z = this.t.simboli[e.k * 8 + e.n]; if (z) this.simbolo?.(e.a, z); } this.suona(f ? (f.t === 'conquista' ? 'conquista' : 'fonda') : 'posa', e.n); this.sbuffo(e.a, f ? SQUADRE[f.p].tessera : '#FFF8EA', f?.t === 'conquista' ? 11 : 7); coda.push(this.posa(e.k));
@@ -267,8 +269,9 @@ export class Scena {
   inquadraCon(m, livello, comodo) { // `comodo`: nel menu non si gioca, e il tavolo può cedergli un po' di posto
     this.spostamento = (this.spostamento || 0) + 1; this.inMoto = false; this.posto = 0; this.inquadra(m); if (!livello) { this.ospite.siede(0); return false; } const { su, giu } = this.margine, v = this.vassoio, avanza = v.su - su + (this.hh - giu - v.giu);
     const siede = (p) => { this.ospite.siede(livello, p); this.posto = p - 12; this.inquadra({ ...m, su: su + p - 12 }); }, p = Math.round(Math.min(150, this.w * 0.4, avanza * 0.42)), q = Math.round(Math.min(118, this.passoSchermo() * 1.55));
-    if (comodo) { const intero = this.passoSchermo(); for (const px of [116, 106, 96, 86, 76]) if (px <= intero * 2.1) { siede(px); if (this.passoSchermo() >= intero * 0.86) return true; } }
-    if (p >= 76 && avanza > p + 40) { siede(p); return true; } for (const px of this.w >= 600 ? [q, 84] : [q]) if (px <= q && px >= (this.w >= 600 ? 84 : 90)) { siede(px); if (this.passoSchermo() >= (this.w >= 600 ? 50 : 54)) return true; } this.posto = 0; this.ospite.siede(0); this.inquadra(m); return false;
+    const intero = this.passoSchermo(), prova = (misure, minimo) => misure.some((px) => px <= intero * 2.1 && (siede(px), this.passoSchermo() >= minimo)); if (comodo && prova([116, 106, 96, 86, 76], intero * 0.86)) return true;
+    if (p >= 76 && avanza > p + 40) { siede(p); return true; } for (const px of this.w >= 600 ? [q, 84] : [q]) if (px <= q && px >= (this.w >= 600 ? 84 : 90)) { siede(px); if (this.passoSchermo() >= (this.w >= 600 ? 50 : 54)) return true; }
+    if (comodo && prova([86, 76], 40)) return true; /* sugli iPhone la fascia della fotocamera toglie altezza: il tavolo del menu cede un po' di più, pur di non restare senza il personaggio */ this.posto = 0; this.ospite.siede(0); this.inquadra(m); return false;
   }
   // il tavolo passa da un'inquadratura a un'altra senza scatti, col rivale che cambia misura insieme. L'ultimo spostamento chiesto ferma quelli di prima
   get inquadratura() { return { su: this.margine.su, giu: this.margine.giu, px: this.ospite.px, posto: this.posto || 0 }; }

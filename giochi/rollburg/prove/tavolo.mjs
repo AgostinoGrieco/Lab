@@ -45,4 +45,7 @@ await caso('nel menu siede il personaggio dell’icona, e poi lascia il posto', 
     ok(r.chi === 9 && r.alto >= 76 && r.aria >= 2 && r.libero && r.umore === 'normale', `${w}×${h}: ${JSON.stringify(r)}`); for (const [dove, f] of [['nella lezione', (S) => S.lezione(0)], ['nel rompicapo', (S) => S.giorno()], ['sulla mappa', (S) => S.viaggio()]]) { await x.gioco(() => __gioco.S.inizio()); await x.p.waitForFunction(() => __gioco.app.scena.ospite.visibile, null, { timeout: 20000 }); await x.gioco(new Function('return (' + f + ')(__gioco.S)')); await x.dorme(200); ok(!(await x.gioco(() => __gioco.app.scena.ospite.visibile)), `${w}×${h}: ${dove} non c’è più`); if (w !== 344) break; } await x.chiudi();
   }
 });
+await caso('una frase finita non lascia una pillola vuota', async () => { // su un telefono lento le parole si toglievano prima che la dissolvenza cominciasse
+  const x = await apri({ dati: { partita: await aMeta({ giro: 3 }) } }); await x.premi('Riprendi'); await x.libero(); const q = await x.gioco(async () => { const T = __gioco.tavolo, D = T.dritta, vede = () => +getComputedStyle(D).opacity; T.dici('ciao'); await new Promise((ok) => setTimeout(ok, 400)); const piena = vede(); D.textContent = ''; return { piena, vuota: vede() }; }); ok(q.piena === 1 && q.vuota === 0, `con le parole si vede (${q.piena}), senza no (${q.vuota})`); await x.chiudi();
+});
 await fine();

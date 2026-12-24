@@ -21,6 +21,7 @@ npm ci
 npm test               prove di regole, computer, rompicapo, salvataggi
 npm run build          pagina in dist/pagina, app in dist/app
 npm run prove          usa il gioco costruito col dito, in un browser vero (serve Playwright)
+                       fra queste c'è una «scimmia» che tocca a caso; per farla più lunga: SEME=5 SECONDI=60 node prove/scimmia.mjs
 npm run app            costruisce e aggiorna android/ e ios/
 npm run pronto         che cosa manca prima di mandarlo agli store
 node strumenti/misure.js   rifà tutte le misure e riscrive docs/misure.md
