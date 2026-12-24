@@ -3,13 +3,13 @@
   const dici = (...a) => console.log('PROVA ' + a.join(' ')), dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), errori = [];
   const problema = (s) => { errori.push(s); dici('PROBLEMA', s); }, controlla = (ok, che) => (ok ? dici('sì', che) : problema(che));
   addEventListener('error', (e) => problema('errore nella pagina: ' + e.message + ' ' + (e.filename || '') + ':' + e.lineno)); addEventListener('unhandledrejection', (e) => problema('promessa caduta: ' + (e.reason?.stack || e.reason)));
-  const foto = async (n) => { dici('FOTO', n); await dormi(3500); }; // chi guarda da fuori fotografa in questo tempo
+  const foto = async (n) => { dici('FOTO', n, Date.now()); await dormi(6000); }; // da fuori si fotografa di continuo: poi si tiene lo scatto caduto in questi sei secondi
   const aspetta = async (f, che, s = 60) => { for (let i = 0; i < s * 4; i++) { try { if (f()) return true; } catch { /* non ancora */ } await dormi(250); } problema('aspettavo: ' + che); return false; };
   const premi = (sel, testo) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null && (!testo || x.textContent.includes(testo))); if (!e) return problema('tasto non trovato: ' + (testo || sel)); e.click(); };
   const dito = (tipo, x, y) => document.getElementById('campo').dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: tipo === 'pointerup' ? 0 : 1 }));
   const tocca = async (p) => { dito('pointerdown', p.x, p.y); await dormi(50); dito('pointerup', p.x, p.y); await dormi(200); };
   async function turno() {
-    const T = __gioco.tavolo; await aspetta(() => T.fase === 'mia' && !T.occupato, 'tocca a me');
+    const T = __gioco.tavolo; await aspetta(() => (T.fase === 'mia' && !T.occupato) || T.fase === 'finita', 'tocca a me'); if (T.fase === 'finita') return;
     for (const m of T.cervello.subito(T.p.s, { mosse: 8, risposte: 10 }).a) { if (m === 255) break; const S = T.scena, k = m >> 2, c = T.p.casella(k), j = T.terra.vicini[c * 4 + (m & 3)]; if (T.sel !== k) await tocca(S.proietta(c, 0.74)); await tocca(S.proietta(j, T.p.occ[j] >= 0 ? 0.6 : 0.16)); await aspetta(() => !T.occupato, 'il dado si ferma'); }
     for (let i = 0; i < 2 && ['mia', 'conferma'].includes(T.fase); i++) { premi('.riga .primo'); await dormi(200); }
   }
