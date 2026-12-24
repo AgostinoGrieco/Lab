@@ -46,5 +46,5 @@ S.forgia = (r) => {
   const s = statoRegione(r); if (s.facce.length >= s.passo || s.passo >= TERRE) return S.viaggio(); const dadi = REGIONI[r].terre[s.passo].dadi, P = proposte(r, s.passo, s.facce, s.giro); let sel = -1;
   const ok = bottone('primo.pieno', t('forgio'), clic(() => { if (sel < 0) return; s.facce.push(P[sel]); salva(true); suona('oro'); chiudiFoglio(); S.viaggio(); S.terra(r, s.passo); }), { disabled: true });
   const carte = P.map(([k, n, z], i) => bottone('carta', [faccia(n, { forgiata: true, misura: 60 }), h('span', {}, h('b', {}, icona('f' + z, 20), t('f' + z)), h('small', {}, `${nomeDado(k, dadi)}, ${t('facciaN', n)}`), h('small.che', {}, t('f' + z + 'd', n)))], () => { sel = i; carte.forEach((c, j) => c.setAttribute('aria-pressed', String(j === i))); ok.disabled = false; suona('mura'); }, { 'aria-pressed': 'false' }));
-  apriFoglio([h('h2', {}, t('forgia')), h('p', {}, t('forgiaT')), h('div.colonna', {}, carte), ok], { chiudibile: false });
+  apriFoglio([h('h2', {}, t('forgia')), h('p', {}, t('forgiaT')), h('div.colonna.carte', {}, carte), ok], { chiudibile: false });
 };

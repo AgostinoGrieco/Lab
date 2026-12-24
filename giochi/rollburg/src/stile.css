@@ -39,6 +39,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .gettone::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff6e4; }
 .gettone.g2 { background: var(--p2c); }
 .posto2 { display: flex; } .posto2 .volto { margin: -9px -5px -1px 2px; }
+.tavolo { isolation: isolate; } /* la battuta sta sopra i numeri del tavolo, mai sopra un foglio */
 .fumetto { position: absolute; z-index: 3; max-width: 240px; background: var(--avorio); border-radius: 16px; padding: 9px 14px 10px; font-size: 15px; font-weight: 700; line-height: 1.25; box-shadow: var(--ombra); pointer-events: none; animation: nuvola .2s ease-out; }
 .fumetto::before { content: ""; position: absolute; top: -6px; right: 20px; width: 15px; height: 15px; background: inherit; border-radius: 3px; transform: rotate(45deg); } .fumetto.via { opacity: 0; transition: opacity .24s; }
 @keyframes nuvola { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
@@ -61,7 +62,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .mosse i.piena { background: var(--sq); box-shadow: none; }
 .mosse i.piena::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--avorio); }
 .attesa .riga { opacity: .5; } .attesa .riga button { pointer-events: none; }
-.dritta { min-height: 34px; padding: 6px 16px; border-radius: 17px; background: rgba(31, 42, 48, .86); color: var(--avorio); font-size: 15px; font-weight: 600; opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s; text-align: center; max-width: 100%; }
+.dritta { min-height: 34px; padding: 6px 16px; border-radius: 17px; background: rgba(31, 42, 48, .86); color: var(--avorio); font-size: 15px; font-weight: 600; opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s; text-align: center; text-wrap: balance; max-width: 100%; }
 .dritta.c { opacity: 1; transform: none; }
 .numeri, .cifre { position: absolute; inset: 0; pointer-events: none; }
 .num { position: absolute; transform: translate(-50%, -50%); border-radius: 34%; display: grid; place-items: center; font-weight: 800; line-height: 1; background: var(--avorio); color: var(--p1); box-shadow: 0 2px 6px rgba(31, 42, 48, .35); animation: spunta .14s ease-out; }
@@ -167,7 +168,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .primo:disabled { opacity: .45; box-shadow: none; }
 
 /* negozio */
-.vantaggi { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .vantaggi li { display: flex; gap: 14px; align-items: center; color: var(--p1); } .vantaggi span { color: var(--inchiostro); } .vantaggi b { display: block; font-size: 17px; } .vantaggi small { display: block; font-size: 14px; color: var(--sec); line-height: 1.25; }
+.vantaggi { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .vantaggi li { display: flex; gap: 14px; align-items: center; color: var(--p1); } .vantaggi span { color: var(--inchiostro); } .vantaggi b { display: block; font-size: 17px; } .vantaggi small { display: block; font-size: 14px; color: var(--sec); line-height: 1.25; } .foglio p, .chiave { text-wrap: pretty; } .vantaggi small, .carta small { text-wrap: balance; }
 .primo.due { display: flex; justify-content: space-between; align-items: center; padding: 0 24px; } .primo.due b { font-variant-numeric: tabular-nums; } .sotto { display: flex; justify-content: space-between; } .testuale { min-height: 48px; padding: 0 8px; font-weight: 700; color: var(--p1); text-decoration: underline; text-underline-offset: 3px; } .prova { font-size: 14px; font-weight: 600; color: var(--ottone); }
 .oggi { display: grid; grid-template-columns: 1fr; justify-items: start; gap: 2px; } .oggi .voce { width: 100%; } .oggi .voce > span { flex: 1; } .oggi .voce .stelle { flex: none; }
 
@@ -192,6 +193,11 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
   .inizio .testata { width: calc(100% - 380px); padding-top: calc(var(--su) + 2px); } .inizio h1 { font-size: calc(42px * var(--stretto, 1)); } .inizio .testata p { font-size: 15px; } .inizio .piede { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; width: calc(380px + var(--dx) - 12px); max-width: none; padding: var(--su) calc(var(--dx) + 56px) var(--giu) 0; align-content: center; gap: 8px; } .inizio .piede .primo { min-height: 54px; } .inizio .voce { min-height: 52px; } .salto { top: auto; bottom: var(--giu); right: auto; left: var(--sx); }
   .foglio { bottom: 8px; max-height: calc(100% - 16px); max-width: 600px; border-radius: 24px; } .scorre { padding-top: 16px; } .fondo { padding-bottom: 14px; }
   .foglio:has(.scelte) { max-width: 780px; } .scelte { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: start; } .scelte > :only-child { grid-column: 1 / -1; } .scelte .file { gap: 6px; } .scelte .file .scelta { padding-left: 6px; padding-right: 6px; font-size: 15px; }
+  /* in orizzontale lo spazio è largo e basso: i tasti finali vanno in fila e ciò che si legge in due colonne */
+  .fondo { flex-direction: row; align-items: center; gap: 10px; } .fondo > * { flex: 1 1 0; min-width: 0; width: auto; } .fondo > .bottoni { flex-grow: 1.6; }
+  .foglio:has(.imp, .vantaggi, .carte, .testaterra, .tabellone) { max-width: 780px; } .imp, .vantaggi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 30px; } .vantaggi { gap: 12px 24px; } .carte { flex-direction: row; } .carte .carta { flex: 1 1 0; min-width: 0; align-items: flex-start; }
+  .scorre:has(> .testaterra), .scorre:has(> .tabellone) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 24px; align-content: start; align-items: center; } .scorre:has(> .testaterra) { grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); } .facciona { font-size: 13px; padding: 3px 8px 3px 4px; gap: 5px; } .scorre > .testaterra { grid-row: 1 / span 6; align-self: start; } .scorre > .testaterra ~ * { grid-column: 2; } .scorre > .testaterra ~ .spiega { margin: 0; }
+  .scorre > .sfuggita { grid-column: 2; grid-row: 1 / span 3; } .scorre > .tabellone ~ .prova { grid-column: 1 / -1; }
 }
 @media (orientation: landscape) and (max-height: 400px) { .scorre { padding-top: 12px; } .foglio:has(.visi) h2 { font-size: 24px; } .scelte { margin-top: -6px; } .visi .scelta { padding: 5px 1px 6px; gap: 1px; } .visi .volto { width: 34px; height: 38px; }
 }
