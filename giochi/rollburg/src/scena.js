@@ -32,7 +32,7 @@ function materiale(o = {}) {
 
 export class Scena {
   constructor(canvas, { riduci = false } = {}) {
-    this.canvas = canvas; this.riduci = riduci; this.velocita = 1;
+    this.canvas = canvas; this.riduci = riduci; this.velocita = 1; this.fretta = 1;
     this.moti = new Set(); this.sporco = true; this.spenta = false; this.dpr = Math.min(2, window.devicePixelRatio || 1); this.lenti = 0; this.suona = () => {};
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping;
@@ -72,7 +72,7 @@ export class Scena {
 
   // ---------- costruzione di una terra
   mostra(terra, ambiente = 'prato', seme = 1) {
-    const { W, H, N } = terra, A = AMBIENTI[ambiente] || AMBIENTI.prato; this.t = terra; this.A = A;
+    const { W, H, N } = terra, A = AMBIENTI[ambiente] || AMBIENTI.prato; this.t = terra; this.A = A; this.epoca = (this.epoca || 0) + 1; // chi stava ancora animando la terra di prima si ferma
     this.moti.clear();
     if (this.campo) { this.sc.remove(this.campo); this.campo.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.userData.mia) o.geometry.dispose(); }); }
     const g = this.campo = new T.Group(); this.sc.add(g);
@@ -135,7 +135,7 @@ export class Scena {
   giro(ora) {
     this.inCoda = false; const dt = Math.min(64, ora - (this.prima || ora)); this.prima = ora;
     if (this.moti.size) {
-      for (const m of [...this.moti]) { if (m.t0 < 0) { m.t0 = 0; m.e = -m.ritardo; } else m.e += dt * this.velocita; if (m.e < 0) continue; const u = Math.min(1, m.e / m.ms); m.fn(m.c(u), u); if (u >= 1) { this.moti.delete(m); m.ok(); } }
+      for (const m of [...this.moti]) { if (m.t0 < 0) { m.t0 = 0; m.e = -m.ritardo; } else m.e += dt * this.velocita * this.fretta; if (m.e < 0) continue; const u = Math.min(1, m.e / m.ms); m.fn(m.c(u), u); if (u >= 1) { this.moti.delete(m); m.ok(); } }
       this.sporco = true;
       if (dt > 24 && dt < 64) { if (++this.lenti > 40 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.5); this.lenti = 0; this.misura(this.w, this.hh); } } else if (this.lenti > 0) this.lenti -= 0.25;
     } else this.prima = 0;
@@ -148,9 +148,9 @@ export class Scena {
   }
   // un dado rotola di una casella
   async rotola(k, a, d, o, ms = 235) {
-    const p = this.pose[k], da = p.c, x0 = this.X(da), z0 = this.Z(da), x1 = this.X(a), z1 = this.Z(a), y0 = this.vis[da].h, q0 = GIRI[p.o].clone(), asse = ASSI[d], L = LATO; p.c = a;
+    const epoca = this.epoca, p = this.pose[k], da = p.c, x0 = this.X(da), z0 = this.Z(da), x1 = this.X(a), z1 = this.Z(a), y0 = this.vis[da].h, q0 = GIRI[p.o].clone(), asse = ASSI[d], L = LATO; p.c = a;
     if (this.vis[da].p) this.costruisci(da); else this.vis[da].casa = 1;
-    await this.moto(ms, (u) => { const th = u * Math.PI / 2, c = Math.cos(th), s = Math.sin(th), av = (1 - c + s) / 2, y1 = this.vis[a].h; p.x = x0 + (x1 - x0) * av; p.z = z0 + (z1 - z0) * av; p.y = y0 + (y1 - y0) * u + (L / 2) * (c + s) + 0.05 * Math.sin(Math.PI * u); p.q.setFromAxisAngle(asse, SEGNO[d] * th).multiply(q0); p.sy = 1; this.#dado(k); }, curva.cade);
+    await this.moto(ms, (u) => { const th = u * Math.PI / 2, c = Math.cos(th), s = Math.sin(th), av = (1 - c + s) / 2, y1 = this.vis[a].h; p.x = x0 + (x1 - x0) * av; p.z = z0 + (z1 - z0) * av; p.y = y0 + (y1 - y0) * u + (L / 2) * (c + s) + 0.05 * Math.sin(Math.PI * u); p.q.setFromAxisAngle(asse, SEGNO[d] * th).multiply(q0); p.sy = 1; this.#dado(k); }, curva.cade); if (epoca !== this.epoca) return;
     p.o = o; p.q.copy(GIRI[o]); this.#dado(k);
   }
   posa(k) { const p = this.pose[k]; return this.moto(170, (u, t) => { p.sy = 1 - 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.5); p.y = this.vis[p.c].h + LATO / 2; this.#dado(k); }); }
@@ -161,19 +161,19 @@ export class Scena {
   }
   #appoggia(c) { for (let k = 0; k < this.pose.length; k++) { const p = this.pose[k]; if (p.c === c && !p.vola) { p.y = p.alto ? this.vis[c].h + LATO / 2 + p.alto : this.vis[c].h + LATO / 2; this.#dado(k); } } }
   vola(q, a) { // un dado battuto torna a casa con un salto
-    const p = this.pose[q], x0 = p.x, y0 = p.y, z0 = p.z, x1 = this.X(a), z1 = this.Z(a), y1 = this.vis[a].h + LATO / 2, alto = 1.1 + Math.hypot(x1 - x0, z1 - z0) * 0.16, q0 = p.q.clone(), asse = new T.Vector3(z1 - z0, 0.0001, x0 - x1).normalize(); p.c = a; p.vola = 1; this.vis[a].casa = 0; this.#case(a);
-    return this.moto(430, (u) => { p.x = x0 + (x1 - x0) * u; p.z = z0 + (z1 - z0) * u; p.y = y0 + (y1 - y0) * u + alto * 4 * u * (1 - u); p.q.setFromAxisAngle(asse, -u * Math.PI * 2).multiply(q0); if (u >= 1) { p.q.copy(q0); p.vola = 0; } this.#dado(q); }, curva.entraEsce).then(() => this.posa(q));
+    const epoca = this.epoca, p = this.pose[q], x0 = p.x, y0 = p.y, z0 = p.z, x1 = this.X(a), z1 = this.Z(a), y1 = this.vis[a].h + LATO / 2, alto = 1.1 + Math.hypot(x1 - x0, z1 - z0) * 0.16, q0 = p.q.clone(), asse = new T.Vector3(z1 - z0, 0.0001, x0 - x1).normalize(); p.c = a; p.vola = 1; this.vis[a].casa = 0; this.#case(a);
+    return this.moto(430, (u) => { p.x = x0 + (x1 - x0) * u; p.z = z0 + (z1 - z0) * u; p.y = y0 + (y1 - y0) * u + alto * 4 * u * (1 - u); p.q.setFromAxisAngle(asse, -u * Math.PI * 2).multiply(q0); if (u >= 1) { p.q.copy(q0); p.vola = 0; } this.#dado(q); }, curva.entraEsce).then(() => epoca === this.epoca && this.posa(q));
   }
   solleva(k, si) { const p = this.pose[k]; if (!p) return; const a0 = p.alto || 0, a1 = si ? 0.13 : 0; if (a0 === a1) return; return this.moto(120, (u) => { p.alto = a0 + (a1 - a0) * u; p.y = this.vis[p.c].h + LATO / 2 + p.alto; this.#dado(k); }, curva.esce); }
   // racconta una mossa, evento per evento
   async racconta(ev, partita, ms = 235) {
-    const coda = [];
+    const coda = [], epoca = this.epoca, viva = () => epoca === this.epoca;
     for (const e of ev) {
       if (e.t === 'rotola') {
         const b = ev.find((x) => x.t === 'batte'), f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.pose[e.k].alto = 0; this.suona('rotola');
-        if (b) coda.push(this.pausa(ms * 0.55).then(() => { this.suona('batte'); return this.vola(b.q, b.a); }));
-        const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, this.vis[e.a].f, 200); this.#case(e.a); }));
-        await r; this.suona(f ? (f.t === 'conquista' ? 'conquista' : 'fonda') : 'posa', e.n); this.sbuffo(e.a, f ? SQUADRE[f.p].tessera : '#FFF8EA', f?.t === 'conquista' ? 11 : 7); coda.push(this.posa(e.k));
+        if (b) coda.push(this.pausa(ms * 0.55).then(() => { if (!viva()) return; this.suona('batte'); return this.vola(b.q, b.a); }));
+        const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { if (!viva()) return; this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, this.vis[e.a].f, 200); this.#case(e.a); }));
+        await r; if (!viva()) return; this.suona(f ? (f.t === 'conquista' ? 'conquista' : 'fonda') : 'posa', e.n); this.sbuffo(e.a, f ? SQUADRE[f.p].tessera : '#FFF8EA', f?.t === 'conquista' ? 11 : 7); coda.push(this.posa(e.k));
       } else if (e.t === 'crollaMura') { this.vis[e.c].f &= 2; this.#cella(e.c); this.sbuffo(e.c, '#CFC8B8', 9); this.suona('crolla'); }
       else if (e.t === 'cala' || e.t === 'sparisce') { this.sbuffo(e.c, '#8B857B', 9); this.suona('cannone'); coda.push(this.tingi(e.c, e.t === 'cala' ? this.vis[e.c].p : 0, e.t === 'cala' ? e.n : 0, this.vis[e.c].f)); }
       else if (e.t === 'mura') { this.vis[e.c].f |= 1; this.#cella(e.c); this.suona('mura'); }

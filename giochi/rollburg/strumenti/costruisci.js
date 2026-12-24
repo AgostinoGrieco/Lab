@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const R = path.dirname(path.dirname(fileURLToPath(import.meta.url))), D = (...a) => path.join(R, ...a);
-const base = { bundle: true, minify: !process.argv.includes('--chiaro'), format: 'iife', target: ['es2021', 'safari16', 'chrome100'], legalComments: 'none', write: false, logLevel: 'warning', define: { __VERSIONE__: JSON.stringify(JSON.parse(readFileSync(D('package.json'))).version), __DATA__: JSON.stringify(new Date().toISOString().slice(0, 10)) } };
+const base = { bundle: true, minify: !process.argv.includes('--chiaro'), format: 'iife', target: ['es2021', 'safari16', 'chrome100'], legalComments: 'none', loader: { '.json': 'json' }, write: false, logLevel: 'warning', define: { __VERSIONE__: JSON.stringify(JSON.parse(readFileSync(D('package.json'))).version), __DATA__: JSON.stringify(new Date().toISOString().slice(0, 10)) } };
 export async function costruisci() {
   const [js, dentro, fuori] = await Promise.all([build({ ...base, entryPoints: [D('src/main.js')] }), build({ ...base, entryPoints: [D('src/stile.css')], loader: { '.woff2': 'dataurl' } }), build({ ...base, entryPoints: [D('src/stile.css')], external: ['*.woff2'] })]);
   const codice = js.outputFiles[0].text, html = readFileSync(D('src/index.html'), 'utf8'), sicuro = codice.replace(/<\/script/g, '<\\/script');

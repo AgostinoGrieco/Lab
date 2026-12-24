@@ -118,3 +118,24 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 .nota { background: var(--carta); border-radius: 18px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; text-align: left; font-size: 15px; font-weight: 600; min-height: 60px; }
 .nota > div { flex: 1; } .nota b { display: block; font-size: 16px; }
 .piccolo { min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--p1); color: #fff; font-weight: 700; flex: none; }
+
+/* rompicapo e lezioni */
+.punteggio.enigma { align-items: center; gap: 0; line-height: 1.15; } .punteggio.enigma b { font-family: Titolo, serif; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .punteggio.enigma span { font-size: 13px; font-weight: 600; color: var(--sec); }
+.riga.enigma { grid-template-columns: 92px 1fr 92px; } .passi { text-align: center; line-height: 1; } .passi b { font-size: 38px; font-weight: 800; color: var(--p1); display: block; } .passi b.oltre { color: var(--p2); } .passi span { font-size: 14px; font-weight: 700; color: #34454c; }
+.lezione .riga.enigma { grid-template-columns: 92px 92px; justify-content: space-between; }
+.lezione .dritta { font-family: Titolo, serif; font-weight: 600; font-size: 21px; line-height: 1.2; padding: 12px 20px; border-radius: 20px; background: var(--avorio); color: var(--inchiostro); box-shadow: var(--ombra); max-width: 440px; }
+.salto { position: absolute; top: calc(var(--su) + 54px); right: var(--dx); min-height: 48px; padding: 0 14px; font-size: 15px; font-weight: 700; color: #2f3f46; text-decoration: underline; text-underline-offset: 3px; }
+.mano { position: absolute; pointer-events: none; margin: -4px 0 0 -18px; animation: trascina 1.900s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(31, 42, 48, .35)); }
+@keyframes trascina { 0% { transform: none; opacity: 0; } 15% { transform: none; opacity: 1; } 30% { transform: scale(.9); } 70% { transform: translate(var(--dx), var(--dy)) scale(.9); opacity: 1; } 85%, 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.facce { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } .faccia { min-height: 48px; border-radius: 14px; background: #f3dfae; color: #4d3707; box-shadow: inset 0 0 0 2px #d3aa4c, 0 2px 8px rgba(31, 42, 48, .2); display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 14px; font-weight: 700; } .faccia b { font-size: 19px; font-weight: 800; }
+.num.forgiata { display: flex; align-items: center; justify-content: center; gap: 1px; padding: 0 6px; width: auto !important; min-width: 44px; background: #f3dfae; color: #4d3707 !important; box-shadow: 0 0 0 2.5px #c8972d, 0 2px 6px rgba(31, 42, 48, .35); }
+
+/* elenchi */
+.elenco { background: var(--carta); pointer-events: auto; } .barra { padding: var(--su) var(--dx) 8px var(--sx); display: flex; align-items: center; gap: 12px; flex: none; width: 100%; max-width: 720px; align-self: center; } .barra h2 { font-size: 27px; }
+.corpo { overflow-y: auto; touch-action: pan-y; padding: 6px 16px calc(var(--giu) + 12px); display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 720px; align-self: center; flex: 1; }
+.testa { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; } .testa h3 { font-size: 21px; } .conta { font-weight: 700; color: var(--ottone); font-size: 15px; }
+.griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; } .griglia.larga { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.casella { min-height: 56px; border-radius: 14px; background: var(--avorio); box-shadow: 0 2px 0 #d8cfba; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; } .casella b { font-size: 18px; font-weight: 700; } .casella.fatta { background: #dfe6f7; box-shadow: 0 2px 0 #b9c6e8; color: var(--p1); } .casella:active { transform: translateY(2px); }
+.stelle { display: inline-flex; gap: 1px; font-size: 13px; line-height: 1; } .stelle i { font-style: normal; color: #b7b0a0; } .stelle i.si { color: #a87a12; } .esito .stelle { font-size: 40px; gap: 6px; margin-bottom: 6px; } .esito .stelle i.si { color: #d9a02c; }
+.chiuso { width: 100%; min-height: 56px; border-radius: 16px; background: #e8dfca; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-weight: 700; text-align: left; }
+.scelte.due { grid-template-columns: 1fr 1fr; } .testo { width: 100%; font: inherit; font-size: 16px; border-radius: 14px; border: 2px solid #d8cfba; padding: 10px; user-select: text; -webkit-user-select: text; }
