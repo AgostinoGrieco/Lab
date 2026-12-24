@@ -1,0 +1,8 @@
+<script>
+(() => { const v = new URLSearchParams(localStorage.getItem('variante') || ''), g = HTMLCanvasElement.prototype.getContext;
+  if (v.has('semplice')) return location.replace('semplice.html');
+  if (v.has('ctx')) { const o = JSON.parse(v.get('ctx')); HTMLCanvasElement.prototype.getContext = function (t, a) { return g.call(this, t, /webgl/.test(t) ? { ...a, ...o } : a); }; }
+  if (v.has('css')) { const s = document.createElement('style'); s.textContent = v.get('css'); document.head.append(s); }
+  if (v.has('dpr')) Object.defineProperty(window, 'devicePixelRatio', { get: () => +v.get('dpr') });
+})();
+</script>
