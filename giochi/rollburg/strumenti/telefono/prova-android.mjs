@@ -13,21 +13,25 @@ const dici = (...a) => console.log('PROVA', ...a), errori = [], controlla = (ok,
 const schermo = (...a) => spawnSync('adb', ['exec-out', 'screencap', ...a], { maxBuffer: 1e8 }).stdout;
 const foto = (n) => { const g = schermo('-p'); writeFileSync(`${D}/${n}.png`, g.subarray(Math.max(0, g.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47]))))); };
 
-let ws = null, nid = 0; const attesa = new Map();
-const manda = (method, params = {}) => new Promise((ok, no) => { const id = ++nid; attesa.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => attesa.delete(id) && no(new Error('nessuna risposta: ' + method)), 60000); });
+let ws = null, nid = 0; const attesa = new Map(), viva = () => ws?.readyState === 1;
+// Perché il telefono ha chiuso l'app: lo tiene scritto Android, dall'11 in poi
+const perche = async () => { await dormi(1500); const x = sh(`dumpsys activity exit-info ${APP} || true`).match(/ reason=\d+ \((.*?)\)(?= subreason| status|\n)[\s\S]*?description=(.*)/); return x ? `${x[1]}: ${x[2].trim().slice(0, 220)}` : 'il telefono non lo dice'; };
+const manda = (method, params = {}) => new Promise((ok, no) => { if (!viva()) return no(new Error('l’app non è più aperta')); const id = ++nid; attesa.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => attesa.delete(id) && no(new Error('nessuna risposta: ' + method)), 60000); });
 async function collega() { // si attacca alla pagina dentro l'app, come fa Chrome con «Ispeziona»
   ws?.close(); for (let g = 0; g < 150; g++) {
     try {
       const pid = sh(`pidof ${APP} || true`).trim().split(' ')[0]; if (!pid) { if (g % 25 === 24) { dici('l’app non risulta aperta: la riapro'); sh(`am start -W -n ${APP}/.MainActivity`); } throw new Error('app non ancora aperta'); } adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
       const L = await (await fetch('http://127.0.0.1:9333/json')).json(), pag = L.find((x) => x.type === 'page' && x.url.includes('localhost')); if (!pag) throw new Error('pagina non ancora pronta');
-      ws = new WebSocket(pag.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+      const w = ws = new WebSocket(pag.webSocketDebuggerUrl); await new Promise((ok, no) => { w.onopen = ok; w.onerror = w.onclose = no; setTimeout(no, 20000); });
+      w.onclose = () => { if (ws !== w) return; for (const [, no] of attesa.values()) no(new Error('l’app si è chiusa')); attesa.clear(); }; // chi aspettava una risposta lo sa subito, invece di aspettare un minuto a domanda
       ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const x = attesa.get(m.id); attesa.delete(m.id); if (x) m.error ? x[1](new Error(m.error.message)) : x[0](m.result); } else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; errori.push('errore nella pagina: ' + (d.exception?.description || d.text)); dici('ERRORE', d.exception?.description || d.text); } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') dici('console', m.params.args.map((a) => a.value || a.preview?.properties.map((q) => `${q.name}: ${q.value}`).join(', ') || a.description).join(' ')); };
       await manda('Runtime.enable'); return;
     } catch { await dormi(1000); }
   } foto('00-non-si-collega'); dici('attività in primo piano:', sh('dumpsys activity activities | grep -m3 -E "ResumedActivity|topResumed" || true').trim()); throw new Error('non riesco a collegarmi alla pagina');
 }
 const val = async (codice) => { const r = await manda('Runtime.evaluate', { expression: `(async () => { ${codice} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
-const aspetta = async (cond, che, secondi = 90) => { for (let g = 0; g < secondi * 2; g++) { if (await val(`return !!(${cond})`).catch(() => false)) return true; await dormi(500); } controlla(false, 'aspettavo: ' + che); return false; };
+const arriva = async (cond, secondi) => { const t = Date.now(); for (let g = 0; g < secondi * 2 && Date.now() - t < secondi * 4000; g++) { if (await val(`return !!(${cond})`).catch(() => false)) return true; if (!viva()) return false; await dormi(500); } return false; };
+const aspetta = async (cond, che, secondi = 90) => { if (await arriva(cond, secondi)) return true; if (!viva()) throw new Error(`aspettavo: ${che}, ma l’app si è chiusa. ${await perche()}`); controlla(false, 'aspettavo: ' + che); return false; };
 const dito = (type, x, y) => manda('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
 const tocca = async (x, y) => { await dito('touchStart', x, y); await dormi(60); await dito('touchEnd'); await dormi(250); };
 const premi = async (sel, testo) => { const q = await val(`const L = [...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.offsetParent !== null && new RegExp(${JSON.stringify(testo || '')}).test(e.textContent)); if (!L[0]) return null; L[0].scrollIntoView({ block: 'nearest' }); const b = L[0].getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }`); if (!q) { controlla(false, `tasto «${testo || sel}» in vista`); return; } await tocca(q.x, q.y); await dormi(400); };
@@ -42,7 +46,13 @@ const menuGiusto = async (quando) => {
 // Il tavolo 3D si vede? Nel menu i dadi si muovono da soli: ne bastano quattro su sei, e si riprova
 const tavoloSiVede = async (quando, quanti) => { let r; for (let g = 0; g < 4; g++) { const d = await val('return ' + DADI), punti = await val('return devicePixelRatio'), coricato = await val('return innerWidth > innerHeight'); r = dadiInVista(leggiGrezzo(schermo()), d, Math.round(80 * punti), coricato ? Math.round(80 * punti) : 0); const n = await val('return __gioco.scena.riparate'); if (n) dici(`   il gioco si è accorto ${n} volte del tavolo vuoto e l'ha rifatto`); if (r.visti >= (quanti || r.tutti)) break; await dormi(700); } controlla(r.visti >= (quanti || r.tutti), `il tavolo 3D si vede (${quando}): ${r.visti} dadi su ${r.tutti}`); };
 const pronta = () => aspetta(`document.documentElement.dataset.pronto === '1'`, 'il gioco è pronto', 120);
-const apri = async () => { sh(`am start -W -n ${APP}/.MainActivity`); await collega(); await pronta(); };
+// Un telefono simulato appena acceso riavvia da solo i servizi Google, e Android chiude con loro ogni app che in quel momento li sta usando (la pagina dentro l'app chiede lì i caratteri). Capita a qualunque app, quindi si riapre; per ogni altro motivo la prova si ferma.
+const apri = async () => {
+  for (let volta = 1; ; volta++) {
+    sh(`am start -W -n ${APP}/.MainActivity`); await collega(); if (await arriva(`document.documentElement.dataset.pronto === '1'`, 120)) await dormi(4000);
+    if (viva()) return pronta(); const x = await perche(); dici('   l’app si è chiusa da sola.', x); if (volta > 2 || !x.startsWith('DEPENDENCY DIED')) throw new Error('l’app si chiude da sola: ' + x);
+  }
+};
 const mosse = () => val('return __gioco.M.partita?.mosse.length ?? -1');
 // Gira il telefono e aspetta che la pagina se ne accorga. Un Android 14 simulato ha ignorato il primo comando: allora si prova l'altro, e si dice quale ha funzionato
 const gira = async (r, prima) => {
@@ -61,9 +71,9 @@ const chiudi = () => { dici(`fine: ${errori.length} problemi, ${((Date.now() - t
 if (process.env.SOLO === 'vecchio') { sh(`am start -W -n ${APP}/.MainActivity`); await collega(); await dormi(3000); foto('01-telefono-vecchio'); const x = await val('return { dove: location.pathname, testo: document.body.innerText.trim(), browser: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0] }'); dici(JSON.stringify(x)); controlla(x.dove.endsWith('vecchio.html') && x.testo.length > 20, 'su un telefono troppo vecchio compare l’avviso, non una pagina bianca'); chiudi(); }
 await apri();
 dici('telefono', sh('getprop ro.product.model').trim(), 'Android', sh('getprop ro.build.version.release').trim(), '| pagina', JSON.stringify(await val(`const g = globalThis.__gioco?.scena?.r.getContext(), x = g?.getExtension('WEBGL_debug_renderer_info'); return { misura: innerWidth + 'x' + innerHeight, punti: devicePixelRatio, browser: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], grafica: x && g.getParameter(x.UNMASKED_RENDERER_WEBGL), bordi: ['top', 'bottom'].map((l) => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ')'; document.body.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; }), parti: Object.keys(Capacitor.Plugins) }`)));
-dici('avvio in secondi', ((Date.now() - t0) / 1000).toFixed(0)); await dormi(4000); foto('01-menu'); await menuGiusto('appena aperto'); await tavoloSiVede('menu', 4);
+dici('avvio in secondi', ((Date.now() - t0) / 1000).toFixed(0)); foto('01-menu'); await menuGiusto('appena aperto'); await tavoloSiVede('menu', 4);
 await premi('.piede .primo'); await aspetta(`__gioco.app.enigma.p`, 'la prima lezione'); await dormi(2500); foto('02-lezione'); await tavoloSiVede('lezione');
-for (let g = 0; g < 2; g++) { const q = await val('const E = __gioco.app.enigma, S = E.scena || __gioco.scena, c = E.p.casella(0), j = E.p.t.vicini[c * 4]; return { a: S.proietta(c, 0.4), b: S.proietta(j, 0.3) }'); await dito('touchStart', q.a.x, q.a.y); for (let i = 1; i <= 6; i++) { await dito('touchMove', q.a.x + ((q.b.x - q.a.x) * i) / 6, q.a.y + ((q.b.y - q.a.y) * i) / 6); await dormi(30); } await dito('touchEnd'); await dormi(2500); }
+for (let g = 0; g < 2; g++) { await aspetta(`__gioco.app.enigma.fase === 'mia' && !__gioco.app.enigma.occupato`, 'nella lezione tocca a me'); const q = await val('const E = __gioco.app.enigma, S = E.scena || __gioco.scena, c = E.p.casella(0), j = E.p.t.vicini[c * 4]; return { a: S.proietta(c, 0.4), b: S.proietta(j, 0.3) }'); await dito('touchStart', q.a.x, q.a.y); for (let i = 1; i <= 6; i++) { await dito('touchMove', q.a.x + ((q.b.x - q.a.x) * i) / 6, q.a.y + ((q.b.y - q.a.y) * i) / 6); await dormi(30); } await dito('touchEnd'); await dormi(300); }
 if (await aspetta('__gioco.M.lezioni >= 1 || __gioco.app.foglio', 'la prima lezione si finisce trascinando il dado', 45)) dici('sì la prima lezione si finisce trascinando il dado'); await dormi(1500); foto('03-lezione-fatta');
 await val('__gioco.M.lezioni = 9; __gioco.S.inizio()'); await dormi(800); await menuGiusto('dopo la lezione'); await premi('.voce', tutti().libera.join('|')); await dormi(800); foto('04-scelta'); await premi('.foglio .primo'); await aspetta(`__gioco.tavolo.fase === 'mia'`, 'la partita comincia', 120);
 await turno(); await turno(); await aspetta(`__gioco.tavolo.fase === 'mia' && !__gioco.tavolo.occupato`, 'il rivale ha risposto'); foto('05-partita'); await tavoloSiVede('partita'); const n1 = await mosse(); controlla(n1 >= 6, `la partita è salvata (${n1} mosse)`);

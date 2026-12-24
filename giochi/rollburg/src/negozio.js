@@ -35,7 +35,7 @@ export async function avviaNegozio() {
   } catch { /* senza rete il gioco resta come l'ultima volta */ } chiediPrezzo();
 }
 export async function compra() {
-  const N = P(); if (!N) { dai(true); return 'fatto'; } let e = 'mio';
+  const N = P(); if (!N) { if (nellApp()) return 'errore'; dai(true); return 'fatto'; } let e = 'mio'; /* nell'app l'acquisto finto non esiste: se manca il pezzo dei pagamenti non si apre niente */
   try { const x = await N.purchaseProduct({ productIdentifier: ARTICOLO, productType: 'inapp', isConsumable: false }); if (valida(x)) { dai(true); return 'fatto'; } if (x?.purchaseState !== undefined) e = 'sospeso'; } catch (x) { e = motivo(x); }
   if (e === 'sospeso') stato = 'sospeso'; return e !== 'mio' ? e : (await ripristina()) === 'fatto' ? 'fatto' : 'errore'; // «mio»: lo store dice che c'è già, si va a vedere
 }

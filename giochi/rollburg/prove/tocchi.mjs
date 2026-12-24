@@ -62,4 +62,42 @@ await caso('chi stravince nel Viaggio trova un rivale più duro', async () => {
 await caso('la domanda sulla partita a metà non conta un giro di troppo', async () => {
   const x = await apri({ dati: { partita: await aMeta({ giro: 11 }) } }), n = await x.gioco(async () => { const { M, S, app } = __gioco, T = app.tavolo; S.riprendi(); await new Promise((ok) => setTimeout(ok, 1500)); while (!T.p.finita) { T.p.legali(T.buf); const m = T.buf[0]; T.p.gioca(m); if (!T.p.finita) T.p.n = 0; T.mosse.push(m); } T.segni = [0]; T.salva(); S.inizio(); S.libera(); return M.partita.mosse.length; }); await x.dorme(300); await x.premi('Gioca'); ok(/giro 12 di 12/.test(await x.foglio()), `${n} mosse: ` + (await x.foglio()).slice(0, 120)); await x.chiudi();
 });
+// ---------- gesti veloci: col dado che rotola piano si sa di sicuro che il secondo gesto arriva mentre il primo non è finito
+const PIANO = 0.03, trascina = async (x, P, resta) => { const c = (x.dita ||= await x.p.context().newCDPSession(x.p)), manda = (type, q) => c.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q.x, y: q.y }] : [] }); await manda('touchStart', P[0]); for (let i = 1; i < P.length; i++) for (let u = 1; u <= 4; u++) await manda('touchMove', { x: P[i - 1].x + ((P[i].x - P[i - 1].x) * u) / 4, y: P[i - 1].y + ((P[i].y - P[i - 1].y) * u) / 4 }); if (!resta) await manda('touchEnd'); };
+const comincia = async () => { // una partita a metà e un dado che può fare due passi nella stessa direzione
+  const x = await apri({ dati: { partita: await aMeta({ giro: 3 }), saMete: 2, saSotto: 2 } }); await x.premi('Riprendi'); await x.libero();
+  x.via = await x.gioco(() => { const T = __gioco.tavolo, B = new Uint8Array(64), S = T.scena, n = T.p.legali(B), P = (c) => S.proietta(c, 0.4); for (const m of [...B.subarray(0, n)]) { const k = m >> 2, d = m & 3, segno = T.p.n, c0 = T.p.casella(k), c1 = T.terra.vicini[c0 * 4 + d], c2 = T.terra.vicini[c1 * 4 + d]; if (c2 < 0 || c2 > 90 || T.p.occ[c1] >= 0 || T.p.occ[c2] >= 0) continue; T.p.gioca(m); const q = T.p.legali(B), si = B.subarray(0, q).includes(m) && T.p.azioni > 1; T.p.annulla(segno); if (si) return { k, d, c: [c0, c1, c2], P: [P(c0), P(c1), P(c2)] }; } });
+  x.adesso = () => x.gioco((k) => { const T = __gioco.tavolo; return { mosse: T.mosse.length, casella: T.p.casella(k), rotola: T.occupato, fase: T.fase }; }, x.via.k); x.tempo = (v) => x.gioco((v) => { __gioco.scena.fretta = v; }, v); x.n = (await x.adesso()).mosse; return x;
+};
+await caso('gesti veloci: il secondo trascinamento non va perso', async () => {
+  const x = await comincia(), { P, c } = x.via; await x.tempo(PIANO); await trascina(x, [P[0], P[1]]); await trascina(x, [P[1], P[2]]); const m = await x.adesso(); await x.tempo(1); await x.libero(); await x.dorme(700); const s = await x.adesso();
+  ok(m.rotola && m.mosse === x.n + 1, 'il secondo gesto comincia e finisce mentre il dado rotola ancora'); ok(s.mosse === x.n + 2 && s.casella === c[2], `il dado fa tutti e due i passi: ${s.mosse - x.n}, casella ${s.casella} (attesa ${c[2]})`); await x.chiudi();
+});
+await caso('gesti veloci: un trascinamento lungo e svelto fa un passo solo', async () => {
+  const x = await comincia(), { P, c } = x.via; await x.tempo(PIANO); await trascina(x, P); const m = await x.adesso(); await x.tempo(1); await x.libero(); await x.dorme(700); const s = await x.adesso();
+  ok(m.rotola && s.mosse === x.n + 1 && s.casella === c[1], `un gesto staccato prima che il dado si fermi vale un passo: ${s.mosse - x.n}`); await x.chiudi();
+});
+await caso('gesti veloci: riprendere il dado che rotola non lo fa tornare indietro', async () => {
+  const x = await comincia(), { P, c, k } = x.via; await x.tempo(PIANO); await trascina(x, [P[0], P[1]]);
+  const q = await x.gioco((k) => { const S = __gioco.scena, p = S.pose[k]; return S.punto(p.x, p.y, p.z); }, k), L = Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y), v = { x: ((P[1].x - P[0].x) / L) * 16, y: ((P[1].y - P[0].y) / L) * 16 };
+  await trascina(x, [q, { x: q.x + v.x, y: q.y + v.y }], true); const m = await x.adesso(); await x.tempo(1); await x.dorme(1500); const s = await x.adesso(); await (await x.dita).send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await x.dorme(500); const f = await x.adesso();
+  ok(m.rotola && s.mosse === x.n + 1 && f.mosse === x.n + 1 && f.casella === c[1], `col dito fermo sopra il dado resta dov'è: ${s.mosse - x.n}, poi ${f.mosse - x.n}, casella ${f.casella} (attesa ${c[1]})`); await x.chiudi();
+});
+await caso('gesti veloci: un dito posato sul dado mentre percorre una strada non lo fa tornare indietro', async () => {
+  const x = await apri({ dati: { partita: await aMeta({ giro: 5 }), saMete: 2, saSotto: 2 } }); await x.premi('Riprendi'); await x.libero();
+  const via = await x.gioco(() => { const T = __gioco.tavolo; for (let k = 0; k < 6; k++) { if (T.p.di(k) !== T.io) continue; T.seleziona(k); for (const [c, m] of T.mete) if (m.via.length === 2) { const q = T.scena.proietta(c, 0.16); return { k, meta: c, q }; } } T.seleziona(-1); });
+  ok(!!via, 'c’è un bersaglio a due passi: ' + JSON.stringify(via)); const adesso = () => x.gioco((k) => { const T = __gioco.tavolo; return { mosse: T.mosse.length, casella: T.p.casella(k), rotola: T.occupato, strada: T.inStrada }; }, via.k), n = (await adesso()).mosse, tempo = (v) => x.gioco((v) => { __gioco.scena.fretta = v; }, v);
+  await x.dorme(500); await tempo(PIANO); await x.subito(via.q.x, via.q.y); const q = await x.gioco((k) => { const S = __gioco.scena, p = S.pose[k]; return S.punto(p.x, p.y, p.z); }, via.k); await trascina(x, [q, { x: q.x + 2, y: q.y + 1 }], true); const m = await adesso(); await tempo(1); await x.p.waitForFunction((n) => __gioco.tavolo.mosse.length >= n + 2 && !__gioco.tavolo.occupato, n); await x.dorme(300);
+  await (await x.dita).send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: q.x + 15, y: q.y + 5 }] }); await x.dorme(900); await (await x.dita).send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await x.dorme(300); const f = await adesso();
+  ok(m.rotola && m.strada && f.mosse === n + 2 && f.casella === via.meta, `il dado arriva dove doveva e ci resta: ${f.mosse - n} passi, casella ${f.casella} (attesa ${via.meta})`); await x.chiudi();
+});
+await caso('gesti veloci: strisciare sul prato non muove il dado', async () => {
+  const x = await comincia(), { P, c, k } = x.via; await x.subito(P[0].x, P[0].y); await x.dorme(300); ok(await x.gioco((k) => __gioco.tavolo.sel === k, k), 'il dado è scelto');
+  await trascina(x, [{ x: P[1].x, y: P[1].y }, { x: P[2].x + (P[2].x - P[1].x), y: P[2].y + (P[2].y - P[1].y) }]); await x.dorme(900); const s = await x.adesso(); ok(s.mosse === x.n && s.casella === c[0], `il dito parte da una casella vicina e finisce lontano: ${s.mosse - x.n} passi`);
+  const b = await x.gioco((c) => { const S = __gioco.scena, r = S.canvas.getBoundingClientRect(), a = S.proietta(c, 0.08); let u = a.x; while (S.tocca(u, a.y).casella === c) u -= 1; return { x: u + 3 + r.left, y: a.y + r.top, dado: S.tocca(u + 3, a.y).dado, dopo: S.tocca(u - 6, a.y).casella }; }, c[1]); ok(b.dado < 0 && b.dopo !== c[1], 'il dito parte dentro la casella e finisce in quella accanto'); await trascina(x, [b, { x: b.x - 9, y: b.y }]); await x.dorme(900); const f = await x.adesso(); ok(f.mosse === x.n + 1 && f.casella === c[1], `un tocco vicino al bordo della casella che scivola di 9 punti vale: ${f.mosse - x.n}`); await x.chiudi();
+});
+await caso('gesti veloci: dopo «Annulla» non parte un passo rimasto in coda', async () => {
+  const x = await comincia(), { P, c, k, d } = x.via; await x.subito(P[0].x, P[0].y); await x.dorme(300); await x.tempo(PIANO); await x.subito(P[1].x, P[1].y); await x.subito(P[2].x, P[2].y); const u = await dove(x, '.riga .lato'), m = await x.adesso(); await x.subito(...u); await x.tempo(1); await x.libero(); await x.dorme(700); const s = await x.adesso();
+  ok(m.rotola && s.mosse === x.n && s.casella === c[0], `«Annulla» premuto mentre rotola: si torna a prima (${s.mosse - x.n} passi)`); await x.rotola(k, d); await x.dorme(1200); const f = await x.adesso(); ok(f.mosse === x.n + 1 && f.casella === c[1], `il rotolamento dopo è uno solo: ${f.mosse - x.n}`); await x.chiudi();
+});
 await fine();

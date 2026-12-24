@@ -22,6 +22,7 @@
 |---|---|
 | **Se diverte.** Nessuna persona ci ha ancora giocato | Le misure vengono da computer che giocano fra loro: dicono che è equilibrato e profondo, non che venga voglia di rifarne un'altra |
 | Telefoni veri | Solo telefoni simulati, Android e iPhone. Fluidità, calore, batteria e vibrazione si sentono solo in mano |
+| Android fermi da anni | Serve Android 8 o più, con il motore web del telefono (Android System WebView) dalla versione 100 in su, uscita nel marzo 2022: di solito si aggiorna da solo dal Play Store. Su un Android 11 simulato e mai aggiornato il gioco non parte: compare l'avviso con il collegamento per aggiornarlo. Quanti telefoni siano in questa condizione non lo so |
 | Un iPad vero | Provato solo un iPad mini simulato, col tavolo 3D disegnato a metà finezza: a finezza piena il computer a noleggio che lo simula si blocca, e con lui la prova. Prima di spuntare «iPad» nella scheda Apple conviene aprirlo una volta su un iPad vero |
 | Un acquisto vero | Provato solo con un negozio finto che risponde come i componenti veri |
 | Il nome | Nessun gioco omonimo trovato nei due store; nessuno ha controllato i marchi registrati |

@@ -18,7 +18,8 @@ export const sorgente = (f) => import(new URL('../src/' + f, import.meta.url));
 // la pagina arriva da un piccolo server locale, come nell'app: aperta come file il browser ne perde la memoria quando si ricarica
 const html = readFileSync(PAGINA), server = createServer((q, r) => { if (q.url === '/') r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html); else r.writeHead(204).end(); }), casa = new Promise((ok) => server.listen(0, '127.0.0.1', () => { server.unref(); ok(`http://localhost:${server.address().port}/`); }));
 
-let browser, falliti = 0, fatti = 0; const LENTO = Number(process.env.LENTO) || 1;
+let browser, falliti = 0, fatti = 0;
+export const LENTO = Number(process.env.LENTO) || 1;
 export const ok = (si, che) => { fatti++; if (!si) falliti++; console.log((si ? 'ok      ' : 'FALLITO ') + che); return !!si; };
 // un caso che si rompe non ferma gli altri. SOLO=parola ne fa girare uno
 export async function caso(nome, fn) {
@@ -38,6 +39,8 @@ export async function apri({ w = 412, h = 880, d = 1, lingua = 'it', dati = {}, 
     // ferma: aspetta che fogli e pagine abbiano finito di entrare
     dorme: (ms) => p.waitForTimeout(ms * Math.min(2, LENTO)), ferma: () => p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)))),
     gioco: (f, a) => p.evaluate(f, a),
+    // gira o apre il telefono, e aspetta che il gioco se ne sia accorto: su una macchina lenta ci mette più di un secondo
+    async schermo(width, height, ms = 500) { await p.setViewportSize({ width, height }); await p.waitForFunction(([w, h]) => { const S = __gioco.scena; return S.w === w && S.hh === h && !S.inMoto; }, [width, height]); await x.dorme(ms); },
     foto: (n) => p.screenshot({ path: `${FOTO}${n}.png` }),
     foglio: () => p.evaluate(() => [...document.querySelectorAll('.foglio')].filter((e) => e.offsetParent).map((e) => e.innerText.replace(/\n+/g, ' | ')).at(-1) || ''),
     dritta: () => p.evaluate(() => __gioco.tavolo.dritta.textContent),

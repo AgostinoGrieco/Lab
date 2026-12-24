@@ -46,7 +46,7 @@ export class Tavolo {
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(battuta(cfg, 'i')); if (this.segni.length) this.riprende(); else this.prossimo();
   }
-  riprende() { this.fase = this.p.turno !== this.io || this.p.finita ? 'conferma' : 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); if (this.fase === 'conferma') this.avvisa(); else { if (this.guida && !this.cfg.livello) this.dici(t('tocca' + this.io), 2600); this.seFermo(); } }
+  riprende() { this.fase = this.p.turno !== this.io || this.p.finita ? 'conferma' : 'mia'; this.scelto = false; this.poi = this.coda = null; this.aggiorna(); if (this.fase === 'conferma') this.avvisa(); else { if (this.guida && !this.cfg.livello) this.dici(t('tocca' + this.io), 2600); this.seFermo(); } }
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.scena.ospite.siede(0); this.radice.hidden = true; }
   // dove c'è posto il rivale si siede in cima al tavolo, altrimenti la sua faccia sta nella barra
   misura() {
@@ -69,7 +69,7 @@ export class Tavolo {
     this.p.n = 0; this.segni = []; this.salva();
     if (this.p.finita) return this.finale();
     if (this.cfg.livello && this.p.turno !== this.io) return this.turnoRivale();
-    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.poi = null; this.aggiorna(); this.mostraNovita(); if (this.guida && !this.mosse.length) this.dici(this.cfg.livello ? t('cominciTu', this.p.azioni) : t('cominciaP', t(this.io === 1 ? 'blu' : 'arancio'), this.p.azioni), 5000); else if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(this.cfg.livello ? t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua') : `${t('tocca' + this.io)}. ${t('ultimaPari', t(this.terra.spareggio === 1 ? 'blu' : 'arancio'))}`, 5000); else if (this.guida && !this.cfg.livello) this.dici(this.solita()); if (this.occhio) this.mostraPericoli(true); this.seFermo();
+    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.poi = this.coda = null; this.aggiorna(); this.mostraNovita(); if (this.guida && !this.mosse.length) this.dici(this.cfg.livello ? t('cominciTu', this.p.azioni) : t('cominciaP', t(this.io === 1 ? 'blu' : 'arancio'), this.p.azioni), 5000); else if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(this.cfg.livello ? t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua') : `${t('tocca' + this.io)}. ${t('ultimaPari', t(this.terra.spareggio === 1 ? 'blu' : 'arancio'))}`, 5000); else if (this.guida && !this.cfg.livello) this.dici(this.solita()); if (this.occhio) this.mostraPericoli(true); this.seFermo();
   }
   solita() { return this.guida && this.cfg && !this.cfg.livello && this.fase === 'mia' && !this.segni.length ? t('tocca' + this.io) : ''; } // in due: a chi tocca resta scritto finché non muove
   // tutti i dadi chiusi in un angolo: capita di rado, ma il turno si deve poter chiudere
@@ -118,12 +118,16 @@ export class Tavolo {
     this.occupato = false; this.mostraCifre(); if (!chiuso) this.spiegaSotto(k); if (this.dopoMossa?.(ev)) { this.coda = this.poi = null; return true; }
     if (chiuso) { this.coda = null; if (this.sel >= 0) { this.scena.solleva(this.sel, false); this.sel = -1; } if (this.sbriga()) return true; if (M.auto && !p.finita && this.cfg.livello) { await this.scena.pausa(320); if (vita === this.vita && this.fase === 'conferma') this.fineTurno(); } else { if (this.occhio) this.mostraPericoli(true); this.avvisa(); } return true; }
     if (this.sel === k) { const q = this.scena.pose[k]; q.alto = 0; this.scena.solleva(k, true); this.daSolo = true; }
-    if (!this.inStrada && this.sbriga()) return true; this.mostraNumeri(); if (this.coda) { const c = this.coda; this.coda = null; this.fai(...c); } else if (this.dito) this.trascina(); this.seFermo(); return true;
+    if (!this.inStrada && this.sbriga()) return true; this.mostraNumeri(); this.riprendiGesto(); this.seFermo(); return true;
   }
   // un tasto toccato mentre il dado rotola non va perso: si fa appena si ferma
-  sbriga() { const f = this.poi; this.poi = null; if (f) this[f](); return !!f; }
+  sbriga() { const f = this.poi; this.poi = null; if (f) { this.coda = null; this[f](); } return !!f; }
+  // lo stesso per un gesto intero, cominciato e finito mentre qualcosa si muoveva: [dado, direzione], o -1 se chiedeva solo di scegliere il dado. Un gesto nuovo ferma la strada cominciata
+  riprendiGesto() { const c = this.coda; this.coda = null; if (!c) { if (this.dito) this.trascina(); return; } if (this.inStrada) { this.inStrada = false; this.mostraNumeri(); } if (this.sel !== c[0]) this.seleziona(c[0]); if (c[1] >= 0) this.avanti(...c); }
+  // una mossa chiesta prima: se intanto un dito si è posato su quel dado, il punto di presa lo segue. Senza, il dado crederebbe di dover tornare dal dito
+  avanti(k, d) { const r = this.fai(k, d); if (this.dito?.k === k) this.dito.da = this.p.casella(k); return r; }
   // un tocco su un bersaglio lontano: la strada è già calcolata, un passo dopo l'altro (ognuno si può annullare)
-  async segui(k, via) { const vita = this.vita; this.inStrada = true; for (let i = 0; i < via.length; i++) { this.inStrada = i < via.length - 1; if (!(await this.fai(k, via[i])) || vita !== this.vita) break; } this.inStrada = false; }
+  async segui(k, via) { const vita = this.vita; this.inStrada = true; for (let i = 0; i < via.length; i++) { this.inStrada = i < via.length - 1; if (!(await this.avanti(k, via[i])) || vita !== this.vita || (i < via.length - 1 && !this.inStrada)) break; } this.inStrada = false; }
   // che cosa c'è sulla casella toccata e che numero serve per prenderla
   descrivi(c) {
     if (c < 0 || !this.guida) return ''; const p = this.p, w = p.padrone(c), citta = this.terra.mura[c]; if (!w) return citta ? t('tipo_duna') : ''; const n = cade(p, c), o = t('oppure'); if (!n.length) { const v = p.sopra(p.occ[c]); return v === 6 ? t('cadeSei') : t('cadeDado', v); } const L = n.length > 1 ? n.slice(0, -1).join(', ') + o + n.at(-1) : String(n[0]);
@@ -136,11 +140,11 @@ export class Tavolo {
   async torna(k, d) {
     const vita = this.vita, S = this.scena, { c, o } = S.pose[k]; this.occupato = true; this.sicuro = false; this.mosse.pop(); this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.togliNumeri(); S.segna([]); this.dici(this.solita?.());
     for (const q of S.pose) q.alto = 0; S.allinea(this.p); S.riporta(k, c, o); suona('rotola'); await S.rotola(k, this.p.casella(k), d, this.p.verso(k), 150); if (vita !== this.vita) return;
-    this.occupato = false; S.allinea(this.p); this.dopoRitorno(k); if (this.dito) this.trascina();
+    this.occupato = false; S.allinea(this.p); this.dopoRitorno(k); if (!this.sbriga()) this.riprendiGesto();
   }
   dopoRitorno(k) { this.sel = -1; this.mostraCifre(); this.aggiorna(); this.capo = 0; this.umore(); this.reagisce([]); this.seleziona(k); this.daSolo = true; this.dopoAnnulla?.(); }
   annulla() {
-    if (this.occupato) { this.poi = 'annulla'; return; } if (!this.segni.length || (this.fase !== 'mia' && this.fase !== 'conferma')) return; const k = this.mosse.pop() >> 2; this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.sicuro = false; suona('tasto'); this.scena.segna([]); this.dici(this.solita?.());
+    if (this.occupato) { this.poi = 'annulla'; return; } if (!this.segni.length || (this.fase !== 'mia' && this.fase !== 'conferma')) return; const k = this.mosse.pop() >> 2; this.dito = null; this.p.annulla(this.segni.pop()); this.salva(); this.fase = 'mia'; this.sicuro = false; suona('tasto'); this.scena.segna([]); this.dici(this.solita?.());
     for (const q of this.scena.pose) q.alto = 0; this.scena.allinea(this.p); this.dopoRitorno(k);
   }
   fineTurno() {
@@ -156,7 +160,7 @@ export class Tavolo {
     this.dici(r.toglie > 1 ? t('rischi', r.toglie) : t(r.toglie ? 'rischiUno' : 'nonRischi'));
   }
   // ---------- numeri in anteprima
-  togliNumeri() { this.numeri.replaceChildren(); this.nn = null; }
+  togliNumeri() { this.numeri.replaceChildren(); this.nn = this.mete = null; } // via anche i bersagli lontani: la strada valeva da dov'era il dado
   mostraNumeri() {
     if (this.fase !== 'mia' || this.sel < 0 || this.occupato || this.inStrada) { this.togliNumeri(); if (this.fase === 'mia' && !this.occhio && !this.novita.length) this.scena.segna([]); return; }
     const col = SQUADRE[this.io].ui, segni = [{ c: this.p.casella(this.sel), colore: AVORIO }], el = [], passo = this.scena.passoSchermo(), u = Math.max(26, Math.min(passo * 0.62, 30 + passo * 0.26));
@@ -193,19 +197,23 @@ export class Tavolo {
   // ---------- dito
   giu(e) {
     sveglia(); this.nuvola?.remove(); if (this.radice.hidden) return; if (this.fase === 'rivale' || this.ripete) { this.scena.velocita = 5; return; } if (this.fase !== 'mia') return;
-    const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, q = this.scena.tocca(x, y), mio = q.dado >= 0 && this.p.di(q.dado) === this.io; if (this.occhio) { this.occhio = false; this.bOcchio.setAttribute('aria-pressed', 'false'); this.scena.segna([]); this.dici(''); }
+    const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, q = this.scena.tocca(x, y); if (this.occupato && q.dado < 0 && q.casella >= 0) q.dado = this.p.occ[q.casella]; /* il dado sta arrivando proprio lì */ const mio = q.dado >= 0 && this.p.di(q.dado) === this.io; if (this.occhio) { this.occhio = false; this.bOcchio.setAttribute('aria-pressed', 'false'); this.scena.segna([]); this.dici(''); }
     if (this.seduto && q.dado < 0 && q.casella < 0) { const f = this.scena.ospite.riquadro(); if (x > f.sx && x < f.dx && y > f.su && y < f.giu) { this.umore('ahi', 700); this.parla(t('l' + this.cfg.livello), 1500); return; } }
-    const terra = this.scena.terraSotto(x, y); this.dito = { id: e.pointerId, x, y, ...q, k: mio ? q.dado : -1, era: mio && this.sel === q.dado && !this.daSolo, mosso: false, terra };
-    if (mio) { const d = this.scena.pose[q.dado]; this.dito.sx = terra.x - d.x; this.dito.sz = terra.z - d.z; if (!this.occupato) this.seleziona(q.dado); } try { this.scena.canvas.setPointerCapture(e.pointerId); } catch { /* evento finto nelle prove */ }
+    const terra = this.scena.terraSotto(x, y); this.dito = { id: e.pointerId, x, y, ...q, k: mio ? q.dado : -1, era: mio && this.sel === q.dado && !this.daSolo && !this.occupato, nato: this.occupato, mosso: false, terra, giu: terra, da: mio ? this.p.casella(q.dado) : -1 }; // `da`: la casella dove il dado si fermerà, non dove si vede adesso
+    if (mio && !this.occupato) this.seleziona(q.dado); try { this.scena.canvas.setPointerCapture(e.pointerId); } catch { /* evento finto nelle prove */ }
   }
   muove(e) { const D = this.dito; if (!D || D.id !== e.pointerId || D.k < 0) return; const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (!D.mosso && Math.hypot(x - D.x, y - D.y) < 14) return; D.mosso = true; D.terra = this.scena.terraSotto(x, y); this.trascina(); }
   trascina() { // il dado segue il dito, una casella alla volta; se il dito torna indietro, il passo si disfa
-    const D = this.dito; if (!D || !D.mosso || D.k < 0 || this.occupato || (this.fase !== 'mia' && !(this.fase === 'conferma' && D.passi?.length))) return; const c = this.p.casella(D.k), dx = D.terra.x - D.sx - this.scena.X(c), dz = D.terra.z - D.sz - this.scena.Z(c); if (Math.max(Math.abs(dx), Math.abs(dz)) < 0.52) { D.fermo = -1; return; }
-    const d = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0; if (D.passi?.length && d === (D.passi.at(-1) ^ 2)) { D.passi.pop(); this.torna(D.k, d); return; } if (this.fase !== 'mia' || D.fermo === d) return; if (!this.legale(D.k, d)) { D.fermo = d; this.perche(D.k, d); return; } if (this.sel !== D.k) this.seleziona(D.k); (D.passi ||= []).push(d); this.fai(D.k, d);
+    const D = this.dito; if (!D || !D.mosso || D.k < 0 || this.occupato || (this.fase !== 'mia' && !(this.fase === 'conferma' && D.passi?.length))) return; const d = this.versoDito(D); if (d < 0) { D.fermo = -1; return; }
+    if (D.passi?.length && d === (D.passi.at(-1) ^ 2)) { D.passi.pop(); this.torna(D.k, d); return; } if (this.fase !== 'mia' || D.fermo === d) return; if (!this.legale(D.k, d)) { D.fermo = d; this.perche(D.k, d); return; } if (this.sel !== D.k) this.seleziona(D.k); (D.passi ||= []).push(d); this.inStrada = false; this.fai(D.k, d);
   }
+  // dove porta il dito, contando dalla casella del dado: -1 se non è andato abbastanza lontano
+  versoDito(D) { const S = this.scena, c = this.p.casella(D.k), dx = D.terra.x - D.giu.x + S.X(D.da) - S.X(c), dz = D.terra.z - D.giu.z + S.Z(D.da) - S.Z(c); return Math.max(Math.abs(dx), Math.abs(dz)) < 0.52 ? -1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0; }
   su(e, annullato) {
-    const D = this.dito; if (!D || D.id !== e.pointerId) return; this.dito = null; if (annullato || D.mosso || this.fase !== 'mia') return;
-    const solo = !this.guida && this.terra.dA === 1; if (D.k >= 0) { this.daSolo = false; if (D.era && !solo) this.seleziona(-1); return; } if (this.sel < 0) { if (D.dado >= 0 && this.guida && !this.cfg.livello) { this.mostraFacce(D.dado); this.dici(t('tocca' + this.io), 2600); return; } if (D.dado >= 0 && this.terra.simboli.subarray(D.dado * 8, D.dado * 8 + 8).some(Boolean)) { this.mostraFacce(D.dado); return; } if (!this.occupato) this.dici(this.descrivi(D.casella) || t('toccaDado'), 2600); return; }
+    const D = this.dito; if (!D || D.id !== e.pointerId) return; this.dito = null; if (annullato || this.fase !== 'mia') return;
+    if (D.mosso) { if (D.nato && this.occupato && !D.passi) { const d = this.versoDito(D); if (d >= 0) this.coda = [D.k, d]; } return; } // un trascinamento intero fatto mentre il dado di prima rotola ancora: si fa appena si ferma. Il resto di un trascinamento lungo invece no: ogni passo costa
+    if (D.k < 0) { const r = this.scena.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = this.scena.tocca(x, y); if (Math.hypot(x - D.x, y - D.y) >= 14 && f.casella !== D.casella && (f.dado < 0 || f.dado !== D.dado)) return; } // il dito è scivolato altrove: non era un tocco
+    const solo = !this.guida && this.terra.dA === 1; if (D.k >= 0) { this.daSolo = false; if (D.nato && D.k !== this.sel) { if (this.occupato) this.coda = [D.k, -1]; else this.seleziona(D.k); } else if (D.era && !solo) this.seleziona(-1); return; } if (this.sel < 0) { if (D.dado >= 0 && this.guida && !this.cfg.livello) { this.mostraFacce(D.dado); this.dici(t('tocca' + this.io), 2600); return; } if (D.dado >= 0 && this.terra.simboli.subarray(D.dado * 8, D.dado * 8 + 8).some(Boolean)) { this.mostraFacce(D.dado); return; } if (!this.occupato) this.dici(this.descrivi(D.casella) || t('toccaDado'), 2600); return; }
     const c = this.p.casella(this.sel), W = this.terra.W, verso = (j) => { for (let d = 0; d < 4; d++) { const x = (c % W) + [0, 1, 0, -1][d], y = ((c / W) | 0) + [-1, 0, 1, 0][d]; if (x >= 0 && y >= 0 && x < W && y < this.terra.H && y * W + x === j) return d; } return -1; };
     let d = D.dado >= 0 ? verso(this.p.casella(D.dado)) : -1; if (d < 0 && D.casella >= 0) d = verso(D.casella); const meta = this.mete?.get(D.dado >= 0 ? this.p.casella(D.dado) : D.casella); if (d >= 0) this.fai(this.sel, d); else if (meta) this.segui(this.sel, meta.via); else if (D.casella === c) solo || this.seleziona(-1); else this.dici(this.descrivi(D.casella) || t(this.mete?.size ? 'lontanoMete' : 'lontano'), 2600);
   }

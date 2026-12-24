@@ -27,5 +27,7 @@ async function giocata({ seme, giro, opz = {}, ambiente = 'prato', debole = fals
 }
 // apre nel gioco una partita già cominciata
 const riprendi = (p, x) => p.evaluate((y) => { __gioco.M.partita = y; __gioco.S.riprendi(); }, x.partita);
+// occhi aperti nella foto: qui un fotogramma dura anche mezzo secondo, e il battito di ciglia del rivale ci restava dentro. Chi ride o fa una smorfia resta com'è
+const svegli = (p, finto) => p.evaluate(async (finto) => { const S = __gioco.scena, O = S.ospite; if (!O.visibile) return; O.siede(O.livello, O.px); clearTimeout(O.occhi); S.disegna(); if (finto) return __scatto(1); for (let i = 0; i < 3; i++) await new Promise((ok) => requestAnimationFrame(ok)); }, !!finto);
 const testi = async () => (await import('../../src/testi.js')).tutti(); // le parole del gioco, nelle due lingue
-module.exports = { R, PAG, LANCIO, OROLOGIO, moduli, giocata, riprendi, testi };
+module.exports = { R, PAG, LANCIO, OROLOGIO, moduli, giocata, riprendi, svegli, testi };

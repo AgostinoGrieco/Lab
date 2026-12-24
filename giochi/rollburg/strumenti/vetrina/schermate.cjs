@@ -1,7 +1,7 @@
 // Schermate per gli store, prese dal gioco vero. Uso: node strumenti/vetrina/schermate.cjs <cartella> <formati> <lingue> [scene]
 // Misure controllate il 24/12/2026 sulle pagine ufficiali. Escono in JPEG: Apple non accetta la trasparenza.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const { R, PAG, LANCIO, OROLOGIO, giocata, riprendi, testi } = require('./comune.cjs');
+const { R, PAG, LANCIO, OROLOGIO, giocata, riprendi, svegli, testi } = require('./comune.cjs');
 // larghezza, altezza, densità, parte in alto per la scritta, quanto è largo il telefono finto (di norma 0.88: più stretto dove il rivale non avrebbe posto per sedersi)
 const FORMATI = {
   telefono: [1080, 1920, 2.05, 0.168], // Play: servono almeno 3 schermate 1080×1920 per poter essere consigliati
@@ -15,8 +15,8 @@ const BLU = '#263E88', AMBRA = '#F2A63C', MENTA = '#A9D6C1', VERDE = '#2C6B4A', 
 // ogni scena: titolo nelle due lingue, colore di fondo e della scritta, come arrivarci
 const SCENE = {
   1: { t: ['I dadi non si tirano:\nsi fanno rotolare', 'Don’t throw the dice.\nRoll them your way'], c: BLU, s: AVORIO, fa: 'rotola', orologio: true },
-  2: { t: ['Il numero alto vince.\nMa l’1 batte il 6', 'High number wins.\nBut a 1 beats a 6'], c: AMBRA, s: SCURO, fa: 'uno', orologio: true },
-  3: { t: ['Il numero sopra\ndiventa un paese', 'The number on top\nbecomes a village'], c: MENTA, s: SCURO, fa: 'scelta' },
+  2: { t: ['Il numero sopra\ndiventa un paese', 'The number on top\nbecomes a village'], c: MENTA, s: SCURO, fa: 'scelta' },
+  3: { t: ['Il numero alto vince.\nMa l’1 batte il 6', 'High number wins.\nBut a 1 beats a 6'], c: AMBRA, s: SCURO, fa: 'uno', orologio: true },
   4: { t: ['Otto avversari,\notto modi di giocare', 'Eight rivals,\neight ways to play'], c: COTTO, s: AVORIO, fa: 'rivali' },
   5: { t: ['40 terre,\n16 aperte a tutti', '40 lands,\n16 open to all'], c: VERDE, s: AVORIO, fa: 'viaggio' },
   6: { t: ['Forgia le facce\ndei tuoi dadi', 'Forge the faces\nof your dice'], c: AMBRA, s: SCURO, fa: 'forgia' },
@@ -63,7 +63,7 @@ async function dentro(b, { w, h, d, l, S, o }) { // il gioco, senza cornice
   if (S.orologio) await p.addInitScript(OROLOGIO);
   await p.addInitScript((x) => localStorage.setItem('rollburg-1', JSON.stringify(x)), { v: 1, lezioni: 9, suoni: false, lingua: l, viaggio: VIAGGIO, sbloccato: true, giocate: {}, vinte: {}, forzaDati: {} });
   await p.goto(PAG); if (S.orologio) for (let i = 0; i < 200 && !(await p.evaluate(() => document.documentElement.dataset.pronto === '1')); i++) { await p.evaluate(() => __scatto(50)); await p.waitForTimeout(20); } else await p.waitForFunction(() => document.documentElement.dataset.pronto === '1');
-  await FA[S.fa](p, o, l); const png = await p.screenshot(); await c.close(); return png;
+  await FA[S.fa](p, o, l); await svegli(p, S.orologio); const png = await p.screenshot(); await c.close(); return png;
 }
 module.exports = { SCENE, dentro };
 if (require.main === module) (async () => {

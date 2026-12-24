@@ -83,3 +83,9 @@ test('nessun pezzo di codice finito dentro un commento', () => { // è successo:
   const src = new URL('../src/', import.meta.url), male = []; for (const f of readdirSync(src).filter((f) => f.endsWith('.js'))) readFileSync(new URL(f, src), 'utf8').split('\n').forEach((r, i) => { const c = r.match(/(?<![:'"`\\/])\/\/(?!\/)(.*)$/)?.[1]; if (c && /[\w.]+\([^()]*\)\s*;|\bconst \w+ =|=> \{|\bawait |\breturn /.test(c)) male.push(`${f}:${i + 1} ${c.slice(0, 80)}`); });
   assert.deepEqual(male, []);
 });
+// su GitHub le prove nel browser sono divise fra più macchine: una prova dimenticata non girerebbe mai, e il giro sarebbe verde lo stesso
+test('ogni prova nel browser gira anche su GitHub, una volta sola', () => {
+  const prove = readdirSync(new URL('../prove/', import.meta.url)).filter((f) => f.endsWith('.mjs') && !['base.mjs', 'tutte.mjs'].includes(f)).map((f) => f.replace('.mjs', '')).sort();
+  const gruppi = readFileSync(new URL('../../../.github/workflows/rollburg.yml', import.meta.url), 'utf8').match(/\n +prove: \[(.+)\]/)[1].split(/[ ,]+/).sort();
+  assert.deepEqual(gruppi, prove);
+});
