@@ -7,7 +7,7 @@ import { espandi } from './rompicapo.js';
 import { stelle } from './enigma.js';
 import { LEZIONI, PRIMA } from './lezioni.js';
 import { terraDaSeme } from './terre.js';
-import { oggi, quale, scrivi } from './giorni.js';
+import { oggi, quale, scrivi, meseDi, DAL } from './giorni.js';
 import { condividi } from './telefono.js';
 import LIBRI from './dati/rompicapo.json' with { type: 'json' };
 import GIORNI from './dati/giorni.json' with { type: 'json' };
@@ -24,7 +24,8 @@ S.lezione = (i = 0) => {
   const L = LEZIONI[i], mano = h('div.mano', { html: '<svg viewBox="0 0 48 48" width="56" height="56"><path d="M19 5.500c2.200 0 3.600 1.600 3.600 3.800v12l8.900 1.700c3.700.7 5.800 2.900 5.500 6.600l-.7 7.600c-.4 3.800-3 6.300-6.900 6.300h-6.300c-2.600 0-4.600-1-6.200-3l-7.700-9.700c-1.200-1.600-1-3.400.4-4.500 1.500-1.200 3.300-1 4.700.4l1.100 1.100V9.300c0-2.200 1.400-3.800 3.600-3.800z" fill="#fff" stroke="#1f2a30" stroke-width="2.600" stroke-linejoin="round"/></svg>' });
   apriTavolo(app.enigma, {
     tipo: 'lezione', lezione: i, titolo: t('lezT', i + 1, LEZIONI.length), testo: t(L.testo), def: L.def, meta: L.meta, minimo: L.minimo, seme: 3 + i, ambiente: 'prato', salva: false,
-    pronto: (e) => { if (!L.dito) return; const a = app.scena.proietta(L.dito[0], 0.4), b = app.scena.proietta(L.dito[1], 0.3); Object.assign(mano.style, { left: a.x + 'px', top: a.y + 'px' }); mano.style.setProperty('--dx', b.x - a.x + 'px'); mano.style.setProperty('--dy', b.y - a.y + 'px'); e.radice.append(mano); },
+    pronto: (e) => { if (L.dito) { e.radice.append(mano); e.cfg.misurato(); } },
+    misurato: () => { if (!mano.isConnected) return; const a = app.scena.proietta(L.dito[0], 0.4), b = app.scena.proietta(L.dito[1], 0.3); Object.assign(mano.style, { left: a.x + 'px', top: a.y + 'px' }); mano.style.setProperty('--dx', b.x - a.x + 'px'); mano.style.setProperty('--dy', b.y - a.y + 'px'); }, // anche quando il telefono gira o si apre
     mossa: (e) => { mano.remove(); if (L.poi) { e.cfg.testo = t(L.poi); e.dici(e.cfg.testo); } },
   });
   const salto = bottone('salto', t('saltaLez'), clic(() => { M.lezioni = 9; S.inizio(); })); app.enigma.radice.querySelector('.salto')?.remove(); app.enigma.radice.append(salto);
@@ -42,14 +43,18 @@ S.rompicapo = () => {
   LIBRI && NOMI_LIBRI.forEach((n, l) => { const L = LIBRI[n], si = libero(l), presi = stelleLibro(l);
     corpo.append(h('section.libro', {}, h('div.testa', {}, h('h3', {}, nomeLibro(l)), si ? h('span.conta', {}, `★ ${presi}/${L.length * 3}`) : h('span.conta', {}, icona('lucchetto', 18))),
       si ? h('div.griglia', {}, L.map((_, i) => { const f = fatto(l + '-' + i); return bottone('casella' + (f ? '.fatta' : ''), [h('b', {}, String(i + 1)), f ? segnaStelle(stelle(f.p, L[i][6])) : null], clic(() => giocaRompicapo(l, i))); })) : bottone('chiuso', [h('span', {}, t('chiusoLibro', L.length)), icona('freccia', 20)], clic(() => S.negozio())))); });
-  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('rompicapo'))), corpo));
+  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.inizio()), { 'aria-label': t('indietro') }), h('h2', {}, t('rompicapo'))), corpo), S.rompicapo);
 };
 
 // ---------- sfida del giorno
 export const giocoDi = (g) => GIORNI[quale(g, GIORNI.length)];
 S.giorno = (g = oggi()) => { const { def, minimo } = espandi(giocoDi(g)); apriTavolo(app.enigma, { tipo: 'enigma', giorno: g, def, minimo, titolo: t('sfidaDel', scrivi(g)), seme: 7000 + g, ambiente: AMB[quale(g, 5)], salva: false }); };
-S.archivio = () => { app.tavolo.esci(); app.enigma.esci(); const ora = oggi(), L = []; for (let g = ora; g > ora - 90; g--) L.push(g);
-  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.rompicapo()), { 'aria-label': t('indietro') }), h('h2', {}, t('giorniPassati'))), h('div.corpo', {}, h('div.griglia.larga', {}, L.map((g) => { const f = M.giorni[g], si = g === ora || M.sbloccato || f; return bottone('casella' + (f ? '.fatta' : ''), [h('b', {}, scrivi(g, true)), f ? segnaStelle(stelle(f.p, giocoDi(g)[6])) : si ? null : icona('lucchetto', 16)], clic(() => (si ? S.giorno(g) : S.negozio()))); })))));
+// tutti i giorni, dal primo in poi, un mese alla volta. Gli ultimi sette sono aperti a tutti: chi salta un giorno lo ritrova
+S.archivio = () => {
+  app.tavolo.esci(); app.enigma.esci(); const ora = oggi(), mesi = new Map(); for (let g = ora; g >= Math.min(DAL, ora - 6); g--) { const m = meseDi(g); mesi.set(m, [...(mesi.get(m) || []), g]); }
+  const casella = (g) => { const f = M.giorni[g], si = g > ora - 7 || M.sbloccato || f; return bottone('casella' + (f ? '.fatta' : ''), [h('b', {}, scrivi(g, true)), f ? segnaStelle(stelle(f.p, giocoDi(g)[6])) : si ? null : icona('lucchetto', 16)], clic(() => (si ? S.giorno(g) : S.negozio()))); };
+  mostraPagina(h('section.pagina.elenco', {}, h('header.barra', {}, bottone('tondo', icona('indietro'), clic(() => S.rompicapo()), { 'aria-label': t('indietro') }), h('h2', {}, t('giorniPassati'))),
+    h('div.corpo', {}, [...mesi].map(([m, L]) => h('section.libro', {}, h('div.testa', {}, h('h3', {}, m)), h('div.griglia.larga', {}, L.map(casella)))))), S.archivio);
 };
 
 // ---------- fine di un rompicapo o di una lezione

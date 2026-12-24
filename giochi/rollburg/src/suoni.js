@@ -23,7 +23,7 @@ const RICETTE = {
   sconfitta: (sr) => { const b = buf(1.3, sr); [440, 349.23, 293.66].forEach((f, i) => modi(b, sr, [[f, 1], [f * 2, 0.25]], 150, 0.42, i * 0.16)); return b; },
 };
 for (let n = 1; n < 7; n++) RICETTE['fonda' + n] = (sr) => { const f = NOTE[n], b = modi(colpo(buf(0.55, sr), sr, 2, 0.3), sr, [[f, 1], [f * 2.01, 0.35], [f * 3.9, 0.16]], 78, 0.6); return modi(b, sr, [[310, 0.7]], 3.2, 0.7); };
-function prepara(n) { if (B[n] || !ctx) return B[n]; const sr = ctx.sampleRate, d = RICETTE[n](sr); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const a = ctx.createBuffer(1, d.length, sr), c = a.getChannelData(0), k = 0.7 / (pk || 1), coda = Math.min(d.length, sr * 0.012); for (let i = 0; i < d.length; i++) c[i] = d[i] * k * Math.min(1, (d.length - i) / coda); return (B[n] = a); }
+function prepara(n) { if (B[n] || !ctx || !RICETTE[n]) return B[n]; const sr = ctx.sampleRate, d = RICETTE[n](sr); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const a = ctx.createBuffer(1, d.length, sr), c = a.getChannelData(0), k = 0.7 / (pk || 1), coda = Math.min(d.length, sr * 0.012); for (let i = 0; i < d.length; i++) c[i] = d[i] * k * Math.min(1, (d.length - i) / coda); return (B[n] = a); }
 export function sveglia() { // si può accendere solo dopo un tocco
   if (!acceso) return; try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); uscita = ctx.createGain(); uscita.gain.value = 0.5; const l = ctx.createDynamicsCompressor(); uscita.connect(l); l.connect(ctx.destination); setTimeout(() => ['posa', 'rotola', 'conquista', 'fonda3', 'fonda4', 'fonda5', 'fonda6'].forEach(prepara), 60); } if (ctx.state !== 'running') ctx.resume(); } catch { ctx = null; }
 }

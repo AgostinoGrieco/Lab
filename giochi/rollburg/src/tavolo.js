@@ -38,7 +38,7 @@ export class Tavolo {
     const vita = ++this.vita; this.cfg = cfg; this.occupato = false; this.dito = this.coda = null; this.scena.finisciSubito(); this.terra = new Terra(cfg.def); this.p = new Partita(this.terra); this.mosse = []; this.segni = []; this.sel = -1; this.fase = 'ferma'; this.novita = []; this.occhio = false; this.bOcchio?.setAttribute('aria-pressed', 'false'); this.scelto = false; this.dici('');
     for (const m of mosse) { this.p.gioca(m); this.p.n = 0; this.mosse.push(m); }
     this.r = caso((cfg.seme || 1) * 31 + this.mosse.length); this.cervello = cfg.livello ? new Cervello(this.terra) : null;
-    this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
+    this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); this.cfg.misurato?.(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
     this.nuvola?.remove(); clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.posto2?.replaceChildren(this.volto || h('i.gettone.g2'));
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.facce.hidden = !this.terra.simboli.some(Boolean); this.mostraFacce(-1); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); this.prossimo();
@@ -50,8 +50,10 @@ export class Tavolo {
     this.p.n = 0; this.segni = []; this.salva();
     if (this.p.finita) return this.finale();
     if (this.cfg.livello && this.p.turno !== this.io) return this.turnoRivale();
-    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.aggiorna(); this.mostraNovita(); if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua'), 4500); if (this.occhio) this.mostraPericoli(true);
+    this.io = this.p.turno; this.fase = 'mia'; this.scelto = false; this.aggiorna(); this.mostraNovita(); if (this.guida && this.p.giro === this.terra.giri - 1) this.dici(t(this.io === this.terra.comincia ? 'ultimaSua' : 'ultimaTua'), 4500); if (this.occhio) this.mostraPericoli(true); this.seFermo();
   }
+  // tutti i dadi chiusi in un angolo: capita di rado, ma il turno si deve poter chiudere
+  seFermo() { if (this.guida && this.fase === 'mia' && !this.p.legali(this.buf)) this.dici(t('nessunaMossa')); }
   preparato() { this.stella1.hidden = this.terra.spareggio !== 1; this.stella2.hidden = this.terra.spareggio !== 2; }
   // ---------- quadro dei punti
   aggiorna() {
@@ -60,7 +62,7 @@ export class Tavolo {
     const giro = Math.min(this.terra.giri, p.giro + (this.fase === 'conferma' && p.turno === this.terra.comincia ? 0 : 1)); this.giroT.textContent = giro === this.terra.giri ? t('ultimoGiro') : t('giro', giro, this.terra.giri); this.giroT.classList.toggle('ultimo', giro === this.terra.giri);
     const chi = mio ? this.io : p.turno; this.radice.dataset.turno = chi; this.radice.classList.toggle('attesa', !mio);
     const restano = this.fase === 'mia' ? p.azioni : 0, di = Math.max(this.terra.azioni, this.mosseDi || 0, restano); if (this.fase === 'mia' && !this.segni.length) this.mosseDi = restano; this.mosseT.replaceChildren(...Array.from({ length: Math.max(this.mosseDi || this.terra.azioni, 0) }, (_, i) => h('i' + (i < restano ? '.piena' : ''))));
-    void di; this.bAnnulla.disabled = !mio || !this.segni.length; this.bFine.disabled = !mio || (this.fase === 'mia' && !this.segni.length); this.bFine.classList.toggle('pronto', this.fase === 'conferma'); this.bFine.textContent = this.sicuro ? t('chiudoComunque') : t('fineTurno');
+    void di; this.bAnnulla.disabled = !mio || !this.segni.length; this.bFine.disabled = !mio; this.bFine.classList.toggle('pronto', this.fase === 'conferma'); this.bFine.textContent = this.sicuro ? t('chiudoComunque') : t('fineTurno');
   }
   dici(x, ms = 0) { clearTimeout(this.timerD); this.dritta.textContent = x || ''; this.dritta.classList.toggle('c', !!x); if (ms) this.timerD = setTimeout(() => this.dici(this.solita?.() || ''), ms); }
   // ---------- l'avversario: faccia, umore, battute
@@ -91,13 +93,13 @@ export class Tavolo {
     this.occupato = false; this.mostraCifre(); if (this.dopoMossa?.(ev)) { this.coda = null; return true; }
     if (chiuso) { this.coda = null; if (this.sel >= 0) { this.scena.solleva(this.sel, false); this.sel = -1; } if (M.auto && !p.finita && this.cfg.livello) { await this.scena.pausa(320); if (vita === this.vita && this.fase === 'conferma') this.fineTurno(); } else { if (this.occhio) this.mostraPericoli(true); this.avvisa(); } return true; }
     if (this.sel === k) { const q = this.scena.pose[k]; q.alto = 0; this.scena.solleva(k, true); }
-    this.mostraNumeri(); if (this.coda) { const c = this.coda; this.coda = null; this.fai(...c); } else if (this.dito) this.trascina(); return true;
+    this.mostraNumeri(); if (this.coda) { const c = this.coda; this.coda = null; this.fai(...c); } else if (this.dito) this.trascina(); this.seFermo(); return true;
   }
   // un tocco su un bersaglio lontano: la strada è già calcolata, un passo dopo l'altro (ognuno si può annullare)
   async segui(k, via) { const vita = this.vita; this.inStrada = true; for (let i = 0; i < via.length; i++) { this.inStrada = i < via.length - 1; if (!(await this.fai(k, via[i])) || vita !== this.vita) break; } this.inStrada = false; }
   // che cosa c'è sulla casella toccata e che numero serve per prenderla
   descrivi(c) {
-    if (c < 0 || !this.guida) return ''; const p = this.p, w = p.padrone(c), citta = this.terra.mura[c]; if (!w) return citta ? t('tipo_duna') : ''; const n = cade(p, c), o = t('oppure'), L = n.length > 1 ? n.slice(0, -1).join(', ') + o + n.at(-1) : String(n[0]);
+    if (c < 0 || !this.guida) return ''; const p = this.p, w = p.padrone(c), citta = this.terra.mura[c]; if (!w) return citta ? t('tipo_duna') : ''; const n = cade(p, c), o = t('oppure'); if (!n.length) { const v = p.sopra(p.occ[c]); return v === 6 ? t('cadeSei') : t('cadeDado', v); } const L = n.length > 1 ? n.slice(0, -1).join(', ') + o + n.at(-1) : String(n[0]);
     return t('cade', t(citta ? 'cittaN' : p.segni(c) & 1 ? 'paeseMura' : 'paeseN', p.numero(c)), L);
   }
   perche(k, d) { // spiega in tre parole perché non si può
@@ -115,13 +117,13 @@ export class Tavolo {
     for (const q of this.scena.pose) q.alto = 0; this.scena.allinea(this.p); this.dopoRitorno(k);
   }
   fineTurno() {
-    if (this.occupato) return; if (this.fase === 'mia') { if (!this.sicuro) { this.sicuro = true; this.dici(this.p.azioni === 1 ? t('restaUno') : t('restano', this.p.azioni), 3500); this.aggiorna(); setTimeout(() => { if (this.sicuro) { this.sicuro = false; this.aggiorna(); } }, 3500); return; } this.p.gioca(PASSA); this.mosse.push(PASSA); } else if (this.fase !== 'conferma') return;
+    if (this.occupato) return; if (this.fase === 'mia') { if (!this.sicuro && this.p.legali(this.buf)) { this.sicuro = true; this.dici(this.p.azioni === 1 ? t('restaUno') : t('restano', this.p.azioni), 3500); this.aggiorna(); setTimeout(() => { if (this.sicuro) { this.sicuro = false; this.aggiorna(); } }, 3500); return; } this.p.gioca(PASSA); this.mosse.push(PASSA); } else if (this.fase !== 'conferma') return;
     this.sicuro = false; suona('tasto'); this.seleziona(-1); this.togliNumeri(); this.scena.segna([]); this.dici(''); this.fase = 'ferma'; this.prossimo();
   }
   // turno completo: quanto si lascia prendere; alla fine, se basta per vincere
   avvisa() {
     if (!this.guida) return; const p = this.p, [a, b] = p.punti(), mio = this.io === 1 ? [a, b] : [b, a];
-    if (p.finita) return this.dici(t(p.vincitore() === this.io ? 'finisceBene' : 'finisceMale', ...mio));
+    if (p.finita) return this.dici(t((mio[0] === mio[1] ? 'pari' : 'finisce') + (p.vincitore() === this.io ? 'Bene' : 'Male'), ...mio));
     const r = risposta(p), ultimo = p.giro === this.terra.giri - 1 && p.turno !== this.terra.comincia; // dopo questo turno la partita è finita
     if (ultimo) { const [suoi, miei] = r.meglio; return this.dici(suoi > miei || (suoi === miei && this.terra.spareggio !== this.io) ? t('puoArrivare', suoi, miei) : t('nonArriva')); }
     this.dici(r.toglie > 1 ? t('rischi', r.toglie) : t(r.toglie ? 'rischiUno' : 'nonRischi'));

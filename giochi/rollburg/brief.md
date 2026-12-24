@@ -54,7 +54,7 @@ Misure con computer che giocano da soli, a lati scambiati. Una soglia è passata
 - Revisione di chi non ha fatto il lavoro; elenco di ciò che non è fatto.
 
 ## Porta di approvazione
-La prima versione giocabile è la porta: l'aspetto e il nome li decide Agostino. Prima del suo sì non si pubblica e non si spende niente.
+La prima versione giocabile è la porta: l'aspetto e il nome li decide il titolare. Prima del suo sì non si pubblica e non si spende niente.
 
 ## Crediti stimati
 Zero. Grafica, suoni e icona nascono dal codice.

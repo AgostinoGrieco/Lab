@@ -52,5 +52,5 @@ export function risposta(p) {
   })();
   return { toglie, meglio };
 }
-// quali numeri fanno cadere il paese su una casella
-export const cade = (p, c) => [1, 2, 3, 4, 5, 6].filter((n) => batte(n, difesa(p.numero(c), p.segni(c))));
+// quali numeri fanno cadere il paese su una casella; se sopra c'è un dado, lo stesso numero deve battere anche quello
+export const cade = (p, c) => { const q = p.occ[c]; return [1, 2, 3, 4, 5, 6].filter((n) => batte(n, difesa(p.numero(c), p.segni(c))) && (q < 0 || p.di(q) !== p.padrone(c) || batte(n, p.sopra(q)))); };

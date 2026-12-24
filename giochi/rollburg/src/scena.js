@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LATO, PUNTI, GIRI, geoTessera, geoCasa, geoTorre, geoCampanile, geoNatura, geoDado, geoPunti, geoCornice, geoPiastra, GIRO_FACCIA, geoMura, geoBorchia, geoRiva, tinta } from './forme.js';
+import { scegliOmbre } from './ombre.js';
 import { GIRA, SOPRA, caso } from './regole.js';
 
 // i dadi sono pieni e scuri, case e caselle più tenui: così i sei dadi si trovano subito anche in una miniatura
@@ -38,7 +39,7 @@ export class Scena {
     // la misura vera prima di accendere la grafica: così la memoria del disegno si prende una volta sola (un telefono simulato con Android 13 restava fermo ai 300x150 di partenza)
     canvas.width = Math.max(1, Math.floor(innerWidth * this.dpr)); canvas.height = Math.max(1, Math.floor(innerHeight * this.dpr));
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping;
+    r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping; this.ombre = scegliOmbre(r);
     this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, 1, 90);
     this.incl = 67; this.margine = { su: 0, giu: 0, sx: 10, dx: 10 }; this.raggio = new T.Raycaster();
     this.#luci(); this.#terra(); this.#fisse();
