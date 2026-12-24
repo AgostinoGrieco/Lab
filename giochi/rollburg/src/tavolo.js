@@ -87,7 +87,7 @@ export class Tavolo {
   parla(x, ms = 2600) { // accanto a lui se è seduto al tavolo, altrimenti dentro la barra: mai sopra i dadi
     this.nuvola?.remove(); const n = this.nuvola = h('div.fumetto', {}, x), W = this.scena.w, sotto = coricato(); this.radice.append(n);
     if (this.seduto) { const q = this.scena.ospite.riquadro(); n.classList.add('accanto'); Object.assign(n.style, { left: q.dx + 13 + 'px', maxWidth: Math.min(220, W - q.dx - 21) + 'px' }); n.style.top = Math.max(q.su - 6, (q.su + q.giu) / 2 - n.offsetHeight / 2 + 4) + 'px'; }
-    else { const f = this.posto2.getBoundingClientRect(), q = this.posto2.closest('.punteggio').getBoundingClientRect(); n.classList.add(sotto ? 'sotto2' : 'dentro'); Object.assign(n.style, sotto ? { left: q.left + 'px', top: q.bottom + 11 + 'px', width: q.width + 'px' } : { left: q.left + 5 + 'px', top: q.top + 4 + 'px', height: q.height - 8 + 'px', width: f.left - q.left - 12 + 'px' }); }
+    else { const f = this.posto2.getBoundingClientRect(), q = this.posto2.closest('.punteggio').getBoundingClientRect(); n.classList.add(sotto ? 'sotto2' : 'dentro'); Object.assign(n.style, sotto ? { left: q.left + 'px', top: q.bottom + 11 + 'px', width: q.width + 'px' } : { left: q.left + 5 + 'px', top: q.top + 4 + 'px', height: q.height - 8 + 'px', width: f.left - q.left - 12 + 'px' }); if (n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth) n.classList.add('fitta'); }
     setTimeout(() => n.classList.add('via'), ms); setTimeout(() => n.remove(), ms + 260); }
   // ---------- scelta e mossa
   seleziona(k) {

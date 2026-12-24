@@ -37,8 +37,8 @@ function materiale(o = {}) {
 export class Scena {
   constructor(canvas, { riduci = false } = {}) {
     this.canvas = canvas; this.riduci = riduci; this.velocita = 1; this.fretta = 1;
-    this.moti = new Set(); this.sporco = true; this.spenta = false; this.dpr = Math.min(2, window.devicePixelRatio || 1); this.lenti = 0; this.suona = () => {};
-    // la misura vera prima di accendere la grafica: così la memoria del disegno si prende una volta sola (un telefono simulato con Android 13 restava fermo ai 300x150 di partenza)
+    this.moti = new Set(); this.sporco = true; this.spenta = false; this.dpr = Math.min(2, window.devicePixelRatio || 1); this.lenti = 0; this.suona = () => {}; this.tolto = this.vuote = this.viste = this.riparate = 0; this.guardata = -1e4;
+    // la misura vera prima di accendere la grafica: così la memoria del disegno si prende una volta sola
     canvas.width = Math.max(1, Math.floor(innerWidth * this.dpr)); canvas.height = Math.max(1, Math.floor(innerHeight * this.dpr));
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping; this.ombre = scegliOmbre(r);
@@ -46,7 +46,7 @@ export class Scena {
     this.incl = 67; this.margine = { su: 0, giu: 0, sx: 10, dx: 10 }; this.raggio = new T.Raycaster();
     this.#luci(); this.#terra(); this.#fisse(); this.ospite = new Ospite(this);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.spenta = true; this.persa?.(); });
-    canvas.addEventListener('webglcontextrestored', () => { this.spenta = false; this.#ambiente(); this.r.shadowMap.needsUpdate = true; this.disegna(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.spenta = false; this.vuote = this.viste = 0; this.#ambiente(); this.r.shadowMap.needsUpdate = true; this.disegna(); });
     this.giro = this.giro.bind(this);
   }
   #luci() {
@@ -187,8 +187,17 @@ export class Scena {
       this.sporco = true;
       if (dt > 24 && dt < 64) { if (++this.lenti > 40 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.5); this.lenti = 0; this.misura(this.w, this.hh); } } else if (this.lenti > 0) this.lenti -= 0.25;
     } else this.prima = 0;
-    if (this.sporco && !this.spenta && this.w) { this.sporco = false; this.r.shadowMap.needsUpdate = true; this.r.render(this.sc, this.cam); this.dopo?.(); }
+    if (this.sporco && !this.spenta && this.w) { this.sporco = false; this.r.shadowMap.needsUpdate = true; this.r.render(this.sc, this.cam); if (this.viste < 8 && (this.vuote || ora - this.guardata > 400)) this.#guarda(ora); this.dopo?.(); }
     if (this.moti.size) this.disegna();
+  }
+  // Su certi telefoni la grafica pulisce la tela ma non ci disegna niente: restano numeri e tasti su un fondo vuoto, e nessuno segnala un errore (visto su
+  // Android 13 e 14 simulati). Allora si guarda davvero: una riga di punti in mezzo al tavolo. Se sono tutti uguali il tavolo non c'è, e si rifà la memoria
+  // della tela con un punto in meno, poi di nuovo giusta, finché compare. Visto otto volte di fila, non si guarda più fino alla prossima misura.
+  #guarda(ora) {
+    this.guardata = ora; const g = this.r.getContext(), { width: W, height: H } = this.canvas, y = Math.round((1 - this.punto(0, 0, 0).y / this.hh) * H), b = new Uint8Array(W * 4); if (!this.t || !(y > 0 && y < H)) return;
+    g.readPixels(0, y, W, 1, g.RGBA, g.UNSIGNED_BYTE, b); let d = 0; for (let i = 4; i < b.length; i += 4) d = Math.max(d, Math.abs(b[i] - b[0]), Math.abs(b[i + 1] - b[1]), Math.abs(b[i + 2] - b[2]));
+    if (d > 12) { this.vuote = 0; this.viste++; return; } if (++this.vuote > 12) { this.viste = 8; return; } this.riparate++; this.viste = 0; this.tolto = 1 - this.tolto;
+    this.r.setDrawingBufferSize(this.w, this.hh - this.tolto, this.dpr); setTimeout(() => this.disegna(), 30 * this.vuote);
   }
   sbuffo(c, colore, quanti = 7) {
     if (this.riduci) return; const x = this.X(c), z = this.Z(c), y = this.vis[c].h;
@@ -239,7 +248,7 @@ export class Scena {
   }
 
   // ---------- inquadratura e tocco
-  misura(w, h) { this.w = w; this.hh = h; this.r.setDrawingBufferSize(w, h, this.dpr); if (this.t) this.inquadra(); this.disegna(); }
+  misura(w, h) { this.w = w; this.hh = h; this.tolto = this.vuote = this.viste = 0; this.guardata = -1e4; this.r.setDrawingBufferSize(w, h, this.dpr); if (this.t) this.inquadra(); this.disegna(); }
   inquadra(m) {
     if (m) { const { lato, ...r } = m; Object.assign(this.margine, lato === undefined ? r : { sx: lato, dx: lato, ...r }); } if (!this.w || !this.t) return; const { su, giu, sx, dx } = this.margine, { W, H } = this.t, cam = this.cam, e = this.incl * Math.PI / 180;
     const lw = Math.max(80, this.w - sx - dx), lh = Math.max(80, this.hh - su - giu); cam.aspect = this.w / this.hh; cam.clearViewOffset(); let dist = 24, cz = 0, yc = 0;

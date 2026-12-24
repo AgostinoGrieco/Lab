@@ -43,7 +43,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 /* la battuta: accanto al rivale seduto, dentro la barra se il posto è poco, sotto la barra quando il telefono è coricato */
 .fumetto { position: absolute; z-index: 3; background: var(--avorio); border-radius: 16px; padding: 9px 13px 10px; font-size: 15px; font-weight: 700; line-height: 1.22; box-shadow: var(--ombra); pointer-events: none; animation: nuvola .2s ease-out; text-wrap: balance; }
 .fumetto::before { content: ""; position: absolute; width: 15px; height: 15px; background: inherit; border-radius: 3px; transform: rotate(45deg); } .fumetto.accanto::before { left: -6px; top: calc(50% - 7px); } .fumetto.sotto2::before { top: -6px; right: 20px; } .fumetto.via { opacity: 0; transition: opacity .24s; }
-.fumetto.dentro { background: #efe8d6; border-radius: 13px; padding: 0 10px; display: grid; align-items: center; font-size: 13.5px; line-height: 1.12; box-shadow: none; } .fumetto.dentro::before { right: -5px; top: calc(50% - 7px); width: 13px; height: 13px; } .tavolo:has(.fumetto.dentro) .striscia { visibility: hidden; }
+.fumetto.dentro { background: #efe8d6; border-radius: 13px; padding: 0 10px; display: grid; align-items: center; font-size: 13.5px; line-height: 1.12; box-shadow: none; } .fumetto.dentro::before { right: -5px; top: calc(50% - 7px); width: 13px; height: 13px; } .fumetto.fitta { font-size: 13px; line-height: 1; padding: 0 7px; } .tavolo:has(.fumetto.dentro) .striscia { visibility: hidden; }
 @keyframes nuvola { from { opacity: 0; transform: scale(.94); } }
 .giro { font-size: 14px; font-weight: 600; color: var(--sec); white-space: nowrap; }
 .giro.ultimo { color: var(--rosso); font-weight: 800; }

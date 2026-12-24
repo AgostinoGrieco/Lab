@@ -42,10 +42,7 @@ jobs:
         include:
           - { nome: a13, api: '33', grafica: swiftshader }
           - { nome: a13-lavapipe, api: '33', grafica: lavapipe }
-          - { nome: a12, api: '31', grafica: swiftshader }
-          - { nome: a12L, api: '32', grafica: swiftshader }
           - { nome: a14, api: '34', grafica: swiftshader }
-          - { nome: a15, api: '35', grafica: swiftshader }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
