@@ -15,5 +15,5 @@ export function icona(n, misura = 24) { const s = document.createElementNS('http
 // una stella piena, disegnata: il carattere «★» cambia da un telefono all'altro e cresce con le scritte grandi
 export function stellina(misura = 14, classe = '') { const s = icona('stella', misura); s.firstChild.setAttribute('fill', 'currentColor'); s.firstChild.setAttribute('stroke-width', '1.4'); if (classe) s.setAttribute('class', classe); return s; }
 // con le scritte grandi del telefono le parole non stanno in quattro colonne: se ne toglie una alla volta finché ci stanno
-export function colonne(g, max = 4, min = 2) { for (let n = max; n >= min; n--) { g.style.setProperty('--fila', n); if (![...g.children].some((e) => e.scrollWidth > e.clientWidth + 1)) return; } }
+export function colonne(g, max = 4, min = 2) { const r = document.createRange(), larga = (e) => { r.selectNodeContents(e); return r.getBoundingClientRect().width > e.clientWidth - 6 || e.scrollWidth > e.clientWidth + 1; }; for (let n = max; n >= min; n--) { g.style.setProperty('--fila', n); if (![...g.children].some(larga)) return; } } // tre punti per parte: meno, e il bordo blu della voce scelta tocca le lettere
 export const bottone = (classe, contenuto, tocco, attr = {}) => h('button.' + classe, { type: 'button', ...attr, on: { click: tocco } }, contenuto);

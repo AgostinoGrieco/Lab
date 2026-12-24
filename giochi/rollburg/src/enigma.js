@@ -40,7 +40,7 @@ export class Enigma extends Tavolo {
     const lez = this.cfg.lezione !== undefined; if ((!lez && (M.saServe || 0) >= 6) || ev.some((e) => e.t === 'conquista')) return; const p = this.p, c = p.casella(this.mosse.at(-1) >> 2), n = p.numero(c); if (p.padrone(c) !== 2) return;
     if (!lez) { M.saServe = (M.saServe || 0) + 1; salva(); } this.dici(n === 6 ? t('serveSei') : t('serve', n), 3400);
   }
-  async bello() { const vita = this.vita, e = { enigma: true, passi: this.mosse.length, minimo: this.cfg.minimo, aiutato: this.aiutato, cfg: this.cfg }; this.registra?.(e); suona('vittoria'); vibra('esito'); await this.scena.festa(1); if (vita === this.vita) this.finita(e); }
+  async bello() { const vita = this.vita, e = { enigma: true, passi: this.mosse.length, minimo: this.cfg.minimo, aiutato: this.aiutato, cfg: this.cfg }; this.registra?.(e); suona('vittoria'); vibra('esito'); await this.scena.festa(1); if (vita === this.vita) this.finita(this.esito = e); }
   daCapo() { if (this.occupato || !this.segni.length || this.fase !== 'mia') return; this.p.annulla(0); this.mosse = []; this.segni = []; suona('tasto'); for (const q of this.scena.pose) q.alto = 0; this.scena.segna([]); this.scena.allinea(this.p); this.sel = -1; this.dici(this.solita()); this.mostraCifre(); this.aggiorna(); if (this.terra.dA === 1) this.seleziona(0); else this.mostraNumeri(); }
   aiuta() { // il prossimo passo migliore da qui: lo calcola lo stesso risolutore che ha controllato il rompicapo
     if (this.occupato || this.fase !== 'mia') return; const s = risolvi(this.cfg.def, { massimo: this.cfg.minimo + 6, parte: this.p.s, tetto: 260000 }); if (!s) { suona('no'); this.dici(t('nessunaVia'), 3200); return; }

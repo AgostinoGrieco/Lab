@@ -12,8 +12,8 @@ export const clic = (fn) => (e) => { suoni.sveglia(); suoni.suona('tasto'); fn(e
 // telefono in orizzontale: comandi ai lati, il tavolo prende tutta l'altezza
 export const coricato = () => matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
 export function chiudiFoglio() { app.foglio?.remove(); app.foglio = null; }
-// chi gioca chiude il foglio (un tasto, il fondo scuro, il tasto indietro). Se sotto c'è solo un tavolo finito si torna al menu, se la pagina aspettava di aggiornarsi lo fa adesso
-export function congeda() { chiudiFoglio(); if (inGioco()?.fase === 'finita') S.inizio(); else if (app.daRifare) rifaiPagina(); }
+// chi gioca chiude il foglio (un tasto, il fondo scuro, il tasto indietro). Sopra un tavolo finito torna il risultato, che altrimenti non si leggerebbe più; durante la festa arriva da solo. Se la pagina aspettava di aggiornarsi lo fa adesso
+export function congeda() { chiudiFoglio(); const T = inGioco(); if (T?.fase === 'finita') { if (T.esito) T.finita(T.esito); } else if (app.daRifare) rifaiPagina(); }
 // la partita dimostrativa vive solo dietro il menu: sotto le altre pagine non si vede, e terrebbe acceso il telefono per niente
 export function mostraPagina(el, rifai = null) { chiudiFoglio(); if (el && !el.classList.contains('inizio')) spegniVetrina(); app.pagina?.remove(); app.pagina = el; app.rifai = rifai; app.daRifare = false; if (el) app.radice.append(el); }
 // la stessa pagina, ridisegnata dov'era: dopo un acquisto, o quando comincia un giorno nuovo. Sotto un foglio aperto aspetta che lo si chiuda
