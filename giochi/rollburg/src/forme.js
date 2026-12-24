@@ -52,6 +52,12 @@ export function geoTorre() {
   const bandiera = facce([[[0.008, 0.65, 0.002], [0.008, 0.53, 0.002], [0.17, 0.59, 0.002]], [[0.008, 0.65, -0.002], [0.17, 0.59, -0.002], [0.008, 0.53, -0.002]]]);
   return mergeGeometries([tinta(giro(0.155, 0.125, 0, 0.27), '#FFF3DC', 0, (x, y) => 0.9 + y * 0.35), tinta(giro(0.125, 0.15, 0.27, 0.3), '#ffffff', 1), tinta(giro(0.15, 0.15, 0.3, 0.335), '#ffffff', 1), ...merli, tinta(porta, '#6B4A33'), tinta(asta, '#6B4A33'), tinta(bandiera, '#ffffff', 1)]);
 }
+// campanile: sta nel paese da 6, così non si confonde col 5; è il paese che cade solo con l'1
+export function geoCampanile() {
+  const l = 0.074, punta = (r, y0, y1) => { const g = new T.ConeGeometry(r, y1 - y0, 4, 1); g.rotateY(Math.PI / 4); g.translate(0, (y0 + y1) / 2, 0); return g; };
+  const arco = (z) => scatola(0.052, 0.085, 0.012, 0, 0.26, z), lato = scatola(0.012, 0.085, 0.052, l, 0.26, 0), palla = new T.SphereGeometry(0.02, 8, 6); palla.translate(0, 0.625, 0);
+  return mergeGeometries([tinta(scatola(l * 2, 0.385, l * 2), '#FFF3DC', 0, (x, y) => 0.9 + y * 0.25), tinta(scatola(0.18, 0.026, 0.18, 0, 0.215), '#E6D3B4'), tinta(scatola(0.19, 0.03, 0.19, 0, 0.372), '#ffffff', 1), tinta(punta(0.142, 0.4, 0.61), '#ffffff', 1), tinta(arco(l), '#4A3A33'), tinta(lato, '#4A3A33'), tinta(palla, '#E3B758')]);
+}
 // natura delle caselle libere, una per ambiente
 export function geoNatura(tipo) {
   const cono = (r, h, y, n = 7) => { const g = new T.ConeGeometry(r, h, n, 1); g.translate(0, y + h / 2, 0); return g; };

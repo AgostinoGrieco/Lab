@@ -1,7 +1,7 @@
 // Il tavolo in tre dimensioni. Disegna solo quando qualcosa cambia, così il telefono non scalda.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { LATO, PUNTI, GIRI, geoTessera, geoCasa, geoTorre, geoNatura, geoDado, geoPunti, geoCornice, geoPiastra, GIRO_FACCIA, geoMura, geoBorchia, geoRiva, tinta } from './forme.js';
+import { LATO, PUNTI, GIRI, geoTessera, geoCasa, geoTorre, geoCampanile, geoNatura, geoDado, geoPunti, geoCornice, geoPiastra, GIRO_FACCIA, geoMura, geoBorchia, geoRiva, tinta } from './forme.js';
 import { GIRA, SOPRA, caso } from './regole.js';
 
 // i dadi sono pieni e scuri, case e caselle più tenui: così i sei dadi si trovano subito anche in una miniatura
@@ -22,7 +22,7 @@ const ACQUA = -0.082;
 const alza = (n) => (n ? 0.02 + n * 0.03 : 0);
 const curva = { lineare: (t) => t, esce: (t) => 1 - (1 - t) ** 3, entraEsce: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), cade: (t) => t * t * (1.9 - 0.9 * t), rimbalza: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
 const ASSI = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1)], SEGNO = [-1, -1, 1, 1];
-const M = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), K = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0), RITTO = new T.Quaternion();
+const M = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), K = new T.Color(), K2 = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0), RITTO = new T.Quaternion();
 
 function materiale(o = {}) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, ...o });
@@ -65,7 +65,7 @@ export class Scena {
     this.sc.add(this.fondo, this.ombra);
   }
   #fisse() { // forme che non cambiano da una terra all'altra
-    this.G = { tessera: geoTessera(), casa: geoCasa(), torre: geoTorre(), dado: geoDado(), punti: geoPunti(), cornice: geoCornice(), mura: geoMura(), borchia: geoBorchia(), riva: geoRiva(), sbuffo: tinta(new T.IcosahedronGeometry(0.06, 1), '#ffffff', 1) };
+    this.G = { tessera: geoTessera(), casa: geoCasa(), torre: geoTorre(), campanile: geoCampanile(), dado: geoDado(), punti: geoPunti(), cornice: geoCornice(), mura: geoMura(), borchia: geoBorchia(), riva: geoRiva(), sbuffo: tinta(new T.IcosahedronGeometry(0.06, 1), '#ffffff', 1) };
     this.mat = { tessera: materiale({ roughness: 0.5 }), casa: materiale({ roughness: 0.62, side: T.FrontSide }), dado: materiale({ roughness: 0.24 }), punti: materiale({ roughness: 0.35 }), natura: materiale({ roughness: 0.8, flatShading: false }), sbuffo: new T.MeshBasicMaterial({ color: '#FFF8EA', transparent: true, opacity: 0.85 }), oro: new T.MeshStandardMaterial({ color: '#E3B758', metalness: 0.45, roughness: 0.32 }), argento: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.3 }), riva: new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false }) };
     this.sbuffi = new T.InstancedMesh(this.G.sbuffo, this.mat.sbuffo, 48); this.sbuffi.frustumCulled = false; for (let i = 0; i < 48; i++) this.sbuffi.setMatrixAt(i, ZERO); this.primoSbuffo = 0; this.sc.add(this.sbuffi);
     this.segni = new T.InstancedMesh(this.G.cornice, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 64); this.segni.frustumCulled = false; this.segni.renderOrder = 3; this.segni.count = 0; this.sc.add(this.segni); // caselle evidenziate
@@ -86,7 +86,7 @@ export class Scena {
     { const o = new T.Mesh(new RoundedBoxGeometry(W + 0.62, 0.5, H + 0.58, 5, 0.24), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); o.position.set(0.1, -0.35, -0.08); o.castShadow = true; o.userData.mia = 1; g.add(o); }
     { const f = (o, w, h, r) => { o.moveTo(-w + r, -h); o.lineTo(w - r, -h); o.quadraticCurveTo(w, -h, w, -h + r); o.lineTo(w, h - r); o.quadraticCurveTo(w, h, w - r, h); o.lineTo(-w + r, h); o.quadraticCurveTo(-w, h, -w, h - r); o.lineTo(-w, -h + r); o.quadraticCurveTo(-w, -h, -w + r, -h); return o; }, s = f(new T.Shape(), W / 2 + 0.115, H / 2 + 0.115, 0.12); s.holes.push(f(new T.Path(), W / 2 + 0.085, H / 2 + 0.085, 0.1)); const filo = new T.Mesh(new T.ShapeGeometry(s, 6).rotateX(-Math.PI / 2), this.mat.oro.clone()); filo.material.color.set(A.filo); filo.position.y = -0.096; filo.receiveShadow = true; filo.userData.mia = 1; g.add(filo); }
     const inst = (geo, mat, n, ombre = true) => { const m = new T.InstancedMesh(geo, mat, Math.max(1, n)); m.castShadow = ombre; m.receiveShadow = true; m.frustumCulled = false; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3); for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO); g.add(m); return m; };
-    this.tess = inst(this.G.tessera, this.mat.tessera, N); this.cas = inst(this.G.casa, this.mat.casa, N * 6); this.tor = inst(this.G.torre, this.mat.casa, N);
+    this.tess = inst(this.G.tessera, this.mat.tessera, N); this.cas = inst(this.G.casa, this.mat.casa, N * 6); this.tor = inst(this.G.torre, this.mat.casa, N); this.campa = inst(this.G.campanile, this.mat.casa, N);
     this.dadi = inst(this.G.dado, this.mat.dado, terra.D); this.punti = inst(this.G.punti, this.mat.punti, terra.D, false);
     this.forge = []; for (let k = 0; k < terra.D; k++) for (let n = 1; n < 7; n++) if (terra.simboli[k * 8 + n]) this.forge.push({ k, n, giro: new T.Matrix4().makeRotationFromQuaternion(GIRO_FACCIA[n]) });
     for (let n = 1; n < 7; n++) { const F = this.forge.filter((x) => x.n === n); if (!F.length) continue; const m = new T.InstancedMesh(this.G['pia' + n] ||= geoPiastra(n), this.mat.argento, F.length); m.frustumCulled = false; m.receiveShadow = true; g.add(m); F.forEach((x, i) => { x.m = m; x.i = i; }); }
@@ -127,10 +127,11 @@ export class Scena {
     for (let i = 0; i < 6; i++) {
       const e = P[i]; if (!e || v.casa <= 0) { this.cas.setMatrixAt(c * 6 + i, ZERO); continue; }
       const u = Math.max(0, Math.min(1, v.casa * (1 + 0.12 * P.length) - i * 0.12)), k = gr * (v.casa >= 1 ? 1 : curva.rimbalza(u)), o = v.n === 6 ? 0.29 : 0.265;
-      this.cas.setMatrixAt(c * 6 + i, M.compose(V.set(x + e[0] * (v.n === 6 ? 0.235 : 0.255), v.h - 0.004, z + e[1] * o + 0.012), RITTO, S.set(k, k, k))); this.cas.setColorAt(c * 6 + i, K.set(SQUADRE[v.p].tetto));
+      this.cas.setMatrixAt(c * 6 + i, M.compose(V.set(x + e[0] * (v.n === 6 ? 0.265 : 0.255), v.h - 0.004, z + e[1] * o + 0.012), RITTO, S.set(k, k, k))); this.cas.setColorAt(c * 6 + i, K.set(SQUADRE[v.p].tetto));
     }
     if (v.p && v.n === 1 && v.casa > 0) { const k = 1.22 * (v.casa >= 1 ? 1 : curva.rimbalza(v.casa)); this.tor.setMatrixAt(c, M.compose(V.set(x, v.h - 0.004, z + 0.02), RITTO, S.set(k, k, k))); this.tor.setColorAt(c, K.set(SQUADRE[v.p].tetto)); } else this.tor.setMatrixAt(c, ZERO);
-    this.cas.instanceMatrix.needsUpdate = this.cas.instanceColor.needsUpdate = this.tor.instanceMatrix.needsUpdate = this.tor.instanceColor.needsUpdate = true;
+    if (v.p && v.n === 6 && v.casa > 0) { const k = v.casa >= 1 ? 1 : curva.rimbalza(v.casa); this.campa.setMatrixAt(c, M.compose(V.set(x, v.h - 0.004, z + 0.13), RITTO, S.set(k, k, k))); this.campa.setColorAt(c, K.set(SQUADRE[v.p].dado).lerp(K2.set(SQUADRE[v.p].tetto), 0.25)); } else this.campa.setMatrixAt(c, ZERO);
+    this.cas.instanceMatrix.needsUpdate = this.cas.instanceColor.needsUpdate = this.tor.instanceMatrix.needsUpdate = this.tor.instanceColor.needsUpdate = this.campa.instanceMatrix.needsUpdate = this.campa.instanceColor.needsUpdate = true;
   }
   #natura(c) { const v = this.vis[c]; for (const [t, i] of this.natDi[c]) { const m = this.nat[t], [x, z, k, a] = m.userData.posti[i], s = k * v.nat; m.setMatrixAt(i, s <= 0.001 ? ZERO : M.compose(V.set(x, v.h - 0.004, z), Q.setFromAxisAngle(S.set(0, 1, 0), a), S.set(s, s, s))); m.instanceMatrix.needsUpdate = true; } }
   #dado(k) { const d = this.pose[k]; M.compose(V.set(d.x, d.y - (1 - d.sy) * LATO / 2, d.z), RITTO, S.set(1 + (1 - d.sy) * 0.4, d.sy, 1 + (1 - d.sy) * 0.4)); const R = new T.Matrix4().makeRotationFromQuaternion(d.q); M.multiply(R); this.dadi.setMatrixAt(k, M); this.punti.setMatrixAt(k, M); this.dadi.instanceMatrix.needsUpdate = this.punti.instanceMatrix.needsUpdate = true; for (const x of this.forge) if (x.k === k) { x.m.setMatrixAt(x.i, R.multiplyMatrices(M, x.giro)); x.m.instanceMatrix.needsUpdate = true; } }

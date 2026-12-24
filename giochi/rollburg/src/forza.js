@@ -1,6 +1,6 @@
 // Forza di gioco: una stima onesta, con il suo margine d'errore. Conta solo le partite libere contro il computer.
 // La forza di ogni avversario viene da migliaia di partite fra computer (docs/misure.md); 400 punti = vince 10 volte su 11.
-export const FORZE = [0, 400, 640, 905, 1220, 1515, 1835, 2185, 2440];
+export const FORZE = [0, 400, 700, 935, 1195, 1455, 1700, 1985, 2365];
 const LOG = Math.log(10) / 400, attesa = (a, b) => 1 / (1 + Math.exp((b - a) * LOG));
 export function stima(dati) { // dati: { livello: [vinte, giocate] }, già alleggeriti dal tempo
   const m0 = 850, s0 = 500; let r = m0, n = 0; for (const l in dati) n += dati[l][1]; if (!n) return null;

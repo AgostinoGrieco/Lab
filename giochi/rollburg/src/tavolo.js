@@ -39,7 +39,7 @@ export class Tavolo {
     for (const m of mosse) { this.p.gioca(m); this.p.n = 0; this.mosse.push(m); }
     this.r = caso((cfg.seme || 1) * 31 + this.mosse.length); this.cervello = cfg.livello ? new Cervello(this.terra) : null;
     this.io = cfg.livello ? cfg.io || 1 : this.p.turno; this.radice.hidden = false; this.radice.dataset.tipo = cfg.tipo; this.scena.dopoInquadra = () => { this.mostraNumeri(); this.mostraCifre(); }; this.scena.simbolo = (c, z) => this.scoppio(c, z);
-    this.nuvola?.remove(); clearTimeout(this.timerU); this.capo = 0; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.posto2?.replaceChildren(this.volto || h('i.gettone.g2'));
+    this.nuvola?.remove(); clearTimeout(this.timerU); this.capo = 0; this.detteMete = false; this.umoreOra = 'normale'; this.volto = cfg.livello ? volto(cfg.livello, 'normale', 34) : null; this.posto2?.replaceChildren(this.volto || h('i.gettone.g2'));
     this.scena.mostra(this.terra, cfg.ambiente, cfg.seme); this.preparato?.(); this.misura(); this.scena.allinea(this.p);
     this.aggiorna(); this.reagisce([]); this.mostraCifre(); await this.scena.pausa(260); if (vita !== this.vita) return; if (this.volto && !mosse.length) this.parla(t('b' + cfg.livello + 'i')); this.prossimo();
   }
@@ -137,6 +137,7 @@ export class Tavolo {
     const qui = this.p.casella(this.sel), vicine = [0, 1, 2, 3].map((d) => this.terra.vicini[qui * 4 + d]); this.mete = this.guida ? new Map([...arrivi(this.p, this.sel)].filter(([c, m]) => m.presa && c !== qui && !vicine.includes(c))) : null;
     if (this.mete) for (const [c, m] of this.mete) { const pt = this.scena.proietta(c, this.p.occ[c] >= 0 ? LATO + 0.12 : 0.16); segni.push({ c, colore: col }); el.push(h('span.num.conquista.meta', { style: { left: pt.x + 'px', top: pt.y + 'px', width: u + 'px', height: u + 'px', fontSize: u * 0.6 + 'px' } }, String(m.n))); }
     this.numeri.dataset.sq = this.io; this.numeri.replaceChildren(...el); this.scena.segna(segni);
+    if (this.mete?.size && !this.detteMete && (M.saMete || 0) < 2) { this.detteMete = true; M.saMete = (M.saMete || 0) + 1; salva(); this.dici(t('saMete'), 6500); } // le prime due partite lo si dice
   }
   // il numero del paese quando un dado lo nasconde (o sempre, se lo si chiede)
   mostraCifre() {
