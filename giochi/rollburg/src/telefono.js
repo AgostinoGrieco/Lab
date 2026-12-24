@@ -17,7 +17,7 @@ let scoperto = false;
 export function sgombra() {
   const B = C()?.Plugins?.SystemBars, r = document.documentElement; if (!B || piattaforma() !== 'ios') return;
   const bordo = (l) => { const e = document.createElement('i'); e.style.cssText = `position:fixed;height:env(safe-area-inset-${l})`; r.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; };
-  const copre = innerWidth < 600 && innerHeight > innerWidth && bordo('top') < 10; if (copre === scoperto) return; scoperto = copre;
+  const copre = innerWidth < 600 && innerHeight > innerWidth && bordo('top') < 10 && bordo('right') > 40; if (copre === scoperto) return; scoperto = copre; // il bordo a destra c'è solo lì: sugli altri iPhone quello in alto può arrivare in ritardo, e da solo farebbe sparire l'ora per un attimo
   if (copre) r.style.setProperty('--foro', bordo('right') + 'px'); r.toggleAttribute('data-foro', copre); B[copre ? 'hide' : 'show']({ bar: 'StatusBar' })?.catch?.(() => {});
 }
 export async function condividi(testo) { // prima il menu del telefono, poi gli appunti, poi il testo da copiare a mano
