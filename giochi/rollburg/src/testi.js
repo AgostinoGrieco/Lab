@@ -96,6 +96,7 @@ export const LINGUE = ['it', 'en'];
 export function usaLingua(l) { i = Math.max(0, LINGUE.indexOf(l)); document.documentElement.lang = LINGUE[i]; }
 export const linguaOra = () => LINGUE[i];
 export const linguaTelefono = () => ((navigator.languages?.[0] || navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en');
-export function t(k, ...a) { const r = T[k]; if (!r) return k; return r[i].replace(/\{(\d)\}/g, (_, n) => a[n]); }
+// in italiano davanti all'1 l'articolo cambia: «il 5», ma «l'1»
+export function t(k, ...a) { const r = T[k]; if (!r) return k; return r[i].replace(/\{(\d)\}/g, (_, n) => a[n]).replace(/\bil 1\b/g, 'l’1'); }
 export const aggiungi = (altri) => Object.assign(T, altri);
 export const tutti = () => T;

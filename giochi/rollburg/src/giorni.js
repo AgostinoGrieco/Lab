@@ -6,4 +6,4 @@ export const quale = (g, n) => ((g % n) + n) % n;
 export const dataDi = (g) => new Date(PRIMO + g * 864e5);
 const paese = () => (linguaOra() === 'it' ? 'it-IT' : 'en-GB');
 export const meseDi = (g) => dataDi(g).toLocaleDateString(paese(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^./, (x) => x.toUpperCase());
-export const scrivi = (g, corta) => dataDi(g).toLocaleDateString(paese(), { day: 'numeric', month: corta ? 'short' : 'long', timeZone: 'UTC' });
+export const scrivi = (g, corta) => dataDi(g).toLocaleDateString(paese(), { day: 'numeric', month: corta ? 'short' : 'long', timeZone: 'UTC' }).replace(/^1 (?=\D)/, paese().startsWith('it') ? '1º ' : '1 ');

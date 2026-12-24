@@ -10,7 +10,7 @@ import { terraLibera } from '../src/libere.js';
 import { REGIONI, TERRE, DOVE, proposte, facceRivale, defViaggio } from '../src/viaggio.js';
 import { stima, segna, probabilita, FORZE } from '../src/forza.js';
 import { rivedi, turni } from '../src/analisi.js';
-import { tutti } from '../src/testi.js';
+import { t, tutti } from '../src/testi.js';
 import LIBRI from '../src/dati/rompicapo.json' with { type: 'json' };
 import GIORNI from '../src/dati/giorni.json' with { type: 'json' };
 import LIBERE from '../src/dati/libere.json' with { type: 'json' };
@@ -66,4 +66,8 @@ test('gli avversari vanno dal più debole al più forte', () => {
 test('le terre libere non finiscono mai, nemmeno dopo cento partite di fila, e non si ripetono subito', () => {
   for (const tipo of Object.keys(TIPI)) { const L = LIBERE[tipo]; assert.ok(L.length >= 40 && new Set(L).size === L.length, tipo + ': ' + L.length + ' terre');
     const viste = []; for (let k = 0; k < 100; k++) { const x = terraLibera(tipo, 1 + (k & 1)), t = new Terra(x.def); assert.ok(L.includes(x.seme)); assert.equal(t.comincia, 1 + (k & 1)); assert.ok(!viste.slice(-15).includes(x.seme), 'tornata troppo presto'); viste.push(x.seme); assert.ok(new Partita(t).legali(new Uint8Array(64)) > 0); } }
+});
+
+test('in italiano davanti al numero 1 l’articolo si accorcia, davanti agli altri no', () => {
+  for (const z of [1, 2, 3, 4, 5, 6, 7, 8]) { const uno = t(`f${z}d`, 1), sei = t(`f${z}d`, 6); assert.match(uno, /Quando esce l’1/); assert.match(sei, /Quando esce il 6/); assert.doesNotMatch(uno, /\bil 1\b/); }
 });
