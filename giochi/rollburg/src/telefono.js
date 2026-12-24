@@ -11,6 +11,15 @@ export function deposito() { const P = C()?.Plugins?.Preferences; return P ? { l
 export function ascoltaIndietro(fn) { C()?.Plugins?.App?.addListener?.('backButton', () => { if (!fn()) C().Plugins.App.exitApp(); }); }
 export function ascoltaPausa(fn) { document.addEventListener('visibilitychange', () => document.hidden && fn()); C()?.Plugins?.App?.addListener?.('pause', fn); }
 export function ascoltaRitorno(fn) { document.addEventListener('visibilitychange', () => !document.hidden && fn()); C()?.Plugins?.App?.addListener?.('resume', fn); }
+// iPhone pieghevole, da chiuso: in alto non c'è una fascia riservata, e ora e segnale stanno in colonna a destra, sopra il gioco. Lì si nascondono,
+// e la riga in alto gira al largo della fotocamera (--foro). Sugli altri telefoni ora e segnale hanno il loro posto e restano dove sono.
+let scoperto = false;
+export function sgombra() {
+  const B = C()?.Plugins?.SystemBars, r = document.documentElement; if (!B || piattaforma() !== 'ios') return;
+  const bordo = (l) => { const e = document.createElement('i'); e.style.cssText = `position:fixed;height:env(safe-area-inset-${l})`; r.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; };
+  const copre = innerWidth < 600 && innerHeight > innerWidth && bordo('top') < 10; if (copre === scoperto) return; scoperto = copre;
+  if (copre) r.style.setProperty('--foro', bordo('right') + 'px'); r.toggleAttribute('data-foro', copre); B[copre ? 'hide' : 'show']({ bar: 'StatusBar' })?.catch?.(() => {});
+}
 export async function condividi(testo) { // prima il menu del telefono, poi gli appunti, poi il testo da copiare a mano
   const N = C()?.Plugins?.Share; // le app Android non hanno la condivisione delle pagine: serve il componente ufficiale
   try { if (N) { await N.share({ text: testo }); return 'fatto'; } if (navigator.share) { await navigator.share({ text: testo }); return 'fatto'; } } catch (e) { if (e?.name === 'AbortError' || /cancel/i.test(e?.message)) return 'annullato'; }

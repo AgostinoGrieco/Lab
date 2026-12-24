@@ -47,8 +47,9 @@ export class Tavolo {
   esci() { if (this.radice.hidden) return; this.vita++; this.occupato = false; this.dito = null; this.fase = 'ferma'; this.scena.finisciSubito(); this.scena.velocita = 1; this.togliNumeri(); this.scena.segna([]); this.scena.ospite.siede(0); this.radice.hidden = true; }
   // dove c'è posto il rivale si siede in cima al tavolo, altrimenti la sua faccia sta nella barra
   misura() {
-    const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena, largo = coricato();
-    this.seduto = this.scena.inquadraCon(largo ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2')); if (this.addio?.foglio.isConnected) this.saluta();
+    const a = this.alto.getBoundingClientRect(), b = this.basso.getBoundingClientRect(), { hh: H, w: W } = this.scena, largo = coricato(), m = largo ? { su: 6, giu: 8, sx: a.right + 8, dx: W - b.left + 8 } : { su: a.bottom + 4, giu: H - b.top + 2, lato: 8 }, s = !largo && this.radice.querySelector('.salto')?.getBoundingClientRect();
+    this.seduto = this.scena.inquadraCon(m, this.guida && !largo ? this.cfg?.livello : 0); this.posto2?.replaceChildren((!this.seduto && this.volto) || h('i.gettone.g2')); if (this.addio?.foglio.isConnected) this.saluta();
+    if (s) { const q = this.scena.punto(this.terra.W / 2 + 0.2, -0.1, -this.terra.H / 2 - 0.21), copre = s.bottom + 6 - q.y; if (copre > 0 && q.x > s.left) this.scena.inquadra({ ...m, su: m.su + copre }); } // il vassoio non va sotto «So già giocare»
   }
   // a partita finita: se il foglio lo lascia vedere intero, il rivale saluta dal suo posto; se lo taglierebbe a metà si alza, e parla dentro il foglio
   saluta(foglio = this.addio?.foglio, frase = this.addio?.frase) {

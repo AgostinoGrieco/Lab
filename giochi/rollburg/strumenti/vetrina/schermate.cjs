@@ -2,14 +2,14 @@
 // Misure controllate il 24/12/2026 sulle pagine ufficiali. Escono in JPEG: Apple non accetta la trasparenza.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const { R, PAG, LANCIO, OROLOGIO, giocata, riprendi, testi } = require('./comune.cjs');
-// larghezza, altezza, densità, parte in alto per la scritta
+// larghezza, altezza, densità, parte in alto per la scritta, quanto è largo il telefono finto (di norma 0.88: più stretto dove il rivale non avrebbe posto per sedersi)
 const FORMATI = {
   telefono: [1080, 1920, 2.05, 0.168], // Play: servono almeno 3 schermate 1080×1920 per poter essere consigliati
   tablet: [1600, 2560, 2, 0.18], // Play, 10 pollici
   iphone: [1320, 2868, 3, 0.19], // App Store, schermo grande
   medio: [1206, 2622, 2.74, 0.19], // App Store, schermo medio: l'unica misura obbligatoria per iPhone
-  ipad: [2064, 2752, 2, 0.17], // App Store, 13 pollici: obbligatoria se l'app gira su iPad
-  duo: [1398, 2034, 3, 0.18], duoaperto: [2007, 2853, 2.6, 0.17], // iPhone pieghevole, fuori e dentro: obbligatorie da aprile 2027
+  ipad: [2064, 2752, 2, 0.17, 0.79], // App Store, 13 pollici: obbligatoria se l'app gira su iPad
+  duo: [1398, 2034, 3, 0.18], duoaperto: [2007, 2853, 2.6, 0.17, 0.76], // iPhone pieghevole, fuori e dentro: obbligatorie da aprile 2027
 };
 const BLU = '#263E88', AMBRA = '#F2A63C', MENTA = '#A9D6C1', VERDE = '#2C6B4A', CARTA = '#F3EEE1', SCURO = '#1F2A30', AVORIO = '#FBF9F3', COTTO = '#A8430A';
 // ogni scena: titolo nelle due lingue, colore di fondo e della scritta, come arrivarci
@@ -57,11 +57,12 @@ if (require.main === module) (async () => {
   const [fuori, formati = 'telefono', lingue = 'it', scene = Object.keys(SCENE).join(',')] = process.argv.slice(2); fs.mkdirSync(fuori, { recursive: true });
   const b = await chromium.launch(LANCIO), font = fs.readFileSync(path.join(R, 'src/font/Fraunces-Soft-600-Display.woff2')).toString('base64');
   for (const f of formati.split(',')) for (const l of lingue.split(',')) for (const n of scene.split(',')) {
-    const [W, H, d, parte] = FORMATI[f], S = SCENE[n], w = Math.round(W / d), h = Math.round(H / d), testa = Math.round(h * parte), gw = Math.round(w * 0.88), gh = h - testa; // il gioco occupa il telefono finto fino al bordo in basso
+    const [W, H, d, parte, quota = 0.88] = FORMATI[f], S = SCENE[n], w = Math.round(W / d), h = Math.round(H / d), testa = Math.round(h * parte), gw = Math.round(w * quota), gh = h - testa; // il gioco occupa il telefono finto fino al bordo in basso
     const png = (await dentro(b, { w: gw, h: gh, d, l, S })).toString('base64');
     const c = await b.newContext({ viewport: { width: Math.ceil(W / d), height: Math.ceil(H / d) }, deviceScaleFactor: d }), q = await c.newPage(), r = Math.round(w * 0.07);
     await q.setContent(`<style>@font-face{font-family:Titolo;src:url(data:font/woff2;base64,${font})}*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;background:${S.c};overflow:hidden;display:flex;flex-direction:column;align-items:center}h1{height:${testa}px;padding-top:${Math.round(testa * 0.04)}px;display:flex;align-items:center;text-align:center;white-space:pre-line;font:600 ${Math.round(Math.min(w * 0.093, h * 0.052))}px/1.13 Titolo;color:${S.s};letter-spacing:-.01em}div{width:${gw}px;height:${gh + 9}px;border-radius:${r}px ${r}px 0 0;overflow:hidden;box-shadow:0 10px 50px rgba(20,28,34,.35),0 0 0 ${Math.round(w * 0.013)}px ${SCURO}}img{width:100%;display:block}</style><h1>${S.t[l === 'it' ? 0 : 1]}</h1><div><img src="data:image/png;base64,${png}"></div>`);
-    await q.evaluate(() => document.fonts.ready); await q.waitForTimeout(100); const nome = `${f}-${l}-${n}.jpg`; await q.screenshot({ path: path.join(fuori, nome), type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: W / d, height: H / d } }); await c.close(); console.log(nome);
+    await q.evaluate(() => document.fonts.ready); await q.waitForTimeout(100); const nome = `${f}-${l}-${n}.jpg`; const intera = (await q.screenshot()).toString('base64'); await c.close();
+    const e = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }), z = await e.newPage(); await z.setContent(`<style>*{margin:0}body{overflow:hidden}img{display:block}</style><img src="data:image/png;base64,${intera}">`); await z.waitForFunction(() => document.images[0].complete); await z.screenshot({ path: path.join(fuori, nome), type: 'jpeg', quality: 90 }); await e.close(); console.log(nome); // la misura chiesta dallo store, al punto: con le densità non intere il ritaglio di prima ne perdeva uno o due
   }
   await b.close();
 })();

@@ -24,7 +24,7 @@ export function* rivedi(terra, mosse, io, o = { mosse: 40 }) {
     if (x.chi !== io) continue; const g = c.pensa(x.s, o); let z; do { z = g.next(); yield; } while (!z.done);
     const meglio = z.value.a, a = valore(c, x.s, meglio), b = valore(c, x.s, x.m), perso = a - b; yield;
     if (perso <= (peggio?.perso ?? 0)) continue; const conLaTua = conto(q, x.s, x.m, io), conQuesta = conto(q, x.s, meglio, io), paesi = conQuesta[0] - conQuesta[1] - conLaTua[0] + conLaTua[1], decisivo = a > 5e4 && b < 5e4;
-    if (paesi >= 1 || decisivo) peggio = { ...x, meglio, perso, paesi, conLaTua, conQuesta, decisivo };
+    if (paesi >= 2 || decisivo) peggio = { ...x, meglio, perso, paesi, conLaTua, conQuesta, decisivo };
   }
-  return peggio && (peggio.decisivo || peggio.perso >= 10) ? peggio : null; // sotto un paese di differenza, anche per il motore, non è un errore da segnalare
+  return peggio && (peggio.decisivo || peggio.perso >= 10) ? peggio : null; // un paese solo di differenza non insegna niente: chi gioca così bene legge che non ha sbagliato
 }

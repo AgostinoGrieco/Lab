@@ -10,7 +10,7 @@ import { h, icona, bottone, colonne } from './ui.js';
 import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
 import { apri, M, salva, azzera } from './memoria.js';
 import * as suoni from './suoni.js';
-import { deposito, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra } from './telefono.js';
+import { deposito, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra } from './telefono.js';
 import { app, S, clic, apriFoglio, chiudiFoglio, mostraPagina, rifaiPagina, apriTavolo, inGioco, coricato, giroAMeta } from './app.js';
 import { esitoEnigma, registraEnigma } from './schede.js';
 import { oggi, scrivi } from './giorni.js';
@@ -33,7 +33,7 @@ S.inizio = () => {
   const voce = (ic, nome, sotto, fn) => bottone('voce', [icona(ic), h('span', {}, t(nome), sotto && h('small', {}, sotto))], clic(fn));
   const el = h('section.pagina.inizio', {},
     h('div.testata', {}, h('h1', {}, t('titolo')), h('p', {}, t('motto'))),
-    bottone('tondo.angolo', icona('ingranaggio'), clic(() => S.impostazioni()), { 'aria-label': t('impostazioni'), style: { right: 'var(--dx)' } }),
+    bottone('tondo.angolo', icona('ingranaggio'), clic(() => S.impostazioni()), { 'aria-label': t('impostazioni'), style: { right: 'var(--alto)' } }),
     bottone('tondo.angolo', icona('grafico'), clic(() => S.statistiche()), { 'aria-label': t('statistiche'), style: { left: 'var(--sx)' } }),
     h('div.piede', {}, bottone('primo', M.lezioni < 5 ? t('gioca') : M.partita ? t('riprendi') : t('gioca'), clic(() => (M.lezioni < 5 ? S.lezione(Math.min(4, M.lezioni)) : M.partita ? S.riprendi() : S.viaggio()))),
       h('button.voce.larga', { type: 'button', on: { click: clic(() => S.viaggio()) } }, icona('bandiera'), h('span', {}, t('viaggio'), h('small', {}, via ? `${t(REGIONI[via.r].id)} ${via.i + 1}` : '')), icona('freccia', 20)),
@@ -101,14 +101,15 @@ function esito(e) {
 
 function applica() { const r = M.riduci ?? matchMedia('(prefers-reduced-motion: reduce)').matches; app.scena.riduci = r; document.body.classList.toggle('piano', r); }
 function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita: esito, registra, pausa: () => S.pausa() }; app.tavolo = new Tavolo(app.scena, app.radice, f); app.enigma = new Enigma(app.scena, app.radice, f); }
-function misura() { app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadra(margineMenu()); else app.pagina?.misurata?.(); }
+function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadra(margineMenu()); else app.pagina?.misurata?.(); }
 
 (async () => {
   await apri(deposito()); if (M.partita && M.partita.regole !== REGOLE) M.partita = null; usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);
   await Promise.all(['600 20px Titolo', '700 17px Testo'].map((f) => document.fonts.load(f).catch(() => {})));
   let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.append(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
-  scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); scena.misura(innerWidth, innerHeight); avviaNegozio();
-  addEventListener('resize', misura); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
+  scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();
+  addEventListener('resize', () => { misura(); setTimeout(sgombra, 600); }); // aprendo o chiudendo un pieghevole i bordi arrivano un attimo dopo la misura
+  addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
   let giorno = oggi(); ascoltaRitorno(() => { if (giorno !== (giorno = oggi()) && !app.foglio) rifaiPagina(); }); ascoltaPausa(() => salva(true)); ascoltaIndietro(() => { if (app.foglio?.chiudibile) { chiudiFoglio(); return true; } if (inGioco()) { app.foglio ? S.inizio() : S.pausa(); return true; } if (!app.pagina?.classList.contains('inizio')) { S.inizio(); return true; } return false; });
   globalThis.__gioco = { app, scena, S, M, azzera, get tavolo() { return inGioco() || app.tavolo; } }; S.inizio(); document.documentElement.dataset.pronto = '1';
 })();

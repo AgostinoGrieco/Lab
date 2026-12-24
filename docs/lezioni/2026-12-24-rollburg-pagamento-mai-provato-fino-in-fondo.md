@@ -16,9 +16,17 @@ paga e non riceve chiede il rimborso e scrive una recensione.
 Le prove controllavano che il negozio si aprisse e che l'acquisto riuscisse. Nessuna guardava che cosa trova la persona
 subito dopo, in ogni schermata che prima era chiusa.
 
+## Aggiunta dello stesso giorno: anche questa lezione prometteva troppo
+La prima versione di questa pagina diceva che la prova copriva il rimborso e ogni punto da cui si compra. Non era vero:
+mancavano rimborso, Fucina e giorni passati. Scrivendo le prove mancanti è saltato fuori un quinto difetto, il più serio:
+su iPhone un rimborso non avrebbe mai richiuso il gioco. Si guardavano solo gli acquisti attivi, e lì Apple dice che
+[quelli rimborsati non compaiono](https://developer.apple.com/documentation/storekit/transaction/currententitlements).
+
 ## Azione (controlli)
-- **Fatto**: `prove/acquisto.mjs` compra da ogni punto del gioco da cui si può comprare e controlla che la cosa voluta si
-  apra subito; prova anche annullo, pagamento in sospeso, rimborso e «Ho già comprato».
+- **Fatto**: `prove/acquisto.mjs` compra dalla mappa, dai rompicapo, dai giorni passati e dalla Fucina, e controlla che la
+  cosa voluta si apra subito; prova annullo, pagamento in sospeso, store muto e «Ho già comprato»; prova il rimborso a
+  gioco spento e a gioco aperto, il riacquisto, l'elenco vuoto e la mancanza di rete.
+- **Sempre**: una lezione può scrivere «fatto» solo dopo aver aperto la prova e letto lì la riga che lo controlla.
 - **Sempre**: per ogni cosa a pagamento la prova finisce quando si usa la cosa comprata, non quando il pagamento riesce.
-- **Resta scoperto**: questi acquisti sono simulati. Almeno uno vero, su un telefono vero, va fatto prima di pubblicare
-  (scritto in `docs/pubblicare.md`).
+- **Resta scoperto**: questi acquisti sono simulati. Almeno uno vero, con il suo rimborso, va fatto su un telefono vero prima
+  di pubblicare (scritto in `docs/pubblicare.md`).

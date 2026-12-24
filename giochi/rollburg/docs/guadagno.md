@@ -48,7 +48,7 @@ Chi pubblica i propri numeri di solito ha avuto una vetrina o un pubblico: lo sc
 
 Chi compra non diventa più forte. Nel Viaggio il rivale ha sempre tante facce forgiate quante chi gioca; nella Fucina i dadi sono gli stessi per entrambi.
 
-Un rimborso su iPhone richiude il gioco. Su Android no: Google toglie l'acquisto dall'elenco, ma un elenco vuoto capita anche a chi ha solo cambiato account, e nel dubbio il gioco resta aperto. È una perdita piccola, scelta apposta.
+Un rimborso su iPhone richiude il gioco (per ora provato solo con uno store finto: va rifatto con un acquisto di prova). Su Android no: Google toglie l'acquisto dall'elenco, ma un elenco vuoto capita anche a chi ha solo cambiato account, e nel dubbio il gioco resta aperto. È una perdita piccola, scelta apposta.
 
 ## Che cosa non c'è, e perché
 - **Pubblicità.** Con soli video facoltativi varrebbe circa 6 € ogni 1.000 download (stima nostra), e [Google paga da 70 € in su](https://support.google.com/admob/answer/2772208?hl=en): servirebbero quasi 12.000 download per il primo pagamento. In cambio chiede una finestra di consenso, un sito e il permesso di tracciamento. Si può riconsiderare sopra i 10.000 download.

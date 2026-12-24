@@ -3,7 +3,7 @@
   const dici = (...a) => console.log('PROVA ' + a.join(' ')), dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), errori = [];
   const problema = (s) => { errori.push(s); dici('PROBLEMA', s); }, controlla = (ok, che) => (ok ? dici('sì', che) : problema(che));
   addEventListener('error', (e) => problema('errore nella pagina: ' + e.message + ' ' + (e.filename || '') + ':' + e.lineno)); addEventListener('unhandledrejection', (e) => problema('promessa caduta: ' + (e.reason?.stack || e.reason)));
-  const foto = async (n) => { dici('FOTO', n, Date.now()); await dormi(9000); }; // da fuori si fotografa di continuo: poi si tiene lo scatto caduto in questi nove secondi
+  const grande = innerWidth > 700; let posa = grande ? 60000 : 32000; const foto = async (n) => { dici('FOTO', n, Date.now(), posa); await dormi(posa); posa = grande ? 45000 : 22000; }; // da fuori si fotografa di continuo e poi si tiene lo scatto caduto tutto dentro la posa: sul simulatore uno scatto dura da 2 a 10 secondi, sull'iPad fino a 20, e i primi dopo l'apertura sono i più lenti
   const aspetta = async (f, che, s = 60) => { for (let i = 0; i < s * 4; i++) { try { if (f()) return true; } catch { /* non ancora */ } await dormi(250); } problema('aspettavo: ' + che); return false; };
   const premi = (sel, testo) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null && (!testo || x.textContent.includes(testo))); if (!e) return problema('tasto non trovato: ' + (testo || sel)); e.click(); };
   const dito = (tipo, x, y) => document.getElementById('campo').dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: tipo === 'pointerup' ? 0 : 1 }));
@@ -16,7 +16,7 @@
   (async () => {
     if (!(await aspetta(() => document.documentElement.dataset.pronto === '1', 'il gioco è pronto'))) return dici('fine: 1 problema');
     const { S, M } = __gioco, C = globalThis.Capacitor, gl = document.createElement('canvas').getContext('webgl2'), bordo = (l) => { const e = document.createElement('i'); e.style.cssText = `position:fixed;height:env(safe-area-inset-${l})`; document.body.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; };
-    dici('telefono', C?.getPlatform?.(), innerWidth + 'x' + innerHeight, 'punti', devicePixelRatio, 'bordi', bordo('top'), bordo('bottom'), 'grafica', gl ? 'webgl2' : 'NO', 'parti', Object.keys(C?.Plugins || {}).join(','));
+    dici('telefono', C?.getPlatform?.(), innerWidth + 'x' + innerHeight, 'punti', devicePixelRatio, 'bordi', ['top', 'right', 'bottom', 'left'].map(bordo).join(' '), document.documentElement.hasAttribute('data-foro') ? 'ora e segnale nascosti' : '', 'grafica', gl ? 'webgl2' : 'NO', 'parti', Object.keys(C?.Plugins || {}).join(','));
     if (M.partita && M.volteProva) { // seconda apertura: la partita di prima è ancora qui?
       controlla(M.partita.mosse.length === M.volteProva, `chiudendo e riaprendo la partita è ancora lì (${M.partita.mosse.length} mosse)`); premi('.piede .primo'); await aspetta(() => __gioco.tavolo.fase === 'mia', 'la partita riprende'); await dormi(1500); await foto('08-ripresa');
       __gioco.scena.fretta = 25; for (let g = 0; g < 14 && __gioco.tavolo.fase !== 'finita'; g++) await turno(); await aspetta(() => document.querySelector('.foglio .tabellone'), 'la partita finisce'); await dormi(3000); await foto('09-fine'); M.volteProva = 0;

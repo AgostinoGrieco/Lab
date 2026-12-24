@@ -2,6 +2,7 @@
 // Le scorciatoie servono solo per arrivare in fretta a una situazione (una partita a metà, un salvataggio rovinato).
 // Uso: npm run build && npm run prove            tutte, tre alla volta
 //      node prove/viaggio.mjs                    una sola; le foto finiscono in prove/foto/
+//      LENTO=4 npm run prove                    su una macchina lenta: aspetta quattro volte tanto prima di dire che è rotto. Se una prova passa solo così, prima si guarda se il difetto è nel gioco
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
@@ -17,23 +18,23 @@ export const sorgente = (f) => import(new URL('../src/' + f, import.meta.url));
 // la pagina arriva da un piccolo server locale, come nell'app: aperta come file il browser ne perde la memoria quando si ricarica
 const html = readFileSync(PAGINA), server = createServer((q, r) => { if (q.url === '/') r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html); else r.writeHead(204).end(); }), casa = new Promise((ok) => server.listen(0, '127.0.0.1', () => { server.unref(); ok(`http://localhost:${server.address().port}/`); }));
 
-let browser, falliti = 0, fatti = 0;
+let browser, falliti = 0, fatti = 0; const LENTO = Number(process.env.LENTO) || 1;
 export const ok = (si, che) => { fatti++; if (!si) falliti++; console.log((si ? 'ok      ' : 'FALLITO ') + che); return !!si; };
 // un caso che si rompe non ferma gli altri. SOLO=parola ne fa girare uno
 export async function caso(nome, fn) {
   if (process.env.SOLO && !nome.includes(process.env.SOLO)) return; const t0 = Date.now(); console.log('--- ' + nome); let t;
-  try { await Promise.race([fn(), new Promise((_, no) => { t = setTimeout(() => no(new Error('più di 100 secondi')), 100000); })]); } catch (e) { ok(false, `${nome}: ${String(e.message).split('\n').slice(0, 4).join(' ')}`); } clearTimeout(t); console.log(`    ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  try { await Promise.race([fn(), new Promise((_, no) => { t = setTimeout(() => no(new Error(`più di ${100 * LENTO} secondi`)), 100000 * LENTO); })]); } catch (e) { ok(false, `${nome}: ${String(e.message).split('\n').slice(0, 4).join(' ')}`); } clearTimeout(t); console.log(`    ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 export async function fine() { await browser?.close(); console.log(`${fatti} controlli, ${falliti} falliti`); process.exit(falliti ? 1 : 0); }
 
 export async function apri({ w = 412, h = 880, d = 1, lingua = 'it', dati = {}, prima, arg, orologio, pronto = '1', tieni = false } = {}) {
   browser ||= await chromium.launch({ channel: intero ? undefined : 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, hasTouch: true, isMobile: true, locale: lingua === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
+  const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, hasTouch: true, isMobile: true, locale: lingua === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(), errori = []; if (LENTO > 1) { const f = p.waitForFunction.bind(p), s = p.waitForSelector.bind(p), tempo = (o) => ({ ...o, timeout: (o?.timeout ?? 30000) * LENTO }); p.waitForFunction = (g, a, o) => f(g, a, tempo(o)); p.waitForSelector = (q, o) => s(q, tempo(o)); } p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
   await p.addInitScript(([k, x, tieni]) => { if (!tieni || !localStorage.getItem(k)) localStorage.setItem(k, x); }, ['rollburg-1', JSON.stringify({ v: 1, lezioni: 9, suoni: false, ...dati }), tieni]); if (prima) await p.addInitScript(prima, arg); if (orologio) await c.clock.install({ time: orologio });
   const x = { p, c, errori,
     pronta: () => p.waitForFunction((s) => document.documentElement.dataset.pronto === s, pronto, { timeout: 40000 }),
     // ferma: aspetta che fogli e pagine abbiano finito di entrare
-    dorme: (ms) => p.waitForTimeout(ms), ferma: () => p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)))),
+    dorme: (ms) => p.waitForTimeout(ms * Math.min(2, LENTO)), ferma: () => p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)))),
     gioco: (f, a) => p.evaluate(f, a),
     foto: (n) => p.screenshot({ path: `${FOTO}${n}.png` }),
     foglio: () => p.evaluate(() => [...document.querySelectorAll('.foglio')].filter((e) => e.offsetParent).map((e) => e.innerText.replace(/\n+/g, ' | ')).at(-1) || ''),

@@ -28,7 +28,7 @@ S.lezione = (i = 0) => {
     misurato: () => { if (!mano.isConnected) return; const a = app.scena.proietta(L.dito[0], 0.4), b = app.scena.proietta(L.dito[1], 0.3); Object.assign(mano.style, { left: a.x + 'px', top: a.y + 'px' }); mano.style.setProperty('--dx', b.x - a.x + 'px'); mano.style.setProperty('--dy', b.y - a.y + 'px'); }, // anche quando il telefono gira o si apre
     mossa: (e) => { mano.remove(); if (L.poi) { e.cfg.testo = t(L.poi); e.dici(e.cfg.testo); } },
   });
-  const salto = bottone('salto', t('saltaLez'), clic(() => { M.lezioni = 9; S.inizio(); })); app.enigma.radice.querySelector('.salto')?.remove(); app.enigma.radice.append(salto);
+  const salto = bottone('salto', t('saltaLez'), clic(() => { M.lezioni = 9; S.inizio(); })); app.enigma.radice.querySelector('.salto')?.remove(); app.enigma.radice.append(salto); app.enigma.misura(); app.enigma.cfg?.misurato?.();
 };
 S.dopoLezione = (i) => { M.lezioni = Math.max(M.lezioni, i + 1); app.enigma.radice.querySelector('.salto')?.remove(); app.enigma.radice.querySelector('.mano')?.remove(); if (i + 1 < LEZIONI.length) return S.lezione(i + 1); if (M.lezioni === 9) return S.inizio(); S.primaPartita(); }; // 9: la prima partita l'ha già fatta, era un ripasso
 S.primaPartita = () => apriFoglio([h('h2', {}, t('primaPartita')), h('p', {}, t('primaPartitaT', PRIMA.giri)), bottone('primo.pieno', t('comincio'), clic(() => { const s = seme(); apriTavolo(app.tavolo, { tipo: 'prima', livello: 1, seme: s, ambiente: 'prato', def: terraDaSeme(s, PRIMA) }); }))], { velo: false, chiudibile: false });

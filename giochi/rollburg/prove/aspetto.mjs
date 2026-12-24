@@ -11,4 +11,15 @@ void FOTO; const misure = scelte.length ? scelte : MISURE, uno = async (m, lingu
   if (!male) ok(true, `${m} ${lingua} ${stato}: ${Object.keys(VISTE).length} viste a posto`); await x.chiudi();
 });
 for (const m of misure) { await uno(m, 'it', 'avanti'); if (['344x882', '360x640', '780x360', '320x568'].includes(m)) await uno(m, 'en', 'tutto'); }
+// iPhone pieghevole, misure lette sul simulatore. Da chiuso ora e segnale stanno sopra il gioco: si nascondono, e in alto si gira al largo della fotocamera. Da aperto tornano.
+if (!scelte.length) await caso('iPhone pieghevole', async () => {
+  const iphone = () => { const via = (globalThis.__barre = []); globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { SystemBars: { hide: async (o) => { via.push('nascoste ' + o.bar); }, show: async (o) => { via.push('mostrate ' + o.bar); } } } }; };
+  const x = await apri({ w: 466, h: 678, dati: STATI.avanti, prima: iphone }), cdp = await x.c.newCDPSession(x.p), bordi = (top, right, bottom) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left: 0, leftMax: 0 } });
+  await bordi(0, 84, 34); await x.p.reload(); await x.pronta(); await x.dorme(1200); ok((await x.gioco(() => __barre.join())) === 'nascoste StatusBar', 'chiuso: ora e segnale nascosti una volta sola'); await x.corri(); const male = [];
+  // la fotocamera sta fra 399 e 437 punti da sinistra e fra 29 e 66 dall'alto: lì non deve esserci niente da leggere o da premere
+  const sotto = () => x.gioco(() => [...document.querySelectorAll('button, h1, h2, h3, p, .tabella, .punti')].filter((e) => { const b = e.getBoundingClientRect(); return e.offsetParent && b.width && b.right > 397 && b.left < 439 && b.bottom > 27 && b.top < 68 && (e.matches('button') || e.innerText.trim() && (() => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].some((q) => q.right > 397 && q.left < 439 && q.bottom > 27 && q.top < 68); })()); }).map((e) => e.innerText.trim().slice(0, 20) || e.getAttribute('aria-label')));
+  for (const [nome, vai] of [...Object.entries(VISTE), ['partita', (S) => S.giocaTerra(0, 5)], ['pausa', (S) => S.pausa()], ['lezione', (S) => S.lezione(0)]]) { await x.p.evaluate(`(${vai})(__gioco.S)`); await x.dorme(['viaggio', 'partita'].includes(nome) ? 700 : 100); await x.ferma(); for (const g of [...(await guasti(x.p)), ...(await sotto()).map((e) => 'sotto la fotocamera: ' + e)]) male.push(`${nome}: ${g}`); if (process.env.FOTO) { await x.piano(); await x.dorme(200); await x.foto(`duo-${nome}`); await x.corri(); } }
+  ok(!male.length, 'chiuso: ' + (male.length ? male.slice(0, 8).join('; ') : 'ogni vista a posto, niente sotto la fotocamera'));
+  await bordi(24, 0, 24); await x.p.setViewportSize({ width: 669, height: 951 }); await x.dorme(900); ok((await x.gioco(() => __barre.at(-1))) === 'mostrate StatusBar' && !(await x.gioco(() => document.documentElement.hasAttribute('data-foro'))), 'aperto: ora e segnale tornano'); await x.chiudi();
+});
 await fine();

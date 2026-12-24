@@ -15,18 +15,23 @@ export const valida = (x) => x?.productIdentifier === ARTICOLO && !x.revocationD
 // perché un acquisto non è andato: Google lo scrive nel codice («USER_CANCELED»), Apple nel messaggio («User cancelled»)
 export function motivo(e) { const s = `${e?.code ?? ''} ${e?.message ?? e}`.toLowerCase(); return /cancel|annull/.test(s) ? 'annullato' : /pending/.test(s) ? 'sospeso' : /already/.test(s) ? 'mio' : 'errore'; }
 // appena è suo si vede: la pagina aperta si ridisegna senza lucchetti
-function dai(si) { if (si && !M.sbloccato) { M.sbloccato = true; salva(true); if (!app.pagina?.matches('.inizio')) rifaiPagina(); } return M.sbloccato; }
+const ridisegna = () => { salva(true); if (!app.pagina?.matches('.inizio')) rifaiPagina(); };
+function dai(si) { if (si && !M.sbloccato) { M.sbloccato = true; ridisegna(); } return M.sbloccato; }
 const elenco = async () => (await P().getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true })).purchases || [];
 async function chiediPrezzo() { // si richiede a ogni apertura del foglio: all'avvio poteva mancare la rete
   const N = P(); if (!N || prezzo) return; try { const { products } = await N.getProducts({ productIdentifiers: [ARTICOLO], productType: 'inapp' }); prezzo = products?.find((x) => x.identifier === ARTICOLO)?.priceString || ''; scriviPrezzo?.(); } catch { /* senza prezzo il pulsante lo tace: lo dice lo store prima di far pagare */ }
 }
 
-// All'avvio chi ha già comprato ritrova tutto senza premere niente. Un rimborso: Apple lo segna con la data e il gioco si richiude;
-// Google toglie l'acquisto dall'elenco, ma un elenco vuoto capita anche a chi ha solo cambiato account, e nel dubbio resta aperto.
+// Un rimborso. Apple toglie l'acquisto da quelli attivi, e solo nella storia completa lo segna con la data: lì si va a vedere, e il gioco si richiude.
+// Google lo toglie e basta, ma un elenco vuoto capita anche a chi ha solo cambiato account: nel dubbio il gioco resta aperto.
+const reso = (x) => x?.productIdentifier === ARTICOLO && !!x.revocationDate;
+async function forseReso() { if (!M.sbloccato || (await elenco()).some(valida)) return; const tutti = (await P().getPurchases({ productType: 'inapp', onlyCurrentEntitlements: false })).purchases || []; if (tutti.some(reso) && !tutti.some(valida)) { M.sbloccato = false; ridisegna(); } }
+
+// All'avvio chi ha già comprato ritrova tutto senza premere niente.
 export async function avviaNegozio() {
   const N = P(); if (!N) return; try {
-    N.addListener?.('transactionUpdated', (x) => { if (valida(x)) { dai(true); if (stato === 'sospeso') { stato = 'fermo'; S.negozio(); } } });
-    const L = await elenco(); if (L.some(valida)) dai(true); else if (M.sbloccato && L.some((x) => x.productIdentifier === ARTICOLO && x.revocationDate)) { M.sbloccato = false; salva(true); }
+    N.addListener?.('transactionUpdated', (x) => { if (valida(x)) { dai(true); if (stato === 'sospeso') { stato = 'fermo'; S.negozio(); } } else if (reso(x)) forseReso().catch(() => {}); });
+    if ((await elenco()).some(valida)) dai(true); else await forseReso();
   } catch { /* senza rete il gioco resta come l'ultima volta */ } chiediPrezzo();
 }
 export async function compra() {
