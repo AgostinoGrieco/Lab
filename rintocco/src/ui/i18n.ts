@@ -1,13 +1,14 @@
-// Tutti i testi del gioco, in italiano e in inglese. {x} = valore inserito al momento.
+// Tutti i testi del gioco, in italiano e in inglese. {n} = valore inserito al momento; {n|uno|molti} = la parola giusta per quel numero, dove # è il numero stesso.
 import { BELLS } from '../core/bells.ts'
 import { CHARMS } from '../core/charms.ts'
 import type { Goal } from '../core/meta.ts'
 import { FOG_LIMIT } from '../core/ring.ts'
+import { rulesFor } from '../core/run.ts'
 import type { TowerId } from '../core/tower.ts'
 import type { BellKind, CharmId, OmenId, Pull } from '../core/types.ts'
 
 export type Lang = 'it' | 'en'
-type Both = [it: string, en: string]
+export type Both = readonly [it: string, en: string]
 type Named = [name: Both, text: Both]
 
 const B = BELLS, C = CHARMS
@@ -23,13 +24,13 @@ export const BELL_TEXT: Record<BellKind, Named> = {
   hermit: [['Eremita', 'Hermit'], [`Vale ${B.hermit.k} se non ha campane accanto, altrimenti ${B.hermit.value}. Suono a 2 passi.`, `Worth ${B.hermit.k} with no bells next to it, otherwise ${B.hermit.value}. Reaches 2 steps.`]],
   choir: [['Corista', 'Chorister'], [`Vale ${B.choir.k} per ogni campana appesa col suo stesso numero, lei compresa.`, `Worth ${B.choir.k} for each bell in the tower with its number, itself included.`]],
   echo: [['Eco', 'Echo'], [`Vale ${B.echo.value}. La campana dopo di lei suona due volte.`, `Worth ${B.echo.value}. The bell after it rings twice.`]],
-  fork: [['Diapason', 'Tuning Fork'], [`Vale ${B.fork.value}. Arrivarci è sempre una salita, e lo è anche ripartirne.`, `Worth ${B.fork.value}. Reaching it always counts as a climb, and so does leaving it.`]],
+  fork: [['Diapason', 'Tuning Fork'], [`Vale ${B.fork.value}. Arrivarci da un’altra campana è sempre una salita, e lo è anche ripartirne.`, `Worth ${B.fork.value}. Reaching it from another bell always counts as a climb, and so does leaving it.`]],
   hour: [['Campana delle ore', 'Hour Bell'], [`Vale ${B.hour.k} per ogni ora passata, compresa questa.`, `Worth ${B.hour.k} for every hour so far, this one included.`]],
   crystal: [['Cristallo', 'Crystal'], [`Vale ${B.crystal.value}. +1 al moltiplicatore ogni ${B.crystal.k} rintocchi già suonati.`, `Worth ${B.crystal.value}. +1 multiplier for every ${B.crystal.k} rings before it.`]],
   twin: [['Gemelle', 'Twins'], [`Valgono ${B.twin.value}. Il suono si divide e prosegue in due direzioni.`, `Worth ${B.twin.value}. The sound splits and goes two ways.`]],
   chimes: [['Tubolari', 'Chimes'], [`Valgono ${B.chimes.value}. Fanno suonare tutta la loro fila, in ordine di numero.`, `Worth ${B.chimes.value}. Ring their whole row, in number order.`]],
   bowl: [['Ciotola', 'Singing Bowl'], [`Vale ${B.bowl.value}. Le campane dopo di lei valgono +${B.bowl.k}.`, `Worth ${B.bowl.value}. Every bell after it is worth +${B.bowl.k}.`]],
-  alarm: [['Sveglia', 'Alarm Clock'], [`Vale ${B.alarm.value}. Fa risuonare le campane accanto che hanno già suonato.`, `Worth ${B.alarm.value}. Lets the bells next to it ring once more.`]],
+  alarm: [['Sveglia', 'Alarm Clock'], [`Vale ${B.alarm.value}. Le campane accanto che hanno già suonato possono suonare ancora, se il suono ci ripassa.`, `Worth ${B.alarm.value}. Bells next to it that have already rung can ring again, if the sound comes back to them.`]],
   musicbox: [['Carillon', 'Music Box'], [`Vale ${B.musicbox.value}. Il suono salta al numero subito più alto, ovunque sia. Se contano le discese, a quello subito più basso.`, `Worth ${B.musicbox.value}. The sound jumps to the next higher number, wherever it is. If drops count, to the next lower one.`]],
   gong: [['Gong', 'Gong'], [`Vale ${B.gong.value} e raddoppia il moltiplicatore. Poi il suono si ferma.`, `Worth ${B.gong.value} and doubles the multiplier. Then the sound stops.`]],
   cracked: [['Crepata', 'Cracked Bell'], [`Vale ${B.cracked.value} e raddoppia il moltiplicatore. Si rompe dopo ${B.cracked.k} rintocchi.`, `Worth ${B.cracked.value} and doubles the multiplier. Breaks after ${B.cracked.k} rings.`]],
@@ -97,8 +98,8 @@ export const GOAL_TEXT: Record<Goal['type'], Both> = {
   chain: ['{n} rintocchi con una corda', '{n} rings from one rope'],
   mult: ['Porta il moltiplicatore a ×{n}', 'Reach a ×{n} multiplier'],
   score: ['Segna {n} con una corda', 'Score {n} with one rope'],
-  melt: ['Fondila', 'Melt it'],
-  dawn: ['Vedi l’alba {n} volte', 'See the dawn {n} times'],
+  melt: ['Fondi {n} campane in una notte', 'Melt {n} bells in one night'],
+  dawn: ['{n|Vedi l’alba|Vedi l’alba # volte}', '{n|See the dawn|See the dawn # times}'],
   bronze: ['Tieni {n} bronzi in tasca', 'Hold {n} bronze'],
   fall: ['Fai suonare {n} numeri in discesa di fila', 'Ring {n} numbers going down in a row'],
   hung: ['Appendi {n} campane insieme', 'Have {n} bells in the tower'],
@@ -106,37 +107,38 @@ export const GOAL_TEXT: Record<Goal['type'], Both> = {
   onerope: ['In una notte supera {n} ore con una corda sola', 'Clear {n} hours with a single rope in one night'],
   kinds: ['Suona {n} tipi diversi di campana con una corda', 'Ring {n} different kinds of bell with one rope'],
   split: ['Dividi il suono {n} volte con una corda', 'Split the sound {n} times with one rope'],
-  few: ['Dall’ora 4: supera il traguardo con al massimo {n} campane', 'From hour 4: clear the target with at most {n} bells'],
+  few: ['Dall’ora 4: supera il traguardo con una corda che suona al massimo {n} campane', 'From hour 4: clear the target with a rope that rings at most {n} bells'],
 }
 
-const UI = {
+export const UI = {
   tagline: ['Appendi le campane. Tira la corda.\nAccendi la città.', 'Hang the bells. Pull the rope.\nLight up the town.'],
   play: ['Gioca', 'Play'], resume: ['Riprendi', 'Continue'], newNight: ['Nuova notte', 'New night'],
   daily: ['Notte del giorno', 'Daily night'], dailySub: ['Uguale per tutti, solo oggi', 'The same for everyone, today only'],
   dailyDone: ['Oggi: ora {h} · {s}', 'Today: hour {h} · {s}'], dailyDawn: ['Oggi: alba! · {s}', 'Today: dawn! · {s}'],
   collection: ['Collezione', 'Collection'], settings: ['Impostazioni', 'Settings'], howto: ['Come si gioca', 'How to play'],
   hour: ['Ora {h}', 'Hour {h}'], hourOf: ['Ora {h} di 12', 'Hour {h} of 12'], beyond: ['Ora {h} · oltre l’alba', 'Hour {h} · past dawn'],
-  target: ['Traguardo', 'Target'], moves: ['{n} mosse', '{n} moves'], move1: ['1 mossa', '1 move'], moves0: ['Mosse finite', 'No moves left'], movesStuck: ['Bloccate', 'Stuck'],
+  target: ['Traguardo', 'Target'], moves0: ['Mosse finite', 'No moves left'], movesStuck: ['Bloccate', 'Stuck'],
   movesTitle: ['Mosse', 'Moves'], movesText: ['Quante campane appese puoi ancora spostare gratis in quest’ora. Poi ogni spostamento costa 1 bronzo.', 'How many bells in the tower you can still move for free this hour. After that, each move costs 1 bronze.'],
   bronzeText: ['Compra altre campane, cambia l’offerta, ritocca un numero o tira di nuovo una corda. Arriva alla fine di ogni ora: di più se avanzi delle corde.', 'Buys more bells, rerolls the offer, changes a number or pulls a rope again. You earn it at the end of each hour: more if you have ropes to spare.'],
   peek: ['Guarda la torre', 'Look at the tower'], unpeek: ['Torna alla scelta', 'Back to the choice'],
   bronze: ['Bronzo', 'Bronze'], free: ['gratis', 'free'], fresh: ['nuova', 'new'],
   skip: ['Salta', 'Skip'], reroll: ['Cambia', 'Reroll'], undo: ['Annulla', 'Undo'],
-  plan: ['{n} rintocchi', '{n} rings'], climbs: ['{m} salite', '{m} climbs'], climb1: ['1 salita', '1 climb'], drops: ['{m} discese', '{m} drops'], drop1: ['1 discesa', '1 drop'], plan1: ['1 rintocco', '1 ring'], planNone: ['Da qui il suono non arriva a nessuna campana', 'From here the sound reaches no bell'],
+  plan: ['{n} {n|rintocco|rintocchi}', '{n} {n|ring|rings}'], climbs: ['{m} {m|salita|salite}', '{m} {m|climb|climbs}'], drops: ['{m} {m|discesa|discese}', '{m} {m|drop|drops}'], planNone: ['Da qui il suono non arriva a nessuna campana', 'From here the sound reaches no bell'],
   chooseFirst: ['Prima appendi una campana, oppure salta', 'Hang a bell first, or skip'], skipNone: ['La campana di quest’ora è già a posto', 'This hour’s bell is already settled'], endHere: ['Finisci', 'Finish'],
   noRope: ['Questa corda non c’è', 'This rope is gone'], noBronze: ['Non hai abbastanza bronzo', 'Not enough bronze'], keepRope: ['Tieni 4 bronzi per tirare di nuovo una corda', 'Keep 4 bronze to pull a rope again'],
-  again: ['Si può tirare di nuovo per 4 bronzi', 'Can be pulled again for 4 bronze'], againNo: ['Per tirarla di nuovo servono 4 bronzi', 'Pulling it again takes 4 bronze'], againDrag: ['Trascinala giù per tirarla di nuovo: 4 bronzi', 'Drag it down to pull it again: 4 bronze'], pullCost: ['{n} bronzi', '{n} bronze'],
-  short: ['Così arrivi a {a} su {b}', 'This gets you to {a} of {b}'], shortMove: ['Hai ancora 1 mossa', '1 move left'], shortMoves: ['Hai ancora {n} mosse', '{n} moves left'],
-  meltOne: ['Fondi 1 campana per un’altra corda', 'Melt 1 bell for one more rope'], meltMore: ['Fondi {n} campane per un’altra corda', 'Melt {n} bells for one more rope'],
-  stranded1: ['Mancano {n} punti, ma puoi ancora farcela: tocca una campana che serve poco e fondila. Avrai il bronzo per un’altra corda.', '{n} points short, but you can still make it: tap a bell you can do without and melt it. That buys one more rope.'],
-  stranded: ['Mancano {n} punti, ma puoi ancora farcela: tocca le campane che servono poco e fondine {k}. Avrai il bronzo per un’altra corda.', '{n} points short, but you can still make it: tap bells you can do without and melt {k} of them. That buys one more rope.'],
+  again: ['Si può tirare di nuovo per 4 bronzi', 'Can be pulled again for 4 bronze'], againNo: ['Per tirarla di nuovo servono 4 bronzi', 'Pulling it again takes 4 bronze'], againDrag: ['Trascinala giù per tirarla di nuovo: 4 bronzi', 'Drag it down to pull it again: 4 bronze'], pullCost: ['costa {n} {n|bronzo|bronzi}', 'costs {n} bronze'],
+  short: ['Così arrivi a {a} su {b}', 'This gets you to {a} of {b}'], shortMoves: ['Hai ancora {n} {n|mossa|mosse}', '{n} {n|move|moves} left'],
+  meltMore: ['Fondi {n} {n|campana|campane} per un’altra corda', 'Melt {n} {n|bell|bells} for one more rope'],
+  stranded: ['{n|Manca 1 punto|Mancano # punti}, ma puoi ancora farcela: tocca {k|una campana che serve poco e fondila|le campane che servono poco e fondine #}. Avrai il bronzo per un’altra corda.', '{n|1 point|# points} short, but you can still make it: tap {k|a bell you can do without and melt it|bells you can do without and melt # of them}. That buys one more rope.'],
+  strandedMove: ['{n|Manca 1 punto|Mancano # punti}, ma puoi ancora farcela: tocca {k|una campana che serve poco e fondila|le campane che servono poco e fondine #}, poi sposta le altre con le mosse gratis. Avrai il bronzo per un’altra corda.', '{n|1 point|# points} short, but you can still make it: tap {k|a bell you can do without and melt it|bells you can do without and melt # of them}, then use your free moves on the others. That buys one more rope.'],
+  outOfReach: ['Con le campane messe così non basta più.', 'With the bells like this it’s no longer enough.'], undoOrEnd: ['Annulla, oppure finisci qui', 'Undo, or finish here'], justEnd: ['Puoi finire qui la notte', 'You can finish the night here'],
   replaces: ['Quella appesa si fonde: +1 bronzo', 'The old bell melts: +1 bronze'], swaps: ['Si scambiano di posto', 'They trade places'],
-  tuneUp: ['Numero +1', 'Number +1'], tuneDown: ['Numero −1', 'Number −1'], melt: ['Fondi', 'Melt'], number: ['Numero {n}', 'Number {n}'], grown: ['cresciuta di {n}', 'grown by {n}'], left: ['ancora {n} rintocchi', '{n} rings left'],
-  now: ['Ora vale {n}', 'Worth {n} now'], steps: ['suono a {n} passi', 'reach {n}'], step1: ['suono a 1 passo', 'reach 1'],
-  cleared: ['Traguardo superato!', 'Target reached!'], oneRope: ['Con una corda sola!', 'With a single rope!'], pay: ['+{n} bronzi', '+{n} bronze'], spare: ['{n} corde avanzate', '{n} ropes to spare'], spare1: ['1 corda avanzata', '1 rope to spare'],
+  tuneUp: ['Numero +1', 'Number +1'], tuneDown: ['Numero −1', 'Number −1'], melt: ['Fondi', 'Melt'], number: ['Numero {n}', 'Number {n}'], grown: ['cresciuta di {n}', 'grown by {n}'], left: ['ancora {n} {n|rintocco|rintocchi}', '{n} {n|ring|rings} left'],
+  now: ['Ora vale {n}', 'Worth {n} now'], steps: ['suono a {n} {n|passo|passi}', 'reach {n}'],
+  cleared: ['Traguardo superato!', 'Target reached!'], oneRope: ['Con una corda sola!', 'With a single rope!'], pay: ['+{n} {n|bronzo|bronzi}', '+{n} bronze'], spare: ['{n} {n|corda avanzata|corde avanzate}', '{n} {n|rope|ropes} to spare'],
   pickCharm: ['Scegli un talismano', 'Choose a charm'], takeIt: ['Prendi', 'Take'], pickSub: ['Resta con te fino alla fine della notte', 'It stays with you all night'],
   omenNow: ['Imprevisto', 'Omen'], omenSoon: ['Fra {n} ore', 'In {n} hours'], omenNext: ['Prossima ora', 'Next hour'], omenEase: ['In cambio il traguardo è più basso.', 'In exchange, the target is lower.'], ok: ['Va bene', 'All right'],
-  lost: ['La notte finisce qui', 'The night ends here'], lostSub: ['Ora {h}: mancavano {n} punti.', 'Hour {h}: {n} points short.'],
+  lost: ['La notte finisce qui', 'The night ends here'], lostSub: ['Ora {h}: {n|mancava 1 punto|mancavano # punti}.', 'Hour {h}: {n|1 point|# points} short.'],
   lessonMoves: ['Avevi ancora mosse gratis: prima di tirare, sposta le campane per mettere i numeri in ordine.', 'You still had free moves: before you pull, move bells to put the numbers in order.'],
   lessonClimb: ['Il grosso dei punti arriva dalle salite: metti i numeri in ordine lungo il percorso, 1, 2, 3, 4, 5.', 'Most of the points come from climbs: line the numbers up along the path, 1, 2, 3, 4, 5.'],
   lessonMix: ['Cerca campane e talismani che si aiutano a vicenda: è lì che il moltiplicatore prende il volo.', 'Look for bells and charms that help each other: that’s when the multiplier takes off.'],
@@ -159,6 +161,7 @@ const UI = {
   tipPull: ['Ora trascina giù la corda. Vanno bene anche due tocchi veloci.', 'Now drag the rope down. A quick double tap works too.'],
   tipClimb: ['Il moltiplicatore cresce ogni volta che il numero sale lungo il percorso. Metti i numeri in ordine: 1, 2, 3…', 'The multiplier grows every time the number goes up along the path. Line the numbers up: 1, 2, 3…'],
   tipRopes: ['Non basta ancora, ma hai altre corde. Ognuna parte da un punto diverso: toccala per vedere il percorso.', 'Not enough yet, but you have more ropes. Each starts somewhere else: tap one to see its path.'],
+  tipPaid: ['{n|Manca 1 punto|Mancano # punti} e le corde gratis sono finite. Trascina giù una corda per tirarla di nuovo: costa 4 bronzi.', '{n|1 point|# points} short, and no free ropes left. Drag a rope down to pull it again: it costs 4 bronze.'],
   tipMove: ['Puoi trascinare anche le campane già appese. Le prime mosse di ogni ora sono gratis.', 'You can drag bells that are already in the tower, too. The first moves of each hour are free.'],
   tipTap: ['Tocca una campana appesa per cambiarle il numero o per fonderla.', 'Tap a bell in the tower to change its number or melt it.'],
   tipBronze: ['Con il bronzo compri altre campane, cambi l’offerta, ritocchi un numero o tiri di nuovo una corda.', 'Bronze buys more bells, rerolls the offer, changes a number or pulls a rope again.'],
@@ -175,7 +178,7 @@ const UI = {
   trick5: ['Finite le corde, se il traguardo è a portata puoi fondere campane per tirarne ancora una.', 'Out of ropes? If the target is within reach, you can melt bells to pull one more.'],
   on: ['sì', 'on'], off: ['no', 'off'], close: ['Chiudi', 'Close'], back: ['Indietro', 'Back'], menu: ['Menù', 'Menu'],
   pullRope: ['Tira la corda {n}', 'Pull rope {n}'], place: ['Fila {r}, posto {k}', 'Row {r}, place {k}'], empty: ['vuoto', 'empty'], moveTo: ['Scegli un posto vuoto per spostarla', 'Choose an empty place to move it'],
-  heard: ['{n} rintocchi per {m}: {s} punti.', '{n} rings times {m}: {s} points.'],
+  heard: ['{n} {n|rintocco|rintocchi} per {m}: {s} {s|punto|punti}.', '{n} {n|ring|rings} times {m}: {s} {s|point|points}.'],
 } satisfies Record<string, Both>
 
 export type Key = keyof typeof UI
@@ -191,15 +194,25 @@ export function setLang(l: Lang): void {
 }
 export const systemLang = (): Lang => (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en')
 
-const fill = (s: string, v?: Record<string, string | number>) => (v ? s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? '')) : s)
+const fill = (s: string, v?: Record<string, string | number>) => (v ? s.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, k: string, one?: string, many?: string) => {
+  const x = String(v[k] ?? '')
+  return many === undefined ? x : (x === '1' ? one! : many).replace('#', x)
+}) : s)
 export const say = (b: Both, v?: Record<string, string | number>) => fill(b[lang === 'it' ? 0 : 1], v)
 export const t = (k: Key, v?: Record<string, string | number>) => say(UI[k], v)
 
 /** «5 rintocchi · 4 salite»; con «Sottosopra» si contano le discese. */
 export function planText(p: Pull, down: boolean): string {
   const n = p.rings.length, m = p.rings.filter((r) => r.climb).length
-  if (n < 2) return t(n ? 'plan1' : 'planNone')
-  return `${t('plan', { n })} · ${m === 1 ? t(down ? 'drop1' : 'climb1') : t(down ? 'drops' : 'climbs', { m })}`
+  if (n < 2) return n ? t('plan', { n }) : t('planNone')
+  return `${t('plan', { n })} · ${t(down ? 'drops' : 'climbs', { m })}`
+}
+
+/** Le regole di un livello: quelle dei livelli prima più la sua. Dei traguardi più alti vale solo l'ultimo. */
+export function levelRules(level: number): string[] {
+  const higher = (l: number) => l > 1 && rulesFor(l).target > rulesFor(l - 1).target
+  const all = Array.from({ length: level }, (_, i) => i + 1), top = all.filter(higher).at(-1)
+  return all.filter((l) => (l > 1 || level === 1) && (!higher(l) || l === top)).map((l) => say(LEVEL_TEXT[l - 1]!))
 }
 
 /** 1.248 · 12.480 · 1,25 M · 3,1 Mrd: sempre corto. */

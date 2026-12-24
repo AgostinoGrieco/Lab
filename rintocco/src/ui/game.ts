@@ -1,9 +1,9 @@
 // La schermata di gioco: barra in alto, vassoio in basso, dita sulla torre. Le regole stanno in core/, qui si gioca.
-import { bellReach } from '../core/bells.ts'
+import { bellReach, BELLS } from '../core/bells.ts'
 import { award, dawn } from '../core/meta.ts'
 import { pull, worth } from '../core/ring.ts'
 import {
-  canHang, canMove, canSpend, canTune, COST, hang, hourPay, HOURS, melt, move, moveCost, offerCost, reroll, ring, ropeCost, ROPES, rulesFor, scene, skip, stranded, surrender, takeCharm, tune, type Run,
+  canHang, canMove, canSpend, canTune, COST, hang, hopes, hourPay, HOURS, melt, move, moveCost, offerCost, reroll, rescue, ring, ropeCost, ROPES, rulesFor, scene, skip, stranded, surrender, takeCharm, tune, type Run,
 } from '../core/run.ts'
 import type { Bell } from '../core/types.ts'
 import { MAX_CHARMS } from '../core/charms.ts'
@@ -42,6 +42,7 @@ export class Game {
   private stolen = false
   private history: string[] = []
   private tipOn = ''
+  private closed = false
   private bubbleTimer = 0
   private tipTimer = 0
   /** Ultimo tocco su una corda: due tocchi rapidi la tirano, per chi non riesce a trascinare. */
@@ -71,7 +72,7 @@ export class Game {
     const status = e('div', 'status-text'), side = e('div', 'side')
     const undo = h('button', { class: 'round small undo', html: ICON.undo, 'aria-label': t('undo'), onclick: () => this.undo() })
     const tray = e('footer', 'tray', e('div', 'status', moves, status, undo), e('div', 'shelf', ...this.cards, side))
-    const info = e('div', 'info'), bubble = h('div', { class: 'bubble', onclick: () => this.hideTip() }), banner = e('div', 'banner'), hand = h('div', { class: 'hand', html: ICON.hand })
+    const info = e('div', 'info'), bubble = h('div', { class: 'bubble', onclick: () => this.hideTip(true) }), banner = e('div', 'banner'), hand = h('div', { class: 'hand', html: ICON.hand })
     this.el = e('div', 'game', hud, this.reader.el, info, bubble, banner, tray, hand)
     this.ui = { hour, dots, bronze, score, bar, target, calc, sum, mult, charms, omen, moves, board, status, undo, side, info, bubble, banner, hand, hud, tray }
     status.setAttribute('aria-live', 'polite')
@@ -164,8 +165,7 @@ export class Game {
       c.className = `card${b ? '' : ' empty'}${b && !can ? ' dear' : ''}${this.sel?.type === 'offer' && this.sel.i === i ? ' on' : ''}`
       c.setAttribute('aria-label', b ? `${say(BELL_TEXT[b.kind][0])}, ${t('number', { n: b.note })}` : t('empty'))
       c.replaceChildren(...(b ? [
-        ...(isNew && !cost ? [h('span', { class: 'new' }, t('fresh'))] : []),
-        h('span', { class: 'tag' }, cost ? h('span', { class: 'price num' }, String(cost), h('span', { class: 'coin', html: COIN })) : null, h('span', { class: 'name' }, say(BELL_TEXT[b.kind][0]))),
+        h('span', { class: 'tag' }, isNew && !cost ? h('span', { class: 'new' }, t('fresh')) : null, cost ? h('span', { class: 'price num' }, String(cost), h('span', { class: 'coin', html: COIN })) : null, h('span', { class: 'name' }, say(BELL_TEXT[b.kind][0]))),
       ] : []))
     })
     const button = (cls: string, icon: string, label: string, price: string, on: boolean, act: () => void) =>
@@ -209,13 +209,13 @@ export class Game {
     const { status } = this.ui, s = this.app.stage, p = s.plan
     let line = text
     const need = stranded(run)
-    if (!line && need) line = need === 1 ? t('meltOne') : t('meltMore', { n: need })
+    if (!line && need) line = hopes(run) ? t('meltMore', { n: need }) : this.wayOut()
     if (!line && p) {
       const cost = price(run, s.rope), free = Array.from({ length: ROPES }, (_, r) => price(run, r)).filter((c) => c === 0).length
       line = planText(p, run.omen === 'upside') + (cost > 0 && cost < Infinity ? ` · ${t('pullCost', { n: cost })}` : '')
       // Chi non ha ancora visto un'alba sa subito se l'ultima corda non basta.
       if (!this.app.profile.dawns && run.phase === 'play' && run.free < 1 && free === 1 && !cost && run.score + p.score < run.target) {
-        line = t('short', { a: num(run.score + p.score), b: num(run.target) }) + (run.moves > 0 && run.omen !== 'stiff' ? `. ${run.moves === 1 ? t('shortMove') : t('shortMoves', { n: run.moves })}` : '')
+        line = t('short', { a: num(run.score + p.score), b: num(run.target) }) + (run.moves > 0 && run.omen !== 'stiff' ? `. ${t('shortMoves', { n: run.moves })}` : '')
       }
     }
     status.textContent = line ?? ''
@@ -228,6 +228,7 @@ export class Game {
   private down(e: PointerEvent): void {
     this.lastDown = performance.now()
     if (this.press) return
+    this.stolen = false
     this.app.sound.unlock()
     if (this.busy) { this.show.hurry(); return }
     const x = e.clientX, y = e.clientY, spot = this.app.stage.spotAt(x, y), near = (e.target as Element).closest('button, .info, .bubble')
@@ -296,12 +297,12 @@ export class Game {
       return
     }
     if (p.moved || cancelled) return
-    if (p.spot?.type === 'offer') this.tapOffer(p.spot.i)
-    else if (p.spot?.type === 'hook') {
-      // Con una campana del vassoio scelta si appende solo toccando il cerchio di un gancio: gli altri tocchi chiudono.
-      if (this.sel?.type === 'offer' && !this.run.slots[p.spot.i] && s.hookNear(p.x, p.y, 0.42) !== p.spot.i) this.select(null)
-      else this.tapHook(p.spot.i)
-    } else this.select(null)
+    // Con una campana del vassoio scelta si appende solo toccando un gancio libero o il suo cerchio: gli altri tocchi a vuoto chiudono.
+    const hanging = this.sel?.type === 'offer', aim = hanging && p.spot?.type !== 'offer' ? s.hookAt(p.x, p.y) : -1
+    if (aim >= 0 && !this.run.slots[aim]) this.tapHook(aim)
+    else if (p.spot?.type === 'offer') this.tapOffer(p.spot.i)
+    else if (p.spot?.type === 'hook' && !(hanging && !this.run.slots[p.spot.i])) this.tapHook(p.spot.i)
+    else this.select(null)
   }
 
   private grab(p: Press): void {
@@ -379,7 +380,7 @@ export class Game {
 
   private hangAt(i: number, hook: number): void {
     const { run } = this, b = run.offer[i], s = this.app.stage
-    if (!b || !canHang(run, i, hook)) { this.broke(offerCost(run)); this.replan(); return }
+    if (!b || !canHang(run, i, hook)) { this.replan(); this.broke(offerCost(run)); return }
     const old = !!run.slots[hook]
     this.remember()
     hang(run, i, hook)
@@ -390,7 +391,6 @@ export class Game {
     this.app.see(b.kind)
     this.select(null)
     this.changed()
-    this.afterHang()
   }
 
   /** Dopo ogni gesto: salva, ridisegna, e via il consiglio in corso. */
@@ -399,6 +399,7 @@ export class Game {
     this.app.saveRun(this.run)
     this.refresh()
     this.lastResort()
+    this.teachPull()
   }
   /** Chiude consigli e gesti rimasti a metà. */
   private forget(): void {
@@ -445,6 +446,7 @@ export class Game {
     this.app.sound.bell(b.kind, b.kind === 'fork' ? 6 : b.note, { power: 0.5, lift: 1 })
     this.app.stage.nudge(b.id)
     touch('light')
+    if (this.tipOn === 'tap') this.hideTip()
     this.select({ type: 'hook', i })
     if (spoken) this.reader.speak(t('moveTo'))
   }
@@ -467,8 +469,8 @@ export class Game {
     const [name, text] = BELL_TEXT[b.kind], sc = scene(run), reach = bellReach(b) + (run.charms.includes('wind') && b.kind !== 'gong' ? 1 : 0)
     const facts: (Node | string)[] = []
     if (hook >= 0) facts.push(h('span', { class: 'fact strong' }, t('now', { n: num(worth(b, hook, sc)) })))
-    if (b.kind !== 'gong') facts.push(h('span', { class: 'fact' }, reach === 1 ? t('step1') : t('steps', { n: reach })))
-    if (b.kind === 'cracked') facts.push(h('span', { class: 'fact' }, t('left', { n: Math.max(0, 6 - b.rings) })))
+    if (b.kind !== 'gong') facts.push(h('span', { class: 'fact' }, t('steps', { n: reach })))
+    if (b.kind === 'cracked') facts.push(h('span', { class: 'fact' }, t('left', { n: Math.max(0, BELLS.cracked.k - b.rings) })))
     const act = (icon: string, label: string, price: string, on: boolean, go: () => void) =>
       h('button', { class: `act${on ? '' : ' off'}`, onclick: go }, h('span', { class: 'ico', html: icon }), label, h('span', { class: 'price num' }, price, h('span', { class: 'coin', html: COIN })))
     const acts = sel?.type === 'hook' ? h('div', { class: 'acts' },
@@ -482,8 +484,9 @@ export class Game {
   /** Sta sopra il vassoio; se lì coprirebbe la campana di cui parla, sale in alto. */
   private placeInfo(hook = -1): void {
     const { info } = this.ui, s = this.app.stage, low = hook >= 0 && s.center(hook)[1] + s.S * 0.5 > s.f.tray - info.offsetHeight
+    info.classList.toggle('high', low)
     info.style.top = low ? `${s.f.hud - 38}px` : 'auto'
-    info.style.bottom = low ? 'auto' : `${this.app.screen().h - s.f.tray + 2}px`
+    info.style.bottom = low ? 'auto' : `${this.app.screen().h - s.f.tray + 5}px`
   }
 
   private tune(i: number, by: 1 | -1): void {
@@ -535,7 +538,6 @@ export class Game {
     touch('light')
     this.select(null)
     this.changed()
-    this.afterHang()
   }
 
   /** Un tocco mostra dove porta la corda. Non tira e non sgrida: quello succede solo a chi prova a tirarla. */
@@ -550,11 +552,13 @@ export class Game {
     this.say()
   }
 
-  /** Corde finite e bronzo che non basta: si può ancora fondere qualche campana, o fermarsi. */
+  /** Corde finite e bronzo che non basta: si può ancora fondere qualche campana, o fermarsi. Se si fonde quella sbagliata lo dice. */
   private lastResort(): void {
-    const { run } = this, need = stranded(run)
-    if (need) this.tip('', t(need === 1 ? 'stranded1' : 'stranded', { n: num(run.target - run.score), k: need }))
+    const { run } = this, need = stranded(run), way = rescue(run)
+    if (need) this.tip('', way ? t(way.moves.length ? 'strandedMove' : 'stranded', { n: num(run.target - run.score), k: need }) : `${t('outOfReach')} ${this.wayOut()}.`)
   }
+  /** Che cosa resta da fare quando non basta più: tornare indietro, se si può, o fermarsi. */
+  private wayOut(): string { return t(this.history.length ? 'undoOrEnd' : 'justEnd') }
   private finish(): void {
     if (this.busy || !surrender(this.run)) return
     this.forget()
@@ -568,8 +572,10 @@ export class Game {
     const { run, app, ui } = this, s = app.stage, cost = ropeCost(run, i)
     if (this.busy) return
     if (cost > run.bronze) { this.refuse(i); return }
+    if (cost > 0 && !this.seen('paid')) app.profile.tips.push('paid')
     const kinds = run.slots.map((b) => b?.kind ?? 'plain'), before = { score: run.score, target: run.target, hour: run.hour, pay: 0, broken: run.omen === 'brokenrope' }
     const ghost = structuredClone(run)
+    this.hideTip(true)
     this.forget()
     this.select(null)
     const p = ring(run, i)
@@ -584,7 +590,7 @@ export class Game {
     app.saveProfile()
     s.plan = null
     s.ropes[i]!.v = -260
-    s.ropes[i]!.cost = 4
+    s.ropes[i]!.cost = COST.rope
     ui.bronze.textContent = String(ghost.bronze - cost)
     ui.undo.classList.add('hidden')
     this.say(' ')
@@ -612,7 +618,7 @@ export class Game {
         this.fill((before.score + q.score) / before.target)
       },
     })
-    if (this.run !== run) return
+    if (this.closed || this.run !== run) return
     this.reader.speak(t('heard', { n: p.rings.length, m: num(p.mult), s: num(p.score) }) + (p.cleared ? ` ${t('cleared')}` : ''))
     pop(ui.calc, 'fuse')
     await wait(app.settings.fast ? 160 : 260)
@@ -625,7 +631,7 @@ export class Game {
       if (run.phase === 'lost') await wait(700)
       else { s.rope = this.pickRope(-1); this.busy = false; this.refresh(); this.afterPull() }
     }
-    if (this.run !== run) return
+    if (this.closed || this.run !== run) return
     this.busy = false
     if (run.phase === 'won' || run.phase === 'lost') { app.end(run); return }
     if (prizes.length) app.prizes(prizes)
@@ -649,10 +655,10 @@ export class Game {
     touch('good')
     s.fireworks(before.hour % 4 === 0 ? 6 : 4)
     const left = Array.from({ length: ROPES }, (_, r) => r).filter((r) => !(before.broken && r === 1)).length - ropes
-    this.banner(ropes === 1 ? t('oneRope') : t('cleared'), before.pay ? t('pay', { n: before.pay }) + (left > 0 ? ` · ${left === 1 ? t('spare1') : t('spare', { n: left })}` : '') : '')
+    this.banner(ropes === 1 ? t('oneRope') : t('cleared'), before.pay ? t('pay', { n: before.pay }) + (left > 0 ? ` · ${t('spare', { n: left })}` : '') : '')
     for (let k = 0; k < before.pay; k++) app.sound.play('coin', { at: 0.5 + k * 0.12, step: k })
     await wait(1500)
-    if (this.run !== run || run.phase === 'won') return
+    if (this.closed || this.run !== run || run.phase === 'won') return
     this.busy = false
     if (run.phase === 'charm') { this.refreshBronze(); this.offerCharm() } else { this.refresh(); this.beginHour() }
   }
@@ -710,6 +716,7 @@ export class Game {
 
   private explain(title: string, text: string): void {
     const b = this.ui.bubble
+    if (this.ui.info.classList.contains('high')) this.select(null)
     this.app.sound.play('tap')
     this.hideTip()
     b.style.top = `${this.app.stage.f.hud + 4}px`
@@ -730,7 +737,8 @@ export class Game {
     else if (run.hour >= 4 && !this.seen('tap')) this.tip('tap', t('tipTap'))
     else if (run.hour >= 5 && !this.seen('bronze')) this.tip('bronze', t('tipBronze'))
   }
-  private afterHang(): void {
+  /** Resta finché non si tira la prima corda: chi annulla o sposta una campana prima di tirare lo rivede. */
+  private teachPull(): void {
     const { run } = this, s = this.app.stage
     if (run.hour !== 1 || run.free > 0 || this.seen('pull')) return
     this.tip('pull', t('tipPull'))
@@ -741,6 +749,8 @@ export class Game {
   private afterPull(): void {
     const { run } = this
     if (stranded(run)) this.lastResort()
+    // Finite le corde gratis il gioco sembrerebbe fermo: finché non si è mai tirato pagando, dice come si fa.
+    else if (!this.seen('paid') && Array.from({ length: ROPES }, (_, r) => ropeCost(run, r)).every((c) => c > 0)) this.tip('', t('tipPaid', { n: num(run.target - run.score) }))
     else if (!this.seen('ropes')) this.tip('ropes', t('tipRopes'))
     else if (!this.seen('move') && run.moves > 0 && run.omen !== 'stiff') this.tip('move', t('tipMove'))
   }
@@ -770,11 +780,11 @@ export class Game {
     b.classList.add('tip')
     pop(b, 'show')
   }
-  private hideTip(): void {
+  private hideTip(learned = this.tipOn !== 'pull'): void {
     this.ui.bubble.classList.remove('show', 'tip')
     this.hideHand()
     if (!this.tipOn) return
-    if (!this.seen(this.tipOn)) this.app.profile.tips.push(this.tipOn)
+    if (learned && !this.seen(this.tipOn)) this.app.profile.tips.push(this.tipOn)
     this.tipOn = ''
     this.app.saveProfile()
   }
@@ -791,10 +801,13 @@ export class Game {
     // Durante la melodia si aspetta che finisca, ma la richiesta non si perde.
     this.wantPause = this.busy
     if (this.busy) { this.show.hurry(); return }
+    // Col menù aperto il dito non tiene più niente: una corda già tesa non deve partire lì sotto.
+    if (this.press) this.up({ pointerId: this.press.id } as PointerEvent, true)
     this.app.openPause()
   }
 
   close(): void {
+    this.closed = true
     clearTimeout(this.tipTimer)
     clearTimeout(this.bubbleTimer)
     this.show.stop()

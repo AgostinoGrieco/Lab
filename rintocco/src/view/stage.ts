@@ -289,6 +289,15 @@ export class Stage {
   }
 
   /** Gancio la cui campana ha il centro più vicino al punto. */
+  /** Il gancio indicato col dito: vale il cerchio e vale l'anello dorato che gli sta sopra. */
+  hookAt(x: number, y: number): number {
+    let best = -1, bestD = 1
+    for (let i = 0; i < this.tower.hooks.length; i++) {
+      const [cx, cy] = this.center(i), d = Math.min(Math.hypot(cx - x, cy - y) / DROP, Math.hypot(cx - x, cy - DROP * this.S - y) / 0.28) / this.S
+      if (d < bestD) { best = i; bestD = d }
+    }
+    return best
+  }
   hookNear(x: number, y: number, within = 0.75): number {
     let best = -1, bestD = within * this.S
     for (let i = 0; i < this.tower.hooks.length; i++) {

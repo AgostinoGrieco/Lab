@@ -12,8 +12,10 @@ const shell = (...args) => run(['shell', ...args])
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
 let shots = 0
 const photo = (name) => writeFileSync(`${out}/${String(++shots).padStart(2, '0')}-${name}.png`, run(['exec-out', 'screencap', '-p'], 'buffer'))
+const soon = async (test, seconds) => { for (let i = 0; i < seconds * 4; i++) { const v = await test(); if (v) return v; await sleep(250) } }
 const until = async (what, test, seconds = 30) => {
-  for (let i = 0; i < seconds * 4; i++) { const v = await test(); if (v) return v; await sleep(250) }
+  const v = await soon(test, seconds)
+  if (v) return v
   photo('fermo')
   throw new Error(`Tempo scaduto: ${what}`)
 }
@@ -88,8 +90,14 @@ const boxes = (css) => js(`[...document.querySelectorAll(${JSON.stringify(css)})
 const press = async (css, n = 0) => { const b = (await boxes(css))[n]; if (!b) return false; await tap(b.x, b.y); return true }
 const rings = (label) => Number(label.match(/: (\d+)/)?.[1] ?? 0)
 
-await press('.title .btn.gold')
-await until('torre', () => js(`!!document.querySelector('.hud')`))
+// Un telefono finto lentissimo può perdere un tocco: si riprova come farebbe una persona, ma lo si scrive.
+const started = () => js(`!!document.querySelector('.hud')`)
+for (let i = 1; !await started(); i++) {
+  if (i > 3) { photo('fermo'); throw new Error('Il pulsante per giocare non risponde') }
+  if (i > 1) console.log(`Il pulsante per giocare non ha risposto: tentativo ${i}`)
+  await press('.title .btn.gold')
+  await soon(started, 15)
+}
 await sleep(1800)
 photo('torre')
 
@@ -139,8 +147,8 @@ photo('alla-fine')
 
 // Fluidità, tasto indietro, uscita e ritorno: la partita deve essere ancora lì.
 await frames('alla fine', 150)
-const labels = spoken().filter((e) => /^(Fila|Row|Tira|Pull) /.test(e.text))
-console.log(`TalkBack legge ${labels.length} elementi della torre, per esempio «${labels[0]?.text}»`)
+const read = spoken(), labels = read.filter((e) => /^(Fila|Row|Tira|Pull) /.test(e.text))
+console.log(read.length ? `TalkBack legge ${labels.length} elementi della torre, per esempio «${labels[0]?.text}»` : 'TalkBack non controllato: qui Android non dice che cosa c\'è sullo schermo')
 if (!await js(`!!document.querySelector('.sheet.end')`)) {
   shell('input', 'keyevent', 'BACK')
   await until('pausa col tasto indietro', () => js(`!!document.querySelector('.over .btn.gold')`), 8)

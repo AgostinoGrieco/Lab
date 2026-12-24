@@ -29,7 +29,7 @@ How to play
 • Score = sum of the values × multiplier. Beat the hour's target and the night goes on.
 
 What you will find in the tower
-• 21 kinds of bell. Twins split the sound in two, the music box sends it to the next higher number wherever it hangs, the gong doubles the multiplier and then stops everything.
+• 21 kinds of bell. Twins split the sound in two, the music box sends it to the next higher number wherever it hangs, the gong doubles the multiplier but ends the sound that reaches it.
 • 24 charms. Every two hours you choose one, and it changes how you want to build.
 • Omens: fog, frost, crows, a broken rope. For one hour the tower has an extra rule.
 • 4 towers with different shapes and 8 difficulty levels.

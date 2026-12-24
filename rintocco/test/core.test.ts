@@ -280,7 +280,7 @@ test('finite le corde si può fondere per tirarne ancora una, ma solo se può ba
   assert.equal(R.stranded(run), 2)
   assert.equal(R.ring(run, 0), null)
   // Le due campane lontane in alto non servono alla corda di sinistra.
-  assert.ok([0, 4].includes(R.leastMissed(run).hook))
+  assert.deepEqual(R.rescue(run), { moves: [], melt: [0, 4], rope: 0 }, 'basta fondere quelle che la melodia non tocca')
   R.melt(run, 0)
   R.melt(run, 4)
   assert.equal(R.stranded(run), 0)
@@ -289,6 +289,57 @@ test('finite le corde si può fondere per tirarne ancora una, ma solo se può ba
   assert.ok(R.surrender(tired))
   assert.equal(tired.phase, 'lost')
   assert.ok(!R.surrender(R.newRun({ seed: 'ultima' })), 'con le corde ancora da tirare non ci si arrende')
+})
+
+test('la notte non è persa se una mossa gratis e una campana fusa bastano ancora', () => {
+  const run = R.newRun({ seed: 'ultima' })
+  run.slots.fill(null)
+  for (const [h, b] of Object.entries({ 23: bell(1), 24: bell(2), 26: bell(3), 0: bell(4) })) run.slots[+h] = b
+  Object.assign(run, { free: 0, bronze: 3, moves: 2, target: 160 })
+  for (const rope of [0, 1, 2]) R.ring(run, rope)
+  assert.equal(run.phase, 'play', 'si può ancora: non finisce qui')
+  const way = R.rescue(run)!
+  assert.equal(way.moves.length, 1)
+  assert.equal(way.melt.length, 1)
+  const still = structuredClone(run)
+  still.moves = 0
+  assert.equal(R.rescue(still), null, 'senza mosse gratis non ci sarebbe modo')
+})
+
+test('quando il gioco dice che si può ancora, si può davvero; quando finisce, fondere non bastava', () => {
+  const top = (run: R.Run, slots: R.Run['slots']) => Math.max(...[0, 1, 2].filter((r) => !(run.omen === 'brokenrope' && r === 1)).map((r) => pull({ ...R.scene(run), slots, bronze: 0 }, r).score))
+  let saved = 0, moved = 0, ended = 0
+  for (let n = 0; n < 160; n++) {
+    const run = R.newRun({ seed: `via${n}` })
+    while (run.phase === 'play' || run.phase === 'charm') {
+      if (run.phase === 'charm') { R.takeCharm(run, n % run.charmOffer.length); continue }
+      // Un giocatore frettoloso: appende dal basso, non sposta niente, tira tutto.
+      while (run.free > 0) R.hang(run, (n + run.hour) % 3, run.slots.lastIndexOf(null))
+      const rope = [0, 1, 2].find((r) => R.ropeCost(run, r) <= run.bronze)
+      if (rope !== undefined) { R.ring(run, rope); continue }
+      const way = R.rescue(run)
+      assert.ok(way, `${run.seed}: ferma senza via d’uscita`)
+      const g = structuredClone(run)
+      for (const [a, b] of way.moves) assert.ok(R.move(g, a, b), 'la mossa indicata si può fare')
+      for (const i of way.melt) assert.ok(R.melt(g, i), 'la campana indicata si può fondere')
+      assert.ok(R.ring(g, way.rope)!.cleared, `${run.seed}, ora ${run.hour}: la via indicata non basta`)
+      saved++
+      if (way.moves.length) moved++
+      R.surrender(run)
+    }
+    if (run.phase !== 'lost') continue
+    const need = R.COST.rope - run.bronze
+    if (R.rescue({ ...run, phase: 'play' })) continue
+    ended++
+    if (need > 2) continue
+    run.slots.forEach((x, i) => {
+      if (!x) return
+      const one = run.slots.with(i, null)
+      if (need === 1) { assert.ok(run.score + top(run, one) < run.target, `${run.seed}: bastava fondere ${i}`); return }
+      one.forEach((y, k) => { if (y && k > i) assert.ok(run.score + top(run, one.with(k, null)) < run.target, `${run.seed}: bastava fondere ${i} e ${k}`) })
+    })
+  }
+  assert.ok(saved > 5 && moved > 2 && ended > 20, `casi visti: ${saved} salvabili, ${moved} con una mossa, ${ended} finiti`)
 })
 
 test('ogni imprevisto abbassa il traguardo, anche oltre l’alba; i corvi sono in proporzione', () => {

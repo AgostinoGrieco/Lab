@@ -29,7 +29,7 @@ Come si gioca
 • Punti = somma dei valori × moltiplicatore. Supera il traguardo dell'ora e la notte va avanti.
 
 Cosa trovi nella torre
-• 21 tipi di campana. Le gemelle dividono il suono in due, il carillon lo manda al numero successivo ovunque sia, il gong raddoppia il moltiplicatore e poi ferma tutto.
+• 21 tipi di campana. Le gemelle dividono il suono in due, il carillon lo manda al numero successivo ovunque sia, il gong raddoppia il moltiplicatore ma spegne il suono che lo raggiunge.
 • 24 talismani. Ogni due ore ne scegli uno, e cambia il modo in cui conviene costruire.
 • Gli imprevisti: nebbia, gelo, corvi, una corda spezzata. Per un'ora la torre ha una regola in più.
 • 4 torri di forma diversa e 8 livelli di difficoltà.

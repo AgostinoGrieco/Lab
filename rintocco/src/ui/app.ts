@@ -5,7 +5,7 @@ import { goOn, randomSeed, type Run } from '../core/run.ts'
 import { goodRun, mendProfile } from '../core/save.ts'
 import type { TowerId } from '../core/tower.ts'
 import type { BellKind } from '../core/types.ts'
-import { onBack, onSleep, setHaptics, store, touch, type Buzz } from '../native.ts'
+import { onBack, onSleep, setHaptics, slowPress, store, touch, type Buzz } from '../native.ts'
 import { Stage } from '../view/stage.ts'
 import { h, wait } from './dom.ts'
 import { Game } from './game.ts'
@@ -65,6 +65,7 @@ export class App {
     window.addEventListener('pointerdown', () => { this.touched = performance.now(); this.sound.unlock() }, { capture: true })
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.back() })
     onBack(() => this.back())
+    slowPress()
     onSleep(() => { this.awake = false; this.sound.pause() }, () => { this.awake = true; this.sound.resume() })
     requestAnimationFrame((now) => { this.last = now; this.loop(now) })
   }
@@ -178,6 +179,8 @@ export class App {
   /** Una notte a metà non si butta senza chiedere. */
   private guard(go: () => void): void {
     const old = this.saved
+    // Persa mentre il gioco si chiudeva: il risultato vale anche se la schermata finale non è mai comparsa.
+    if (old?.phase === 'lost') record(this.profile, old)
     if (old && old.phase !== 'lost' && old.hour > 1) this.push(confirmScreen(this, t('overwrite'), t('startAnyway'), () => { record(this.profile, old); go() }))
     else go()
   }
@@ -214,7 +217,7 @@ export class App {
     const won = run.phase === 'won'
     this.root.classList.add('ended')
     // I premi sono elencati nella schermata finale: gli avvisi volanti la coprirebbero.
-    this.toasts.replaceChildren()
+    this.hushNotes()
     // La prima notte tutto sarebbe un primato: non vuol dire niente.
     const records = record(this.profile, run), fresh = this.profile.nights > 1 ? records : []
     this.saveProfile()
@@ -293,13 +296,24 @@ export class App {
 
   // ───────────── avvisi ─────────────
 
-  toast(text: string, icon?: string | HTMLElement): void {
-    const el = h('div', { class: 'toast' }, typeof icon === 'string' ? h('span', { class: 'ico', html: icon }) : icon, h('span', null, text))
-    this.toasts.append(el)
-    setTimeout(() => el.remove(), 3600)
+  /** Gli avvisi passano uno alla volta, in cima: così punteggio e traguardo restano sempre in vista. */
+  private notes: { el: HTMLElement; shown?: () => void }[] = []
+  toast(text: string, icon?: string | HTMLElement, shown?: () => void): void {
+    this.notes.push({ el: h('div', { class: 'toast' }, typeof icon === 'string' ? h('span', { class: 'ico', html: icon }) : icon, h('span', null, text)), shown })
+    if (this.notes.length === 1) this.nextNote()
   }
+  private nextNote(): void {
+    const note = this.notes[0]
+    if (!note) return
+    const ms = this.notes.length > 1 ? 2000 : 2800
+    note.el.style.setProperty('--ms', `${ms}ms`)
+    this.toasts.replaceChildren(note.el)
+    note.shown?.()
+    setTimeout(() => { if (this.notes[0] !== note) return; note.el.remove(); this.notes.shift(); this.nextNote() }, ms)
+  }
+  private hushNotes(): void { this.notes = []; this.toasts.replaceChildren() }
   prizes(list: Prize[]): void {
-    list.forEach((p, i) => setTimeout(() => { if (this.root.classList.contains('ended')) return; this.sound.play('unlock'); touch('good'); this.toast(`${t('unlocked')}: ${prizeName(p)}`, prizeArt(this, p, 44)) }, i * 700))
+    for (const p of list) this.toast(`${t('unlocked')}: ${prizeName(p)}`, prizeArt(this, p, 44), () => { this.sound.play('unlock'); touch('good') })
   }
   see(id: string): void { if (!this.profile.seen.includes(id)) { this.profile.seen.push(id); this.saveProfile() } }
 

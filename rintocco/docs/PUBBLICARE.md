@@ -27,6 +27,14 @@ Se un giorno il gioco diventa a pagamento o mette acquisti o pubblicità, Google
 
 ## 1. Prima di tutto
 
+Prepara il computer, una volta sola: installa [Node 24](https://nodejs.org) e, per l'app Android, [Android Studio](https://developer.android.com/studio), che porta con sé Java e gli strumenti di Android. Poi, nella cartella `rintocco`:
+
+```bash
+npm ci
+```
+
+Tutti i comandi di questa guida si danno da quella cartella.
+
 1. **Il nome.** Sull'App Store non ho trovato un gioco che si chiama Rintocco, ma non è una ricerca sui marchi registrati. Puoi farla gratis su [TMview](https://www.tmdn.org/tmview/).
 2. **Il codice dell'app** è `app.rintocco.game`. Dopo il primo invio [non si può più cambiare né riusare](https://support.google.com/googleplay/android-developer/answer/9859152).
 3. **La privacy** va mostrata in due posti, anche se il gioco non raccoglie dati: dentro l'app (c'è già, in Impostazioni) e su un indirizzo pubblico. Apri `publisher.json`, scrivi il nome e l'email da mostrare, poi rifai la pagina:
@@ -73,11 +81,7 @@ In Rintocco the player builds the instrument and then plays it with one pull. Be
 ## 3. App Store
 
 1. Iscriviti all'[Apple Developer Program](https://developer.apple.com/programs/enroll/).
-2. Su un Mac con Node 24 e Xcode 27, nella cartella `rintocco`:
-
-```bash
-npm ci
-```
+2. Su un Mac con Node 24 e Xcode 27, dopo `npm ci`:
 
 ```bash
 npm run build && npx cap sync ios
@@ -120,17 +124,23 @@ Da aprile 2027 Apple chiederà anche [schermate per iPhone Duo](https://develope
 
 Google accetta solo pacchetti firmati con una chiave tua. La chiave e le password **non stanno in questo repository, che è pubblico, e non ci devono mai finire**.
 
-- Conservale in due posti sicuri.
-- Se la perdi, Google può [sostituirla](https://support.google.com/googleplay/android-developer/answer/9842756): il gioco non va perso.
+1. Crea la chiave, una volta sola. Il comando chiede una password e il tuo nome:
 
-Per rifare il pacchetto firmato, metti la chiave in `android/` e accanto un file `keystore.properties`:
+```bash
+keytool -genkeypair -v -keystore android/rintocco-caricamento.jks -alias rintocco -keyalg RSA -keysize 4096 -validity 10000
+```
+
+2. Accanto alla chiave, nella cartella `android/`, crea il file `keystore.properties`. La password va scritta due volte, sempre la stessa:
 
 ```text
 storeFile=rintocco-caricamento.jks
-storePassword=...
+storePassword=la tua password
 keyAlias=rintocco
-keyPassword=...
+keyPassword=la tua password
 ```
+
+3. Conserva chiave e password in due posti sicuri. Se le perdi, Google può [sostituire la chiave](https://support.google.com/googleplay/android-developer/answer/9842756): il gioco non va perso.
+4. Prepara il pacchetto firmato, adesso e a ogni aggiornamento:
 
 ```bash
 npm run build && npx cap sync android && cd android && ./gradlew bundleRelease
@@ -142,7 +152,16 @@ Il file da caricare è `android/app/build/outputs/bundle/release/app-release.aab
 
 1. Cambia la versione in `package.json`, `android/app/build.gradle` (`versionName`) e nel progetto Xcode (`MARKETING_VERSION`). `npm run check` controlla che siano uguali.
 2. Aumenta di 1 `versionCode` (Android) e `CURRENT_PROJECT_VERSION` (iPhone).
-3. Rifai le schermate, se il gioco è cambiato: `node tools/store.mjs`.
+3. Rifai le schermate, se il gioco è cambiato. Serve un browser comandato dal computer, che non è fra i pacchetti del gioco:
+
+```bash
+npm i --no-save playwright && npx playwright install chromium
+```
+
+```bash
+node tools/store.mjs
+```
+
 4. Se cambia l'informativa sulla privacy, aggiorna testo e data in `src/ui/privacy.ts` e rifai la pagina con `node tools/privacy.mjs`.
 
 ## Rischi da conoscere

@@ -11,7 +11,7 @@ import type { App, Settings } from './app.ts'
 import { CHARM_ART, ICON, OMEN_ART } from './art.ts'
 import { h, pop } from './dom.ts'
 import { POLICY, UPDATED } from './privacy.ts'
-import { BELL_TEXT, CHARM_TEXT, GOAL_TEXT, language, LEVEL_TEXT, num, OMEN_TEXT, say, t, TOWER_TEXT, type Key, type Lang } from './i18n.ts'
+import { BELL_TEXT, CHARM_TEXT, GOAL_TEXT, language, LEVEL_TEXT, levelRules, num, OMEN_TEXT, say, t, TOWER_TEXT, type Key, type Lang } from './i18n.ts'
 
 export const isBell = (p: Prize): p is BellKind => p in BELLS
 /** Numero con cui si mostra ogni tipo di campana nelle schede: sempre lo stesso, così si riconosce. */
@@ -89,7 +89,7 @@ export function setupScreen(app: App): HTMLElement {
     label.textContent = t('level', { n: level })
     less.classList.toggle('off', level <= 1)
     more.classList.toggle('off', level >= profile.level)
-    rules.replaceChildren(...LEVEL_TEXT.slice(level === 1 ? 0 : 1, level).map((x) => h('li', null, say(x))))
+    rules.replaceChildren(...levelRules(level).map((x) => h('li', null, x)))
   }
   draw()
   return sheet(app, t('newNight'), 'setup', h('h3', null, t('chooseTower')), list, h('div', { class: 'level' }, less, label, more), rules, h('p', { class: 'hint' }, t('levelHint')),

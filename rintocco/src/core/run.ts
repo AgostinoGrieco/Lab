@@ -313,36 +313,82 @@ export function stranded(run: Run): number {
   return COST.rope - run.bronze
 }
 
-/** La campana di cui si sentirebbe meno la mancanza, e quanto renderebbe la corda migliore senza di lei. */
-export function leastMissed(run: Run): { hook: number; score: number } {
-  const s: Scene = { ...scene(run), slots: [...run.slots], bronze: Math.max(0, run.bronze + 1 - COST.rope) }
-  const out = { hook: -1, score: -1 }
-  run.slots.forEach((b, hook) => {
-    if (!b) return
-    s.slots[hook] = null
+/** Finite le corde, una strada per farcela ancora: che cosa spostare gratis, che cosa fondere, quale corda tirare. */
+export interface Rescue { moves: [number, number][]; melt: number[]; rope: number }
+
+/**
+ * Finite le corde, il traguardo si raggiunge ancora? Prima si prova a fondere e basta; poi a spostare con le mosse gratis e a fondere
+ * ciò che la melodia non tocca. Si guarda un numero fisso di strade, le più promettenti: la risposta è la stessa su ogni telefono.
+ */
+function search(run: Run, need: number): Rescue | null {
+  type Way = Rescue & { slots: Run['slots']; score: number }
+  const goal = run.target - run.score, s: Scene = { ...scene(run), bronze: 0 }
+  const way = (slots: Run['slots'], moves: Rescue['moves'], melt: number[]): Way => {
+    const w: Way = { slots, moves, melt, rope: 0, score: -1 }
+    s.slots = slots
+    s.moves = run.moves - moves.length
     for (let r = 0; r < ROPES; r++) {
       if (run.omen === 'brokenrope' && r === 1) continue
       const { score } = pull(s, r)
-      if (score > out.score) { out.hook = hook; out.score = score }
+      if (score > w.score) { w.score = score; w.rope = r }
     }
-    s.slots[hook] = b
-  })
-  return out
+    return w
+  }
+  const best = (list: Way[], n: number) => list.sort((a, b) => b.score - a.score).slice(0, n)
+  const melted = (from: Way, wide: number): Way | undefined => {
+    let list = [from]
+    for (let k = 0; k < need; k++) {
+      const next = new Map<string, Way>()
+      for (const w of list) w.slots.forEach((b, i) => {
+        const melt = [...w.melt, i].sort((x, y) => x - y), key = melt.join()
+        if (!b || next.has(key)) return
+        const slots = [...w.slots]
+        slots[i] = null
+        next.set(key, way(slots, w.moves, melt))
+      })
+      list = best([...next.values()], wide)
+    }
+    return list[0]
+  }
+  const start = way(run.slots, [], []), plain = melted(start, 24)
+  if (plain && plain.score >= goal) return plain
+  let list = [start]
+  for (let m = run.moves; m > 0; m--) {
+    const w = list[0]!, next: Way[] = []
+    for (let a = 0; a < w.slots.length; a++) for (let b = 0; b < w.slots.length; b++) {
+      if (a === b || !w.slots[a] || (w.slots[b] && b < a)) continue
+      const slots = [...w.slots]
+      slots[a] = w.slots[b]!
+      slots[b] = w.slots[a]!
+      next.push(way(slots, [...w.moves, [a, b]], []))
+    }
+    list = best(next, 6)
+    for (const x of list) {
+      const done = x.score < goal * 0.8 ? undefined : melted(x, 4)
+      if (done && done.score >= goal) return done
+    }
+    if (!list.length) break
+  }
+  return null
 }
 
-/** Si può andare avanti? Sì se una corda si può ancora tirare, oppure se fondendo qualche campana si trova il bronzo e il traguardo si raggiunge davvero. */
-function hopes(run: Run): boolean {
-  const g: Run = { ...run, slots: [...run.slots] }
-  let need = stranded(g), best = 0
-  if (!need) return true
-  for (; need > 0; need--) {
-    const { hook, score } = leastMissed(g)
-    if (hook < 0) return false
-    g.slots[hook] = null
-    g.bronze++
-    best = score
+let asked = '', answer: Rescue | null = null
+/** Il gioco lo chiede a ogni ritocco: finché la partita non cambia vale la risposta di prima. */
+export function rescue(run: Run): Rescue | null {
+  const need = stranded(run)
+  if (!need) return null
+  const now = JSON.stringify(run)
+  if (now !== asked) {
+    const way = search(run, need)
+    answer = way && { moves: way.moves, melt: way.melt, rope: way.rope }
+    asked = now
   }
-  return run.score + best >= run.target
+  return answer
+}
+
+/** Si può andare avanti? Sì se una corda si può ancora tirare, oppure se il traguardo si raggiunge davvero trovando il bronzo per un'altra. */
+export function hopes(run: Run): boolean {
+  return !stranded(run) || !!rescue(run)
 }
 
 /** Chi non vuole fondere campane per un'ultima corda può chiudere qui la notte. */

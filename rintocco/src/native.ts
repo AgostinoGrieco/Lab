@@ -50,6 +50,30 @@ export function touch(kind: Touch): void {
   else Haptics.impact({ style: { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy, good: ImpactStyle.Medium, bad: ImpactStyle.Medium }[kind] }).catch(quiet)
 }
 
+/** Per il telefono una pressione oltre il mezzo secondo non è un clic, e il pulsante resterebbe muto. Qui vale alzando il dito, come nelle app. */
+export function slowPress(): void {
+  let held: { button: HTMLElement; id: number; at: number } | null = null, late: HTMLElement | null = null, done: HTMLElement | null = null
+  window.addEventListener('pointerdown', (e) => {
+    const button = e.pointerType === 'mouse' ? null : (e.target as Element).closest<HTMLElement>('button, a, summary')
+    held = button && { button, id: e.pointerId, at: e.timeStamp }
+    late = done = null
+  }, true)
+  window.addEventListener('pointercancel', () => { held = null }, true)
+  window.addEventListener('pointerup', (e) => {
+    const h = held
+    held = null
+    if (!h || h.id !== e.pointerId || e.timeStamp - h.at < 350 || !h.button.contains(document.elementFromPoint(e.clientX, e.clientY))) return
+    late = h.button
+    setTimeout(() => { if (late !== h.button) return; late = null; done = h.button; h.button.click() }, 80)
+  }, true)
+  // Se arriva anche il clic vero ne conta uno solo.
+  window.addEventListener('click', (e) => {
+    if (!e.isTrusted) return
+    late = null
+    if (done?.contains(e.target as Node)) { done = null; e.stopImmediatePropagation(); e.preventDefault() }
+  }, true)
+}
+
 /** `onBack` risponde sì se c'era qualcosa da chiudere; altrimenti si esce dall'app. */
 export function onBack(handler: () => boolean): void {
   if (native) App.addListener('backButton', () => { if (!handler()) App.exitApp().catch(quiet) }).catch(quiet)
