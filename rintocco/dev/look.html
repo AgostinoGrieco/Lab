@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>…</title>
+<style>body{margin:0;background:linear-gradient(#4b2a7b,#a8427f 30%,#f4735e 62%,#ffb36b 85%,#ffd9a0)}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { BellPass } from '../src/view/bellpass.ts'
+import { BELL_KINDS } from '../src/core/bells.ts'
+import { hex } from '../src/view/gl.ts'
+import { makeDigits } from '../src/view/glyphs.ts'
+const f = new FontFace('Caprasimo', 'url(/fonts/caprasimo.woff2)'); document.fonts.add(f); await f.load()
+const q = new URLSearchParams(location.search)
+const W = innerWidth, H = innerHeight, D = devicePixelRatio, cols = +(q.get('cols') ?? 5)
+const c = document.getElementById('c'); c.width = W * D; c.height = H * D; c.style.width = W + 'px'; c.style.height = H + 'px'
+const gl = c.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true })
+const t0 = performance.now()
+const pass = new BellPass(gl); pass.digits = makeDigits(gl)
+const NOTE = ['#E5482D', '#F29A1F', '#2FA66A', '#2C7BE0', '#8A4FD3'].map(hex)
+const kinds = q.get('only') ? q.get('only').split(',') : BELL_KINDS
+const rows = Math.ceil(kinds.length / cols), cw = W / cols, ch = H / rows
+const list = kinds.map((kind, i) => ({ kind, x: (i % cols + .5) * cw, y: Math.floor(i / cols) * ch + ch * .06, size: Math.min(cw / 2.3, ch / 2.5), depth: .5, swing: +(q.get('swing') ?? 0), tip: 0, loose: 0, flash: 0, mute: +(q.get('mute') ?? 0), digit: kind === 'fork' ? 6 : q.has('note') ? +q.get('note') : i % 5 + 1, color: NOTE[q.has('note') ? +q.get('note') - 1 : i % 5] }))
+gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+pass.draw(list, W, H, { zenith: hex('#8fa6d8'), horizon: hex('#ff9e78'), ground: hex('#5a2438'), key: hex('#fff1dc'), rim: hex('#bfd8ff') })
+document.title = `ok ${pass.triangles} tri ${(performance.now() - t0).toFixed(0)} ms err ${gl.getError()}`
+</script>

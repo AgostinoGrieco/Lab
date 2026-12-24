@@ -1,0 +1,62 @@
+apply plugin: 'com.android.application'
+
+// Chiave e password di pubblicazione stanno fuori dal repository: vedi docs/PUBBLICARE.md.
+def signingFile = rootProject.file('keystore.properties')
+def signing = new Properties()
+if (signingFile.exists()) {
+    signingFile.withInputStream { signing.load(it) }
+}
+
+android {
+    namespace = 'app.rintocco.game'
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId = 'app.rintocco.game'
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    androidResources {
+        localeFilters += ['en', 'it']
+        // Come nel modello di Capacitor: tiene anche le cartelle che iniziano con "_".
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile = rootProject.file(signing.storeFile)
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            // Le regole per Capacitor e i plugin arrivano dalle librerie stesse.
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Senza chiave il pacchetto esce non firmato.
+            signingConfig = signingConfigs.findByName('release')
+        }
+    }
+
+    bundle {
+        // I testi nativi sono due righe: meglio averli sempre in entrambe le lingue.
+        language { enableSplit = false }
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+}
+
+apply from: 'capacitor.build.gradle'

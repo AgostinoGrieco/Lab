@@ -1,0 +1,145 @@
+# Controlla il gioco, compila le app Android e iOS e prova quella iOS in un simulatore.
+# Si avvia da solo quando cambia rintocco/, oppure a mano: Actions > Rintocco > Run workflow.
+name: Rintocco
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rintocco/**'
+      - '.github/workflows/rintocco.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rintocco-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: rintocco
+
+env:
+  CAP_TELEMETRY_DISABLED: 1
+
+jobs:
+  web:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rintocco/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: rintocco/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    needs: web
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rintocco/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            rintocco/android/**/*.gradle
+            rintocco/android/gradle/wrapper/gradle-wrapper.properties
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: rintocco/dist
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug bundleRelease
+        working-directory: rintocco/android
+      - name: Nomi chiari per i file da scaricare
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/rintocco-prova.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab out/rintocco-non-firmato.aab
+      # Senza zip, così dal telefono si scarica e si installa direttamente.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: rintocco/out/rintocco-prova.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          path: rintocco/out/rintocco-non-firmato.aab
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    needs: web
+    # Capacitor 9 chiede Xcode 27: le macchine "macos-26" e "macos-latest" hanno ancora Xcode 26.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rintocco/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: rintocco/dist
+      # Serve anche a preparare i pacchetti Swift dentro node_modules.
+      - run: npx cap sync ios
+      - name: Compila per il simulatore, senza firma
+        run: |
+          mkdir out
+          xcodebuild -version
+          xcodebuild build \
+            -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/build \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tee out/compilazione.log
+      - name: Avvia nel simulatore e fotografa
+        run: |
+          # L'iPhone di base ("iPhone 17") con la versione di iOS più recente fra quelle installate.
+          udid=$(xcrun simctl list devices available --json | jq -er '
+            [.devices | to_entries | sort_by(.key)[] | select(.key | contains(".iOS-")) | .value[]
+              | select(.name | test("^iPhone [0-9]+$"))] | last.udid')
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty "$udid" app.rintocco.game > out/app.log 2>&1 &
+          sleep 30
+          xcrun simctl io "$udid" screenshot out/schermata.png
+          # Se l'app si è chiusa da sola il comando di avvio è finito: allora la prova fallisce.
+          kill -0 $!
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-simulatore
+          path: rintocco/out
+          retention-days: 14

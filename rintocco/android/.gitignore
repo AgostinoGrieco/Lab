@@ -1,0 +1,17 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+
+# Firma di pubblicazione: non va mai nel repository
+keystore.properties
+*.jks
+*.keystore
+
+# Scritti da "cap sync"
+capacitor-cordova-android-plugins/
+app/src/main/assets/
+app/src/main/res/xml/config.xml

@@ -1,0 +1,29 @@
+{
+  "name": "rintocco",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rintocco: gioco per telefono. Una torre di campane da far suonare dal tramonto all'alba.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test 'test/**/*.test.ts'",
+    "bots": "node tools/bots.ts",
+    "check": "tsc --noEmit && node --test 'test/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3"
+  }
+}

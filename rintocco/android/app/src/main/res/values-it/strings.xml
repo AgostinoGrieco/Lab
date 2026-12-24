@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_webview">Per Rintocco serve una versione più recente di %1$s. Aggiornala, poi riapri il gioco.</string>
+    <string name="update">Aggiorna</string>
+</resources>

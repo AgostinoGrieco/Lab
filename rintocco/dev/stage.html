@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>…</title><style>body{margin:0;background:#2a1240;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+import { Stage } from '../src/view/stage.ts'
+import { newRun, scene } from '../src/core/run.ts'
+import { pull } from '../src/core/ring.ts'
+import { BELL_KINDS } from '../src/core/bells.ts'
+import { makeRng, int, pick, shuffle } from '../src/core/rng.ts'
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d)
+for (const [n, u] of [['Caprasimo', '/fonts/caprasimo.woff2']]) { const f = new FontFace(n, `url(${u})`); document.fonts.add(f); await f.load() }
+const st = new Stage(document.getElementById('c'))
+const run = newRun({ seed: q.get('seed') ?? 'CARO', tower: q.get('tower') ?? 'campanile', bells: BELL_KINDS })
+const r = makeRng(q.get('seed') ?? 'CARO'), N = num('n', 17)
+run.slots.fill(null)
+for (const i of shuffle(r, run.slots.map((_, i) => i)).slice(0, N)) run.slots[i] = { id: 100 + i, kind: q.get('kind') ?? pick(r, BELL_KINDS), note: 1 + int(r, 5), grown: 0, rings: 0 }
+run.omen = q.get('omen'); run.frozen = 3; if (run.omen === 'crows') run.crows = run.slots.flatMap((b, i) => b ? [i] : []).slice(3, 6)
+run.free = num('free', 0)
+const W = innerWidth, H = innerHeight, m = 10, cw = (Math.min(W, 480) - m * 2 - 90) / 3, x0 = (W - Math.min(W, 480)) / 2 + m
+const hud = num('hud', 150), tray = H - num('tray', 156)
+st.layout({ w: W, h: H, dpr: Math.min(devicePixelRatio, 2.5), hud, tray, cards: [0, 1, 2].map((i) => ({ x: x0 + i * (cw + 6), y: tray + 10, w: cw, h: 104 })) })
+st.sync(run)
+st.mood = st.moodTo = num('mood', .1); st.lit = st.litTo = num('lit', .4)
+const best = [0, 1, 2].map((k) => pull(scene(run), k)).sort((a, b) => b.rings.length - a.rings.length)[0]
+st.rope = best.rope
+if (q.has('plan')) st.plan = best
+for (let i = 0; i < 90; i++) st.frame(1 / 60)
+if (q.has('drag')) { const o = run.offer[0]; const h = run.slots.findIndex((b) => !b); const [x, y] = st.center(h); st.drag = { id: o.id, x: x + 6, y: y + 5, hook: h, reach: 1 }; for (let i = 0; i < 40; i++) st.frame(1 / 60) }
+if (q.has('ring')) {
+  const upto = num('ring', 7)
+  st.launch(best.rope, .2, 2)
+  best.rings.slice(0, upto).forEach((g, i, all) => { st.travel(g.from, g.hook, i ? all[i - 1].note : 1, g.note, g.climb, .18); for (let k = 0; k < 11; k++) st.frame(1 / 60); st.strike(g, 1, .2); for (let k = 0; k < (i === all.length - 1 ? 7 : 1); k++) st.frame(1 / 60) })
+}
+let t0 = performance.now(); const F = num('bench', 0); for (let i = 0; i < F; i++) st.frame(1 / 60)
+if (q.has('live')) { let last = performance.now(); const go = (t) => { st.frame((t - last) / 1000); last = t; requestAnimationFrame(go) }; requestAnimationFrame(go) }
+document.title = `ok corda ${best.rope} suoni ${best.rings.length} S ${st.S.toFixed(1)} ${F ? ((performance.now() - t0) / F).toFixed(1) + ' ms' : ''} err ${st.gl.getError()}`
+</script>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suoni di Rintocco</title>
+<style>
+  body { margin: 0; padding: 20px 16px 48px; font: 15px/1.4 system-ui, sans-serif; color: #fff4e2; background: linear-gradient(#2b1c63, #6b2f86 45%, #c24c82) fixed; }
+  main { max-width: 860px; margin: auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 24px 0 8px; opacity: .85; font-weight: 600; }
+  p { margin: 0; opacity: .8; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; color: #40235c; background: #ffe9cf; border: 0; border-radius: 12px; padding: 11px 14px; min-height: 44px; cursor: pointer; }
+  button:active { translate: 0 1px; background: #ffd9a0; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  .cues button { background: #d9c8f5; }
+  .main button { background: #ffb347; font-weight: 600; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 24px; margin-top: 16px; }
+  label { display: grid; grid-template-columns: 1fr auto; }
+  label input { grid-column: 1 / 3; width: 100%; height: 28px; accent-color: #ffb347; }
+  output { font-variant-numeric: tabular-nums; }
+  canvas { width: 100%; height: 120px; margin-top: 10px; border-radius: 12px; background: #1b1244; display: block; }
+</style>
+<main>
+  <h1>Suoni di Rintocco</h1>
+  <p id="info">Tocca un pulsante per accendere l’audio.</p>
+  <div class="sliders" id="sliders"></div>
+  <h2>Catena</h2>
+  <div class="row main" id="chain"></div>
+  <canvas id="wave"></canvas>
+  <h2>Campane: sei note ciascuna</h2>
+  <div class="row" id="bells"></div>
+  <h2>Interfaccia</h2>
+  <div class="row cues" id="cues"></div>
+</main>
+<script type="module">
+import { Sound } from '../src/audio/audio.ts'
+import { CUES } from '../src/audio/synth.ts'
+import { BELL_KINDS } from '../src/core/bells.ts'
+
+const $ = (id) => document.getElementById(id)
+const sound = new Sound()
+const NAMES = { plain: 'Campana', big: 'Campanone', gold: 'Dorata', cow: 'Campanaccio', cluster: 'Sonagliera', hermit: 'Eremita', vane: 'Banderuola', choir: 'Corista', hour: 'Oraria', silver: 'Argento', crystal: 'Cristallo', echo: 'Eco', fork: 'Diapason', twin: 'Gemelle', alarm: 'Sveglia', musicbox: 'Carillon', chimes: 'Tubolari', bowl: 'Ciotola', gong: 'Gong', cracked: 'Crepata', pendulum: 'Pendolo' }
+const steps = {}
+
+function button(to, text, act) {
+  const b = document.createElement('button')
+  b.textContent = text
+  b.onclick = () => { sound.unlock(); act() }
+  $(to).append(b)
+}
+function slider(id, text, max, value, step, act) {
+  const l = document.createElement('label'), show = document.createElement('output'), i = document.createElement('input')
+  Object.assign(i, { type: 'range', min: 0, max, step, id })
+  i.value = value
+  i.oninput = () => { show.textContent = i.value; act?.() }
+  l.append(text, show, i)
+  $('sliders').append(l)
+  show.textContent = i.value
+}
+const val = (id) => +$(id).value
+const volumes = () => sound.setVolumes({ sfx: val('sfx'), music: val('music') })
+slider('mood', 'Ora della notte (0 tramonto, 1 alba)', 1, 0, 0.01, () => sound.setMood(val('mood')))
+slider('lift', 'Moltiplicatore', 40, 1, 1)
+slider('sfx', 'Volume effetti', 1, 1, 0.05, volumes)
+slider('music', 'Volume musica', 1, 1, 0.05, volumes)
+slider('fast', 'Rintocchi al secondo alla fine', 24, 12, 1)
+
+/** Una catena finta ma credibile: sale la scala, ogni tanto inciampa, e accelera. */
+function chain(n, top) {
+  let t = 0.1, note = 1, lift = 1, k = 7
+  const rand = (m) => (k = (k * 48271) % 2147483647) % m
+  return Array.from({ length: n }, (_, i) => {
+    const r = { at: t, kind: BELL_KINDS[rand(BELL_KINDS.length)], note, lift, power: note > 1 ? 1 : 0.78 }
+    if (r.kind === 'fork') r.note = 6
+    t += 1 / (3 + (top - 3) * Math.min(1, i / (n * 0.6)))
+    note = note >= 5 || rand(7) === 0 ? 1 + rand(2) : note + 1
+    lift++
+    return r
+  })
+}
+const ringAll = (s, list) => { for (const r of list) s.bell(r.kind, r.note, r) }
+
+/** Fa suonare il motore vero in un contesto che non esce dagli altoparlanti: serve per misurare. */
+async function offline(seconds, act, rate = 48000) {
+  const ctx = new OfflineAudioContext(2, seconds * rate, rate), s = new Sound()
+  s.setVolumes({ sfx: 1, music: 0 })
+  s.open(ctx)
+  while (s.todo.length) s.todo.shift()()
+  act(s)
+  const out = await ctx.startRendering()
+  return [out.getChannelData(0), out.getChannelData(1)]
+}
+Object.assign(globalThis, { sound, offline, chain, ringAll })
+
+async function measure() {
+  const list = chain(40, val('fast')), [l, r] = await offline(list.at(-1).at + 3, (s) => ringAll(s, list))
+  const c = $('wave'), g = c.getContext('2d')
+  c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio
+  g.fillStyle = '#ffb347'
+  let peak = 0
+  for (let x = 0; x < c.width; x++) {
+    let hi = 0
+    for (let i = Math.floor(x * l.length / c.width); i < (x + 1) * l.length / c.width; i++) hi = Math.max(hi, Math.abs(l[i]), Math.abs(r[i]))
+    peak = Math.max(peak, hi)
+    g.fillRect(x, c.height * (0.5 - hi / 2), 1, Math.max(1, c.height * hi))
+  }
+  $('info').textContent = `Catena di 40 rintocchi: picco ${peak.toFixed(2)} su 1`
+}
+
+button('chain', '40 rintocchi', () => { sound.duck(true); const list = chain(40, val('fast')); ringAll(sound, list); setTimeout(() => sound.duck(false), list.at(-1).at * 1000 + 400) })
+button('chain', 'Solo campane semplici', () => ringAll(sound, chain(24, val('fast')).map((r) => ({ ...r, kind: 'plain', note: Math.min(5, r.note) }))))
+button('chain', 'Ferma', () => { sound.cancel(); sound.duck(false) })
+button('chain', 'Pausa', () => sound.pause())
+button('chain', 'Riprendi', () => sound.resume())
+button('chain', 'Misura', measure)
+for (const k of BELL_KINDS) button('bells', NAMES[k], () => { for (let n = 1; n <= 6; n++) sound.bell(k, n, { at: (n - 1) * 0.28, lift: val('lift') }) })
+for (const c of Object.keys(CUES)) button('cues', c, () => { sound.play(c, { step: steps[c] = ((steps[c] ?? -1) + 1) % 12 }) })
+</script>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>…</title>
+<!-- Foglio delle icone. ?only=wind,frost&size=300 ne ingrandisce alcune; ?set=charms|omens|ui mostra un solo gruppo. -->
+<style>
+  body { margin: 0; font: 11px/1.2 system-ui, sans-serif; background: #2a1440; color: #fff3dc }
+  section { padding: 14px 16px; display: grid; gap: 14px 8px; justify-items: center }
+  .light { background: #fff3dc; color: #2a1440 }
+  figure { margin: 0; display: grid; justify-items: center; gap: 5px }
+  figure svg, .row svg { display: block }
+  figcaption { opacity: .6 }
+  .row { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+</style>
+<body>
+<script type="module">
+import { CHARM_ART, OMEN_ART, ICON, COIN } from '../src/ui/art.ts'
+const q = new URLSearchParams(location.search), only = q.get('only')?.split(','), set = q.get('set')
+const pins = { ...CHARM_ART, ...OMEN_ART }
+const sized = (svg, px) => svg.replace('<svg ', `<svg width="${px}" height="${px}" `)
+const add = (cls, html, cols) => {
+  const s = document.createElement('section')
+  s.className = cls; s.innerHTML = html
+  if (cols) s.style.gridTemplateColumns = `repeat(${cols}, 1fr)`
+  document.body.append(s)
+}
+const grid = (art, px, name = true) => Object.entries(art).map(([id, svg]) => `<figure>${sized(svg, px)}${name ? `<figcaption>${id}</figcaption>` : ''}</figure>`).join('')
+if (only) {
+  const px = +(q.get('size') ?? 300), art = Object.fromEntries(only.map((id) => [id, pins[id] ?? ICON[id] ?? COIN]))
+  add('', grid(art, px), +(q.get('cols') ?? Math.min(4, only.length)))
+  if (q.has('light')) add('light', grid(art, px), +(q.get('cols') ?? Math.min(4, only.length)))
+  add('row', grid(art, 40, false))
+} else {
+  for (const [name, art, cols] of [['charms', CHARM_ART, 8], ['omens', OMEN_ART, 8]]) {
+    if (set && set !== name) continue
+    add('', grid(art, 96), cols)
+    add('row', grid(art, 40, false))
+    add('light', grid(art, 96), cols)
+    add('row light', grid(art, 40, false))
+  }
+  if (!set || set === 'ui') {
+    const all = { ...ICON, coin: COIN }
+    add('', grid(all, 40), 13)
+    add('row', grid(all, 20, false))
+    add('row', grid(all, 28, false))
+    add('light', grid(all, 40), 13)
+    add('row light', grid(all, 20, false))
+  }
+}
+document.title = 'ok ' + document.querySelectorAll('svg').length
+</script>

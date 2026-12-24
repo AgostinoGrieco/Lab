@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>…</title><style>body{margin:0;background:#222}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { Backdrop } from '../src/view/backdrop.ts'
+import { moodAt } from '../src/view/palette.ts'
+const D = devicePixelRatio, ts = [0, .15, .35, .5, .75, .92, 1], w = 390, h = 844
+const c = document.getElementById('c'); c.width = w * ts.length * D; c.height = h * D; c.style.width = w * ts.length + 'px'; c.style.height = h + 'px'
+const gl = c.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true })
+const b = new Backdrop(gl); b.build({ w, h, left: 18, right: w - 18, ground: 700, postW: 22, ropeY: 560 })
+ts.forEach((t, i) => { gl.viewport(i * w * D, 0, w * D, h * D); gl.enable(gl.SCISSOR_TEST); gl.scissor(i * w * D, 0, w * D, h * D); b.draw(moodAt(t), 3, .1 + t * .8, [w * (.95 - t * .9), 210 - Math.sin(t * 3.14) * 60]); b.drawPosts() })
+document.title = 'ok ' + gl.getError() + ' finestre ' + b.windows.length
+</script>
