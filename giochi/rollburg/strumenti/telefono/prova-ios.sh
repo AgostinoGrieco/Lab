@@ -30,5 +30,6 @@ prova() { # nome della cartella, modello cercato
 }
 prova iphone '^iPhone [0-9]+$'
 prova pieghevole 'iPhone Duo'
-prova ipad '^iPad Pro 13'
+# l'iPad da 13 pollici ha quasi il doppio dei punti di un iPhone e qui li disegna il processore: la macchina a noleggio si pianta e non risponde più. Il mini ne ha quanti un iPhone
+prova ipad '^iPad mini'
 exit $esito
