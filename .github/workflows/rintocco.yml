@@ -103,7 +103,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36, 29]
+        # Il disegno 3D passa da ANGLE (swangle) o da Lavapipe: con quello vecchio l'emulatore cade appena parte la grafica.
+        include:
+          - { api: 36, gpu: swangle }
+          - { api: 36, gpu: lavapipe }
+          - { api: 29, gpu: swangle }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -127,19 +131,23 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name prova --package "$image" --device pixel_7
-          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > out/emulatore.log 2>&1 &
+          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu ${{ matrix.gpu }} -memory 3072 > out/emulatore.log 2>&1 &
           phone=$!
           sleep 8
           kill -0 "$phone" || { cat out/emulatore.log; exit 1; }
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0' || { cat out/emulatore.log; exit 1; }
       - name: Gioca
         run: node tools/prova-android.mjs out/rintocco-prova.apk out/foto | tee out/prova.log
-      - run: timeout 20 adb logcat -d > out/telefono.log || true
+      - name: Che cosa dice il telefono, e se l'emulatore è ancora acceso
         if: always()
+        run: |
+          pgrep -a qemu-system | cut -c1-120 || echo "L'emulatore si è spento"
+          sudo dmesg | tail -15 || true
+          timeout 20 adb logcat -d > out/telefono.log || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: android-${{ matrix.api }}
+          name: android-${{ matrix.api }}-${{ matrix.gpu }}
           path: |
             rintocco/out
             !rintocco/out/*.apk

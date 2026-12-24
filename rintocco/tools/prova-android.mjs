@@ -50,6 +50,7 @@ await until('pagina', () => { try { return shell('cat', '/proc/net/unix').match(
 const page = await until('strumenti', async () => { try { return (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((p) => p.type === 'page') } catch { return null } })
 const ws = new WebSocket(page.webSocketDebuggerUrl.replace('localhost', '127.0.0.1')), wait = new Map(), errors = []
 await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+ws.onclose = () => { console.log('Collegamento perso: l\'app si è chiusa o il telefono si è spento'); process.exit(1) }
 let id = 0
 ws.onmessage = ({ data }) => {
   const m = JSON.parse(data)
@@ -139,6 +140,7 @@ if (!await js(`!!document.querySelector('.sheet.end')`)) {
 shell('input', 'keyevent', 'HOME')
 await sleep(1500)
 photo('icona')
+ws.onclose = null
 shell('am', 'force-stop', APP)
 shell('am', 'start', '-W', '-n', `${APP}/.MainActivity`)
 await sleep(6000)
