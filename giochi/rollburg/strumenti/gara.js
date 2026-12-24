@@ -6,12 +6,18 @@ import { Cervello, LIVELLI, turnoComputer } from '../src/cervello.js';
 import { nuovaTerra } from '../src/terre.js';
 
 const fino = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+// un avversario scritto in breve: L3 = livello 3 del gioco; O0.3x0 = a occhio, tre volte su dieci a caso; S0.2x30 = una volta su cinque vede solo 30 piani;
+// 40-0-6-30-3-14 = mosse, risposte (0 tutte), seguito, seguitoLargo, ancora, ancoraLargo; S0.2x30+8-10 = le due cose insieme
+export function leggi(nome) {
+  if (nome[0] === 'L') return LIVELLI[Number(nome.slice(1)) - 1];
+  const o = {}; for (const x of nome.split('+')) {
+    if (x[0] === 'O') [o.caso, o.numero] = x.slice(1).split('x').map(Number); else if (x[0] === 'S') [o.svista, o.viste] = x.slice(1).split('x').map(Number);
+    else { const [m, r, s, l, a, b] = x.split('-').map(Number); Object.assign(o, { mosse: m, risposte: r || 1e9, seguito: s || 0, seguitoLargo: l || 14, ancora: a || 0, ancoraLargo: b || 14 }); }
+  } return o;
+}
 export function giocatore(nome) {
-  if (nome === 'caso') return (t) => { const b = new Uint8Array(64); return (pos, r) => { const n = pos.legali(b); return [n ? b[(r() * n) | 0] : PASSA]; }; };
-  if (nome.startsWith('S')) { const [svista, viste] = nome.slice(1).split('x').map(Number); return (t) => { const c = new Cervello(t); return (pos, r) => fino(turnoComputer(c, pos.s, { svista, viste }, r)); }; } // es. S0.5x12
-  if (nome.startsWith('L')) { const l = Number(nome.slice(1)); return (t) => { const c = new Cervello(t); return (pos, r) => fino(turnoComputer(c, pos.s, l, r)); }; }
-  const [m, ris, seg, lar] = nome.split('-').map(Number); // es. 12-20-0-0
-  return (t) => { const c = new Cervello(t); return (pos) => c.subito(pos.s, { mosse: m, risposte: ris || 1e9, seguito: seg || 0, seguitoLargo: lar || 14 }).a; };
+  if (nome === 'caso') return () => { const b = new Uint8Array(64); return (pos, r) => { const n = pos.legali(b); return [n ? b[(r() * n) | 0] : PASSA]; }; };
+  const L = typeof nome === 'object' ? nome : leggi(nome); return (t) => { const c = new Cervello(t); return (pos, r) => fino(turnoComputer(c, pos.s, L, r)); };
 }
 export function partita(terra, a, b, seme) {
   const p = new Partita(terra), g = [a(terra), b(terra)], r = caso(seme), buf = new Uint8Array(64), st = { linea: [], scelte: 0, passi: 0 };
@@ -57,7 +63,7 @@ export const pc = (x) => (100 * x).toFixed(0) + '%';
 export const chiudi = () => { for (const w of squadra || []) w.terminate(); squadra = null; };
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , n = '200', a = 'L4', b = 'L4', terra = '{}'] = process.argv;
-  if (n === '--help') { console.log('node strumenti/gara.js <partite> <A> <B> \'{"laghi":4}\'   A e B: caso, L1..L6, oppure mosse-risposte-seguito-largo'); process.exit(0); }
+  if (n === '--help') { console.log('node strumenti/gara.js <partite> <A> <B> \'{"laghi":4}\'   A e B: caso, L1..L8, oppure una sigla (vedi leggi)'); process.exit(0); }
   const r = await gara(Number(n), JSON.parse(terra), a, b);
   console.log(a, 'contro', b, `vince ${pc(r.vince)}±${(100 * r.errore).toFixed(0)} | chi comincia ${pc(r.primo)}±${(100 * r.errorePrimo).toFixed(0)} | presi ${r.presi.toFixed(1)} battuti ${r.battuti.toFixed(1)} sorpassi ${r.sorpassi.toFixed(2)} rimonte ${pc(r.rimonte)} distacco ${r.distacco.toFixed(1)} pari punti ${pc(r.pariPunti)} scelte ${r.scelte.toFixed(1)} | n ${r.n}`);
   chiudi();

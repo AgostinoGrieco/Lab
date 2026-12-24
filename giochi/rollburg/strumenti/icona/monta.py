@@ -10,7 +10,7 @@ def fondo(n, c1=C1, c2=C2):
     return Image.fromarray((np.array(c1) * (1 - d) + np.array(c2) * d).round().astype('uint8')).convert('RGBA')
 def metti(tela, f, alto, dy=0):
     k = alto / f.height; t = f.resize((round(f.width * k), round(alto)), Image.LANCZOS); tela.alpha_composite(t, ((tela.width - t.width) // 2, round((tela.height - t.height) / 2 + dy))); return tela
-def intera(n, quota=.84): return metti(fondo(n * 2), fig, n * 2 * quota).resize((n, n), Image.LANCZOS).convert('RGB')
+def intera(n, quota=.86): return metti(fondo(n * 2), fig, n * 2 * quota).resize((n, n), Image.LANCZOS).convert('RGB')
 # sagoma a una tinta per le icone a tema di Android: restano dado e tetti, si bucano muri e punti
 a = np.asarray(fig).astype(float); r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
 crema = (abs(r - b) < 75) & (r > 120) & (g > 110); crema = np.asarray(Image.fromarray((crema * 255).astype('uint8')).filter(ImageFilter.MinFilter(15)).filter(ImageFilter.MaxFilter(15))) > 0; mono = np.zeros_like(a, dtype='uint8'); mono[..., :3] = 255; mono[..., 3] = np.where(crema, 0, al).astype('uint8'); mono = Image.fromarray(mono)

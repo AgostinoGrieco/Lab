@@ -2,7 +2,8 @@
 // e non riceve mai aiuti: i livelli cambiano solo quanto lontano guarda e quanto spesso si distrae.
 import { Partita, SOPRA, GIRA, PASSA, FACCE, LIBERI, batte, difesa, caso } from './regole.js';
 
-export const PESI = { casa: 10, solido: [0, 0.6, 1.2, 2, 3.2, 4.8, 6], vicino: 2.2, vicino2: 0.7, vuota: 1, presa: 1.7, faccia: 0.45, calo: 0.85, resta: 0.35 };
+// accordati con strumenti/accorda.js: 120 giri da 100 partite; contro quelli messi a mano vincono 73 volte su 100 (±4)
+export const PESI = { casa: 10, solido: [0, 1.07, 1.45, 2.23, 3.5, 5.75, 6.04], vicino: 3.32, vicino2: 1.18, vuota: 0.56, presa: 2.97, faccia: 0.45, calo: 0.74, resta: 0.66 };
 
 const B = new Uint8Array(64);
 for (let a = 1; a < 7; a++) for (let b = 0; b < 7; b++) B[a * 8 + b] = batte(a, b) ? 1 : 0;
@@ -93,52 +94,77 @@ export class Cervello extends Partita {
   // generatore: si ferma ogni tanto, così lo schermo non si blocca mentre pensa
   *pensa(s, o) {
     this.pronto(s);
-    const p = this.turno, elenco = this.finali(p, o.largo || 1e9);
-    elenco.sort((x, y) => y.v - x.v);
-    if (elenco.length === 1 || elenco[0].v > 5e4) return elenco[0];
-    if (!o.mosse) return elenco[0];
+    const p = this.turno, elenco = this.finali(p, o.largo || 1e9), perde = (x, y) => y.v - x.v;
+    elenco.sort(perde);
+    if (elenco.length === 1 || elenco[0].v > 5e4 || !o.mosse) return elenco[0];
+    // primo sguardo: per ogni mia fine di turno, la risposta migliore del rivale
     const scelte = elenco.slice(0, o.mosse), segno = this.n, conto = this.conto;
     for (const e of scelte) {
       for (const a of e.a) this.gioca(a);
       if (this.finita) e.x = this.giudizio(p);
-      else {
-        const R = this.finali(3 - p, o.risposte || 1e9);
-        if (!o.seguito) { let r = R[0]; for (const q of R) if (q.v > r.v) r = q; for (const a of r.a) this.gioca(a); e.x = this.giudizio(p); }
-        else {
-          R.sort((x, y) => y.v - x.v); let peggio = 1e18; const s1 = this.n, c1 = this.conto;
-          for (const r of R.slice(0, o.seguito)) {
-            for (const a of r.a) this.gioca(a);
-            let v = this.giudizio(p);
-            if (!this.finita) { let q = -1e18; for (const y of this.finali(p, o.seguitoLargo || 14)) if (y.v > q) q = y.v; v = 0.4 * v + 0.6 * q; }
-            if (v < peggio) peggio = v;
-            this.annulla(s1); this.conto = c1;
-            if (o.piano) yield;
-          }
-          e.x = peggio;
-        }
-      }
-      e.x += e.v * 0.02;
-      this.annulla(segno); this.conto = conto;
-      yield;
+      else { const R = this.finali(3 - p, o.risposte || 1e9); if (o.seguito) { R.sort(perde); R.length = Math.min(R.length, o.seguito); e.R = R; e.x = -R[0].v; } else { let v = -1e18; for (const r of R) if (r.v > v) v = r.v; e.x = -v; } }
+      e.x += e.v * 0.02; this.annulla(segno); this.conto = conto; yield;
     }
-    scelte.sort((x, y) => y.x - x.x);
-    return scelte[0];
+    scelte.sort((x, y) => y.x - x.x); if (!o.seguito) return scelte[0];
+    // secondo sguardo: dopo le risposte più dure, che cosa posso ancora fare io. Appena una mossa è già peggio della migliore, si passa oltre
+    let migliore = -1e18, vince = scelte[0];
+    for (const e of scelte) {
+      let x = e.x;
+      if (e.R) {
+        let peggio = 1e18; for (const a of e.a) this.gioca(a); const s1 = this.n, c1 = this.conto;
+        for (const r of e.R) {
+          for (const a of r.a) this.gioca(a);
+          let v = this.giudizio(p); if (!this.finita) v = 0.4 * v + 0.6 * this.seguito(p, o);
+          this.annulla(s1); this.conto = c1; if (v < peggio) peggio = v; x = peggio + e.v * 0.02; if (x <= migliore) break; if (o.piano) yield;
+        }
+        this.annulla(segno); this.conto = conto;
+      }
+      if (x > migliore) { migliore = x; vince = e; } yield;
+    }
+    return vince;
+  }
+  // quanto vale il mio turno dopo; con «ancora» guarda anche la risposta del rivale a quello
+  seguito(p, o) {
+    const F = this.finali(p, o.seguitoLargo || 14); let q = -1e18; for (const y of F) if (y.v > q) q = y.v;
+    if (!o.ancora || q > 5e4) return q;
+    F.sort((x, y) => y.v - x.v); const s0 = this.n, c0 = this.conto; let meglio = -1e18;
+    for (const y of F.slice(0, o.ancora)) { for (const a of y.a) this.gioca(a); let v = this.giudizio(p); if (!this.finita) { let w = -1e18; for (const z of this.finali(3 - p, o.ancoraLargo || 14)) if (z.v > w) w = z.v; v = -w; } this.annulla(s0); this.conto = c0; if (v > meglio) meglio = v; }
+    return 0.5 * q + 0.5 * meglio;
   }
   subito(s, o) { const g = this.pensa(s, o); let r; do r = g.next(); while (!r.done); return r.value; }
 }
 
 // ---------- livelli
-// svista = probabilità, a ogni turno, di giocare la mossa migliore solo fra poche viste a caso
+// Otto avversari a gradini regolari, misurati facendoli giocare fra loro (docs/misure.md). Nessuno riceve aiuti: cambia solo quanto guardano.
+// caso: sceglie un rotolamento alla volta, a occhio, e ogni tanto a caso. svista: probabilità, a ogni turno, di vedere solo pochi piani (viste).
+// mosse, risposte: quanti piani suoi pesa e quante risposte del rivale. seguito, ancora: quanti turni dopo guarda ancora.
 export const LIVELLI = [
-  { id: 1, svista: 0.85, viste: 6 },
-  { id: 2, svista: 0.5, viste: 12 },
-  { id: 3, svista: 0.15, viste: 40 },
-  { id: 4, mosse: 8, risposte: 10 },
-  { id: 5, mosse: 40 },
-  { id: 6, mosse: 24, risposte: 40, seguito: 3, seguitoLargo: 14 },
+  { id: 1, caso: 0.3, numero: 0 },
+  { id: 2, svista: 1, viste: 5 },
+  { id: 3, svista: 0.8, viste: 7 },
+  { id: 4, svista: 0.6, viste: 10 },
+  { id: 5, svista: 0.35, viste: 24 },
+  { id: 6, svista: 0.2, viste: 30, mosse: 8, risposte: 10 },
+  { id: 7, mosse: 12, risposte: 16 },
+  { id: 8, mosse: 40, seguito: 6, seguitoLargo: 30, piano: true },
 ];
+// Gioca a occhio, come chi comincia: un rotolamento alla volta, prende quello che vede subito e ogni tanto muove a caso.
+function aOcchio(c, s, L, r) {
+  c.pronto(s); const { t } = c, chi = c.turno, segno = c.n, buf = c.buf[11], fatte = [];
+  while (!c.finita && c.turno === chi) {
+    const n = c.legali(buf); let m = PASSA, best = -1;
+    if (n && r() < L.caso) m = buf[(r() * n) | 0];
+    else for (let i = 0; i < n; i++) {
+      const k = buf[i] >> 2, d = buf[i] & 3, j = t.vicini[c.casella(k) * 4 + d], di = c.padrone(j);
+      const v = (di === chi ? 0 : di === 3 - chi ? 2 : 1) * t.valore[j] + (c.occ[j] >= 0 ? 1 : 0) + L.numero * SOPRA[GIRA[c.verso(k) * 4 + d]] + r() * 0.5; if (v > best) { best = v; m = buf[i]; }
+    }
+    fatte.push(m); c.gioca(m);
+  }
+  c.annulla(segno); return fatte;
+}
 export function* turnoComputer(cervello, s, livello, r) {
-  const L = livello.viste || livello.mosse ? livello : LIVELLI[livello - 1];
+  const L = typeof livello === 'object' ? livello : LIVELLI[livello - 1];
+  if (L.caso !== undefined) { const m = aOcchio(cervello, s, L, r); yield; return m; }
   if (L.svista && r() < L.svista) {
     cervello.pronto(s);
     const tutte = cervello.finali(cervello.turno), viste = [];

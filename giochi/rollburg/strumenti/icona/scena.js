@@ -12,13 +12,13 @@ globalThis.disegna = (o) => {
   const amb = new T.Scene(), sf = new T.SphereGeometry(10, 24, 16), p = sf.attributes.position, col = [], K = new T.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 10; K.set('#C9DCE4').lerp(new T.Color(y > 0 ? '#FBF6EA' : '#96836C'), Math.abs(y)); col.push(K.r, K.g, K.b); } sf.setAttribute('color', new T.Float32BufferAttribute(col, 3)); amb.add(new T.Mesh(sf, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
   const pm = new T.PMREMGenerator(r); sc.environment = pm.fromScene(amb, 0.02, 0.1, 50).texture; sc.environmentIntensity = 0.4;
   const g = new T.Group(); sc.add(g); const mat = (ru) => new T.MeshStandardMaterial({ vertexColors: true, roughness: ru, metalness: 0 }), ag = (geo, ru, ombra = true) => { const m = new T.Mesh(geo, mat(ru)); m.castShadow = ombra; m.receiveShadow = true; g.add(m); return m; };
-  ag(colora(geoDado(), o.corpo), 0.28);
+  ag(colora(geoDado(), o.corpo), 0.62);
   // punti sulle due facce davanti
   const lati = [[new T.Vector3(0, 0, 1), o.davanti], [new T.Vector3(1, 0, 0), o.destra]], base = new T.SphereGeometry(0.078, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2); base.scale(1, 0.2, 1); const P = [];
   for (const [n, k] of lati) { const u = n.x ? new T.Vector3(0, 0, -1) : new T.Vector3(1, 0, 0), v = new T.Vector3(0, 1, 0), qu = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), n); for (const [a, b] of PUNTI[k]) { const d = base.clone(), f = k === 1 ? 1.5 : 1.08; d.scale(f, 1, f); d.applyQuaternion(qu); const x = n.clone().multiplyScalar(LATO / 2 - 0.002).addScaledVector(u, a * 0.2).addScaledVector(v, b * 0.2); d.translate(x.x, x.y, x.z); P.push(tinta(d, o.punti)); } }
   ag(mergeGeometries(P), 0.4, false);
   // sopra: il paese
-  const C = []; for (const [a, b] of PUNTI[o.case]) { const h = colora(senzaCamino(geoCasa()), o.tetto); h.scale(o.grande, o.grande * 1.08, o.grande); h.rotateY(o.girata); h.translate(a * o.passo, LATO / 2 - 0.002, b * o.passo); C.push(h); } const casa = ag(mergeGeometries(C), 0.6); casa.material.side = T.FrontSide;
+  const C = []; for (const [a, b] of PUNTI[o.case]) { const h = colora(senzaCamino(geoCasa()), o.tetto); h.scale(o.grande, o.grande * o.tetti, o.grande); h.rotateY(o.girata); h.translate(a * o.passo, LATO / 2 - 0.002, b * o.passo); C.push(h); } const casa = ag(mergeGeometries(C), 0.6); casa.material.side = T.FrontSide;
   g.rotation.y = o.giro; const cam = new T.PerspectiveCamera(20, 1, 1, 30), d = new T.Vector3(0, Math.sin(o.alto), Math.cos(o.alto)).multiplyScalar(o.lontano); cam.position.copy(d).add(new T.Vector3(0, o.mira, 0)); cam.lookAt(0, o.mira, 0); r.render(sc, cam); const u = c.toDataURL('image/png'); r.dispose(); return u;
 };
 void facceDado;
