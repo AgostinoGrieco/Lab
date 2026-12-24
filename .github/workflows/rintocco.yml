@@ -1,4 +1,4 @@
-# Controlla il gioco, compila le app Android e iOS e prova quella iOS in un simulatore.
+# Controlla il gioco, compila le app Android e iOS e le prova: Android giocando davvero in un emulatore, iOS aprendola in un simulatore.
 # Si avvia da solo quando cambia rintocco/, oppure a mano: Actions > Rintocco > Run workflow.
 name: Rintocco
 
@@ -95,6 +95,49 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Installa l'app e gioca le prime ore toccando lo schermo. Su un Android vecchio controlla che spieghi cosa aggiornare.
+  android-prova:
+    needs: android
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 29]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: rintocco-prova.apk
+          path: rintocco/out
+      - name: Accende l'emulatore
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd --name prova --package "$image" --device pixel_7
+          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > out/emulatore.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0'
+      - name: Gioca
+        run: node tools/prova-android.mjs out/rintocco-prova.apk out/foto | tee out/prova.log
+      - run: adb logcat -d > out/telefono.log
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-${{ matrix.api }}
+          path: |
+            rintocco/out
+            !rintocco/out/*.apk
+          retention-days: 14
+
   ios:
     needs: web
     # Capacitor 9 chiede Xcode 27: le macchine "macos-26" e "macos-latest" hanno ancora Xcode 26.
@@ -119,6 +162,10 @@ jobs:
       - name: Compila per il simulatore, senza firma
         run: |
           mkdir out
+          # La sonda gioca la prima ora e scrive nel registro. Sta solo in questa copia, non nell'app che si pubblica.
+          cp tools/prova-ios.js ios/App/App/public/
+          sed -i '' 's#<head>#<head><script src="prova-ios.js"></script>#' ios/App/App/public/index.html
+          grep -c prova-ios ios/App/App/public/index.html
           xcodebuild -version
           xcodebuild build \
             -project ios/App/App.xcodeproj -scheme App -configuration Debug \
@@ -133,10 +180,16 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" ios/App/build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch --console-pty "$udid" app.rintocco.game > out/app.log 2>&1 &
-          sleep 30
-          xcrun simctl io "$udid" screenshot out/schermata.png
-          # Se l'app si è chiusa da sola il comando di avvio è finito: allora la prova fallisce.
+          for i in $(seq -w 1 14); do
+            sleep 10
+            xcrun simctl io "$udid" screenshot "out/schermata-$i.png"
+            if grep -q 'PROVA.*fine:' out/app.log; then break; fi
+          done
+          grep PROVA out/app.log
+          # L'app dev'essere ancora aperta, la prima ora giocata, e nessun errore.
           kill -0 $!
+          grep -q 'PROVA.*fine:' out/app.log
+          ! grep 'PROVA.*ERRORE' out/app.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:

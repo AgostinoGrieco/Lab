@@ -52,34 +52,46 @@ function mode(out: Buf, sr: number, f: number, d: number, kicks: number[], rise 
 /** Rumore filtrato attorno a `f` (può scivolare verso `to`): martelletti, fruscii, vento. `a` è il valore efficace. */
 function puff(out: Buf, sr: number, at: number, a: number, f: number, q: number, d: number, rise = 0.5, to = f): void {
   const from = Math.round(at * sr), n = Math.min(out.length - from, Math.ceil((d * 1.2 + rise / 200) * sr))
-  const fall = Math.exp(-6.908 / (d * sr)), open = 1 - Math.exp(-1000 / (rise * sr))
-  let env = a / 0.577, gate = 0, b1 = 0, b2 = 0, g = 0, h = 0, gain = 0
+  // Il volume è la differenza fra una discesa lenta e una rapida: sale in `rise` ms, si spegne in `d` secondi.
+  const fall = Math.exp(-6.908 / (d * sr)), rush = fall * Math.exp(-1000 / (rise * sr))
+  let slow = a / 0.577, fast = slow, b = 0, c1 = 0, c2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, dice = seed[0]!
   for (let i = 0; i < n; i++) {
-    if (!(i & 31)) {
-      const x = Math.min(f * (to / f) ** (i / n), sr * 0.45)
-      g = Math.tan((Math.PI * x) / sr)
-      h = 1 / (1 + g * (g + 1 / q))
+    if (!i || (to !== f && !(i & 31))) {
+      const g = Math.min(f * (to / f) ** (i / n), sr * 0.45), w = (TAU * g) / sr, k = 1 / (1 + Math.sin(w) / (2 * q))
       // Più la banda è stretta, meno energia passa: si compensa.
-      gain = Math.sqrt(sr / (Math.PI * x * q))
+      b = 0.5 * k * Math.sin(w) * Math.sqrt(sr / (Math.PI * g * q))
+      c1 = 2 * k * Math.cos(w)
+      c2 = 2 * k - 1
     }
-    const band = h * (b1 + g * (white() - b2)), low = b2 + g * band
-    b1 = 2 * band - b1
-    b2 = 2 * low - b2
-    out[from + i]! += gain * band * env * gate
-    env *= fall
-    gate += (1 - gate) * open
+    dice = (Math.imul(dice, 1664525) + 1013904223) | 0
+    const x = dice / 2147483648, y = b * (x - x2) - c2 * y2 + c1 * y1
+    x2 = x1
+    x1 = x
+    y2 = y1
+    y1 = y
+    out[from + i]! += y * (slow - fast)
+    slow *= fall
+    fast *= rush
   }
+  seed[0] = dice
 }
 
 /** Tono che scivola da `f0` a `f1` in circa `glide` secondi: tonfi, gocce, richiami. */
 function slide(out: Buf, sr: number, at: number, a: number, f0: number, f1: number, glide: number, d: number, rise = 2): void {
   const from = Math.round(at * sr), n = Math.min(out.length - from, Math.ceil(d * 1.35 * sr))
-  const fall = Math.exp(-6.908 / (d * sr)), open = 1 - Math.exp(-1000 / (rise * sr)), settle = Math.exp(-1 / (glide * sr))
-  let env = a, gate = 0, off = f0 - f1, phase = 0
+  const fall = Math.exp(-6.908 / (d * sr)), open = 1 - Math.exp(-1000 / (rise * sr)), settle = Math.exp(-16 / (glide * sr))
+  let env = a, gate = 0, off = f0 - f1, x = 1, y = 0, cos = 1, sin = 0
   for (let i = 0; i < n; i++) {
-    phase += (TAU * (f1 + off)) / sr
-    out[from + i]! += Math.sin(phase) * env * gate
-    off *= settle
+    if (!(i & 15)) {
+      const w = (TAU * (f1 + off)) / sr
+      cos = Math.cos(w)
+      sin = Math.sin(w)
+      off *= settle
+    }
+    out[from + i]! += y * env * gate
+    const was = x
+    x = x * cos - y * sin
+    y = y * cos + was * sin
     env *= fall
     gate += (1 - gate) * open
   }
@@ -89,7 +101,7 @@ function slide(out: Buf, sr: number, at: number, a: number, f0: number, f1: numb
  * Forza percepita nei primi 400 ms: curva A approssimata con due passa-alto.
  * Tiene conto anche degli altoparlanti dei telefoni, che sotto i 400 Hz quasi non suonano.
  */
-export function loudness(x: Buf, sr: number): number {
+function loudness(x: Buf, sr: number): number {
   const n = Math.min(x.length, Math.round(0.4 * sr))
   const k1 = 1 / (1 + (TAU * 107.7) / sr), k2 = 1 / (1 + (TAU * 737.9) / sr)
   let x0 = 0, y1 = 0, y2 = 0, sum = 0
@@ -195,8 +207,8 @@ const TIMBRES: Record<BellKind, Timbre> = {
   fork: { length: 2, snap: 0.5, modes: [[1, 1, 3, 6, 0.9], [2, 0.05, 1.5], [6.27, 0.16, 0.25]], extra: (out, sr) => puff(out, sr, 0, 0.04, 1800, 1, 0.02) },
   twin: {
     length: 1.6,
-    modes: [[0.9986, 1, 1.4], [1.9972, 0.9, 0.9], [3.01, 0.55, 0.55], [4.1, 0.4, 0.28], [5.4, 0.28, 0.15], [6.8, 0.18, 0.1]],
-    extra: (out, sr, f) => { for (const [r, a, d] of TIMBRES.twin.modes) mode(out, sr, f * r * 1.0035, d, [0.052, a * 0.95]) },
+    modes: [[0.9982, 1, 1.4], [1.9964, 0.9, 0.9], [3.01, 0.55, 0.55], [4.1, 0.4, 0.28], [5.4, 0.28, 0.15], [6.8, 0.18, 0.1]],
+    extra: (out, sr, f) => { for (const [r, a, d] of TIMBRES.twin.modes) mode(out, sr, f * r * 1.0036, d, [0.052, a * 0.95]) },
   },
   alarm: {
     length: 1,
@@ -296,23 +308,23 @@ const bump = (x: number, at: number, width: number) => Math.exp(-((Math.log2(x /
 
 /** Tre voci: un'onda con le formanti di una «a» chiusa, letta con un vibrato diverso per ognuna. */
 function choir(out: Buf, sr: number, f: number): void {
-  const N = 1024, wave = new Float32Array(N + 1)
+  const N = 1024, table = new Float32Array(N + 1)
   for (let h = 1; h * f < 5200; h++) {
-    const x = h * f, a = bump(x, 560, 0.6) + 0.5 * bump(x, 1000, 0.4) + 0.14 * bump(x, 2700, 0.3) + 0.03
-    for (let i = 0; i <= N; i++) wave[i]! += a * Math.sin((TAU * h * i) / N + h * h)
+    const x = h * f
+    wave(table, N, h, bump(x, 560, 0.6) + 0.5 * bump(x, 1000, 0.4) + 0.14 * bump(x, 2700, 0.3) + 0.03, h * h)
   }
-  for (const [at, cents, rate, amp] of [[0, 0, 5.2, 1], [0.009, -7, 4.7, 0.7], [0.017, 6, 5.7, 0.7]] as const) {
+  for (const [at, cents, rate, amp, turn] of [[0, 0, 5.2, 1, 0], [0.009, -5, 4.7, 0.7, 2.1], [0.017, 5, 5.7, 0.7, 4.2]] as const) {
     const fall = Math.exp(-6.908 / (1.5 * sr)), open = 1 / (0.03 * sr)
     let p = 0, step = 0, env = amp, gate = 0
     for (let i = Math.round(at * sr); i < out.length; i++) {
       if (!(i & 31) || !step) {
         const t = i / sr
-        step = ((N * f) / sr) * 2 ** ((cents + 14 * (1 - Math.exp(-5 * t)) * Math.sin(TAU * rate * t)) / 1200)
+        step = ((N * f) / sr) * 2 ** ((cents + 10 * (1 - Math.exp(-5 * t)) * Math.sin(TAU * rate * t + turn)) / 1200)
       }
       p += step
       if (p >= N) p -= N
       const k = p | 0
-      out[i]! += env * gate * (wave[k]! + (wave[k + 1]! - wave[k]!) * (p - k))
+      out[i]! += env * gate * (table[k]! + (table[k + 1]! - table[k]!) * (p - k))
       env *= fall
       gate += (1 - gate) * open
     }
@@ -327,7 +339,8 @@ export function renderBell(kind: BellKind, note: number, sr: number): Buf {
   seed[0] = note * 7919
   for (const [ratio, amp, d, rise, beat] of t.modes) {
     const kicks: number[] = []
-    for (const [at, a, bright] of t.hits ?? ONE) kicks.push(at, a * amp * (ratio > 1 ? low * bright ** Math.log2(ratio) : 1))
+    // I colpi ripetuti cadono dopo un numero intero di oscillazioni: altrimenti ognuno sposterebbe l'intonazione.
+    for (const [at, a, bright] of t.hits ?? ONE) kicks.push(Math.round(at * f) / f, a * amp * (ratio > 1 ? low * bright ** Math.log2(ratio) : 1))
     mode(out, sr, f * ratio, d * life, kicks, rise, beat)
   }
   t.extra?.(out, sr, f)
@@ -350,7 +363,7 @@ export type Cue =
   | 'rope' | 'release' | 'count' | 'slam' | 'hour' | 'omen' | 'charm' | 'win' | 'lose' | 'unlock'
 
 /** Una campana dentro una frase: istante, tipo, numero, forza, ottave di spostamento. */
-export type Strike = [at: number, kind: BellKind, note: number, power: number, octave?: number]
+type Strike = [at: number, kind: BellKind, note: number, power: number, octave?: number]
 
 interface CueInfo {
   /** Forza del corpo, nella stessa misura delle campane (che valgono 0.1). */
@@ -362,16 +375,18 @@ interface CueInfo {
   notes?: Strike[]
   /** Per i suoni che salgono: gradino della scala su cui è disegnato il corpo. */
   from?: number
+  /** Senza acuti: basta metà dei campioni. */
+  dark?: boolean
 }
 
 /** Gradini della scala delle campane, senza fine in alto e in basso: 0 è il primo Sol. In semitoni dal La. */
 const degree = (d: number) => SCALE[((d % 5) + 5) % 5]! + 12 * Math.floor(d / 5)
 
-/** Di quanto accelerare un suono per salire di `step` gradini: resta sempre nella scala e a un certo punto si ferma. */
+/** Di quanto accelerare un suono per salire di `step` gradini: resta nella scala e si ferma tre ottave sopra la prima campana. */
 export function climb(cue: Cue, step: number): number {
   const { from } = CUES[cue]
   if (from === undefined) return 1
-  return 2 ** ((degree(from + Math.max(0, Math.min(14, Math.round(step)))) - degree(from)) / 12)
+  return 2 ** ((degree(Math.min(15, from + Math.max(0, Math.round(step)))) - degree(from)) / 12)
 }
 
 /** Dischetto di metallo: monete, chiavi, ganci. */
@@ -393,16 +408,16 @@ export const CUES: Record<Cue, CueInfo> = {
   tap: { level: 0.02, length: 0.1, body: (o, sr) => wood(o, sr, 0, hz(10), 1, 0.05) },
   back: { level: 0.02, length: 0.12, body: (o, sr) => wood(o, sr, 0, hz(3), 1, 0.06) },
   deny: {
-    level: 0.035, length: 0.25,
-    body: (o, sr) => { for (const [at, a] of [[0, 1], [0.095, 0.7]] as const) { slide(o, sr, at, a * 0.8, 260, 190, 0.012, 0.08, 1); wood(o, sr, at, hz(-2), a, 0.05) } },
+    level: 0.028, length: 0.25,
+    body: (o, sr) => { for (const [at, a] of [[0, 1], [0.095, 0.7]] as const) { slide(o, sr, at, a * 0.4, 260, 190, 0.012, 0.08, 1); wood(o, sr, at, hz(-2), a, 0.05) } },
   },
   grab: {
     level: 0.025, length: 0.3,
     body: (o, sr) => { puff(o, sr, 0, 0.25, 900, 1.2, 0.08, 8, 2600); wood(o, sr, 0, hz(5), 0.6, 0.03); clink(o, sr, 0.03, 17, 0.35, 0.2) },
   },
   drop: {
-    level: 0.04, length: 0.4,
-    body: (o, sr) => { slide(o, sr, 0, 1, 270, 130, 0.02, 0.14, 1); wood(o, sr, 0, hz(-2), 0.8, 0.07); clink(o, sr, 0.03, 15, 0.3, 0.3) },
+    level: 0.034, length: 0.4,
+    body: (o, sr) => { slide(o, sr, 0, 0.6, 270, 130, 0.02, 0.14, 1); wood(o, sr, 0, hz(-2), 0.8, 0.07); clink(o, sr, 0.03, 15, 0.3, 0.3) },
   },
   swap: {
     level: 0.035, length: 0.4,
@@ -434,11 +449,11 @@ export const CUES: Record<Cue, CueInfo> = {
       for (const [i, s] of [10, 15, 12, 17, 22, 19].entries()) { wood(o, sr, i * 0.045, hz(s), 0.6, 0.04); clink(o, sr, i * 0.045, s + 12, 0.12, 0.12) }
     },
   },
-  rope: { level: 0.04, length: 0.5, body: creak },
+  rope: { level: 0.032, length: 0.5, body: creak },
   release: {
-    level: 0.065, length: 0.6,
+    level: 0.055, length: 0.6,
     body: (o, sr) => {
-      slide(o, sr, 0, 0.8, 230, 92, 0.03, 0.26, 1)
+      slide(o, sr, 0, 0.55, 230, 92, 0.03, 0.26, 1)
       slide(o, sr, 0, 0.7, 620, 294, 0.02, 0.13, 1)
       wood(o, sr, 0, hz(-2), 0.7, 0.05)
       puff(o, sr, 0, 0.2, 420, 2.2, 0.38, 60, 1500)
@@ -448,7 +463,7 @@ export const CUES: Record<Cue, CueInfo> = {
   slam: {
     level: 0.08, length: 0.9,
     body: (o, sr) => {
-      slide(o, sr, 0, 1, 185, 82, 0.03, 0.42, 1)
+      slide(o, sr, 0, 0.7, 185, 82, 0.03, 0.42, 1)
       slide(o, sr, 0, 0.8, 520, 262, 0.022, 0.2, 1)
       wood(o, sr, 0, hz(-9), 0.7, 0.07)
       puff(o, sr, 0, 0.16, 1500, 1, 0.09, 0.8, 600)
@@ -461,9 +476,9 @@ export const CUES: Record<Cue, CueInfo> = {
     notes: [[0, 'silver', 4, 0.55], [0.11, 'silver', 5, 0.6], [0.22, 'gold', 6, 0.8], [0.22, 'gold', 3, 0.5], [0.22, 'big', 3, 0.45, -1], [0.3, 'cluster', 3, 0.22, 1]],
   },
   omen: {
-    level: 0.06, length: 2.4,
+    level: 0.045, length: 2.4, dark: true,
     body: (o, sr) => {
-      for (const [s, a, rise, beat] of [[-24, 0.7, 200, 0.6], [-12, 0.8, 260, 1.1], [-5, 0.6, 340, 1.7], [-2, 0.4, 420, 2.3], [5, 0.25, 500, 3.1]] as const) mode(o, sr, hz(s), 2.4, [0, a], rise, beat)
+      for (const [s, a, rise, beat] of [[-24, 0.2, 200, 0.6], [-12, 0.35, 260, 1.1], [-5, 0.5, 340, 1.7], [-2, 0.5, 420, 2.3], [5, 0.4, 500, 3.1]] as const) mode(o, sr, hz(s), 2.4, [0, a], rise, beat)
       puff(o, sr, 0, 0.1, 500, 5, 1.8, 500, 1300)
       slide(o, sr, 0.35, 0.16, hz(19), hz(17), 0.45, 1.6, 160)
       slide(o, sr, 0.95, 0.12, hz(12), hz(10), 0.4, 1.4, 160)
@@ -515,44 +530,45 @@ export function renderCue(cue: Cue, sr: number): Buf {
 
 // ---------------------------------------------------------------- stanza, musica, notte
 
-/** Riverbero di una piazzetta: poche riflessioni, poi una coda che si fa sempre più scura. */
-export function renderRoom(sr: number): [Buf, Buf] {
-  seed[0] = 2024
-  const side = (taps: number[]): Buf => {
-    const out = new Float32Array(Math.ceil(1.5 * sr))
-    for (const [i, ms] of taps.entries()) out[Math.round((ms * sr) / 1000)] = (i % 2 ? -9 : 9) * 0.8 ** i
-    let env = 1, gate = 0, l1 = 0, l2 = 0, low = 0, sum = 0
-    const fall = Math.exp(-6.908 / (1.25 * sr)), open = 1 / (0.03 * sr), hp = (TAU * 190) / sr
-    for (let i = 0; i < out.length; i++) {
-      const dark = 1 - Math.exp((-TAU * (900 + 4600 * Math.exp((-4 * i) / sr))) / sr)
-      l1 += dark * (out[i]! + white() * env * gate - l1)
-      l2 += dark * (l1 - l2)
-      low += hp * (l2 - low)
-      out[i] = l2 - low
-      env *= fall
-      gate += (1 - gate) * open
-      sum += out[i]! ** 2
-    }
-    const n = out.length, tail = 0.2 * n
-    for (let i = 0; i < n; i++) out[i]! *= Math.min(1, (n - 1 - i) / tail) / Math.sqrt(sum)
-    return out
+/** Riverbero di una piazzetta, un orecchio per volta: poche riflessioni, poi una coda che si fa sempre più scura. */
+export const ROOM_SECONDS = 1.5
+export function renderRoom(sr: number, side: number): Buf {
+  const out = new Float32Array(Math.ceil(ROOM_SECONDS * sr)), n = out.length, tail = 0.2 * n
+  seed[0] = 2024 + side
+  for (const [i, ms] of (side ? [11, 19, 29, 43, 59] : [13, 23, 31, 47, 61]).entries()) out[Math.round((ms * sr) / 1000)] = (i % 2 ? -9 : 9) * 0.8 ** i
+  const fall = Math.exp(-6.908 / (1.25 * sr)), open = 1 / (0.03 * sr), hp = (TAU * 190) / sr
+  let env = 1, gate = 0, l1 = 0, l2 = 0, low = 0, sum = 0, dark = 0
+  for (let i = 0; i < n; i++) {
+    if (!(i & 63)) dark = 1 - Math.exp((-TAU * (900 + 4600 * Math.exp((-4 * i) / sr))) / sr)
+    l1 += dark * (out[i]! + white() * env * gate - l1)
+    l2 += dark * (l1 - l2)
+    low += hp * (l2 - low)
+    const v = (l2 - low) * Math.min(1, (n - 1 - i) / tail)
+    out[i] = v
+    sum += v * v
+    env *= fall
+    gate += (1 - gate) * open
   }
-  return [side([13, 23, 31, 47, 61]), side([11, 19, 29, 43, 59])]
+  const unit = 1 / Math.sqrt(sum)
+  for (let i = 0; i < n; i++) out[i]! *= unit
+  return out
 }
 
-/** Tappeto per gli accordi: un Do centrale che si ripete ogni 8 secondi senza cucitura, perché ogni componente ci sta un numero intero di volte. */
+/**
+ * Tappeto per gli accordi: un Do centrale fatto di voci un poco scordate. Dura 8 secondi e si ripete senza cucitura, perché
+ * ogni voce ci sta un numero intero di volte. Si disegna un secondo per volta: tutto insieme bloccherebbe il gioco.
+ */
 export const PAD_SECONDS = 8
-export function renderPad(sr: number, side: 0 | 1): Buf {
-  const out = new Float32Array(PAD_SECONDS * sr)
+export function renderPad(sr: number, side: number, second: number): Buf {
+  const out = new Float32Array(sr)
   seed[0] = 11 + side
-  const whole = (f: number) => Math.round(f * PAD_SECONDS) / PAD_SECONDS
   for (const [i, a] of [1, 0.7, 0.46, 0.3, 0.2, 0.13, 0.08, 0.05].entries()) {
-    const f = hz(-9) * (i + 1)
-    for (const off of [-0.5, 0, 0.625]) wave(out, sr, whole(f + off * (1 + i * 0.3)), a * (off ? 0.6 : 1), white() * Math.PI)
+    for (const off of [-0.5, 0, 0.625]) {
+      const f = Math.round((hz(-9) * (i + 1) + off * (1 + i * 0.3)) * PAD_SECONDS) / PAD_SECONDS
+      wave(out, sr, f, a * (off ? 0.16 : 0.27), white() * Math.PI + TAU * f * second)
+    }
   }
-  let peak = 0
-  for (const v of out) peak = Math.max(peak, Math.abs(v))
-  return out.map((v) => v / peak)
+  return out
 }
 
 /** Sinusoide continua, con lo stesso trucco di `ring`. */
@@ -590,8 +606,9 @@ function chirp(out: Buf, sr: number, at: number, a: number, f0: number, f1: numb
 
 /** Gli abitanti della notte. `take` sceglie una variante. */
 export function renderCall(call: Call, take: number, sr: number): Buf {
-  const out = new Float32Array(Math.ceil({ swift: 1.3, cricket: 0.42, owl: 2.2, bird: 1.5 }[call] * sr))
+  const out = new Float32Array(Math.ceil({ swift: 1.7, cricket: 0.42, owl: 2.7, bird: 1.9 }[call] * sr))
   seed[0] = 1000 + take * 17
+  // Semi vicini danno primi numeri simili: si saltano.
   for (let i = 0; i < 9; i++) white()
   const any = (a: number, b: number) => a + (b - a) * (white() * 0.5 + 0.5)
   if (call === 'swift') {
@@ -612,7 +629,12 @@ export function renderCall(call: Call, take: number, sr: number): Buf {
       t += d + any(0.03, 0.08) + (i % motif.length === motif.length - 1 ? 0.09 : 0)
     }
   }
-  return out
+  // Arriva da lontano: ogni passaggio raddoppia i rimbalzi sulle facciate.
+  for (const [ms, a] of [[61, 0.3], [97, 0.25], [149, 0.2]] as const) {
+    const lag = Math.round((ms * sr) / 1000)
+    for (let i = out.length - 1; i >= lag; i--) out[i]! += a * out[i - lag]!
+  }
+  return finish(out, sr, 0.1)
 }
 
 /** Curva finale: sotto 0.7 non tocca nulla, sopra piega dolcemente e non supera mai 0.95. */

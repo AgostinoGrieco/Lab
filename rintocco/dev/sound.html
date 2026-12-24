@@ -86,6 +86,7 @@ async function offline(seconds, act, rate = 48000) {
   const ctx = new OfflineAudioContext(2, seconds * rate, rate), s = new Sound()
   s.setVolumes({ sfx: 1, music: 0 })
   s.open(ctx)
+  s.woken = Infinity
   while (s.todo.length) s.todo.shift()()
   act(s)
   const out = await ctx.startRendering()

@@ -2,14 +2,12 @@
 // Sotto c'è solo Web Audio: niente elementi <audio>, così il tasto silenzioso del telefono viene rispettato.
 import type { BellKind } from '../core/types.ts'
 import {
-  climb, CUES, HALO_HZ, hz, noteHz, PAD_SECONDS, renderBell, renderCall, renderCue, renderHalo, renderPad, renderRoom, renderWind, softClip,
+  climb, CUES, HALO_HZ, hz, noteHz, PAD_SECONDS, renderBell, renderCall, renderCue, renderHalo, renderPad, renderRoom, renderWind, ROOM_SECONDS, softClip,
   type Buf, type Call, type Cue,
 } from './synth.ts'
 
 export type { Cue }
 
-/** Una campana a piena forza, rispetto al suo timbro. */
-const BELL = 1
 /** Code di campana che possono suonare insieme. */
 const CROWD = 22
 /** Forza della musica con la melodia in primo piano. */
@@ -18,6 +16,8 @@ const DUCKED = 0.4
 const HARMONY = [3, 5, 7, 10, 12, 15]
 /** Il compressore dei browser alza da solo di 2.8 dB: questo lo riporta com'era. */
 const MAKEUP = 0.724
+/** Timbri senza acuti: a 32 kHz non si sente la differenza e pesano un terzo in meno. */
+const DARK = new Set<BellKind>(['big', 'gong', 'bowl', 'choir', 'fork'])
 
 interface Voice {
   src: AudioBufferSourceNode
@@ -30,7 +30,7 @@ interface Voice {
 }
 
 interface Desk {
-  /** Campane, prima della schiarita. */
+  /** La schiarita: ci passano tutte le campane, ognuna dal suo posto fra sinistra e destra. */
   shelf: BiquadFilterNode
   pans: StereoPannerNode[]
   sfx: GainNode
@@ -38,7 +38,7 @@ interface Desk {
   duck: GainNode
 }
 
-type Bank = (key: string, make: (rate: number) => Buf | Buf[], rate?: number) => AudioBuffer
+type Bank = (key: string, make: (rate: number) => Buf, rate?: number) => AudioBuffer
 
 /** Volume dell'orecchio: a metà corsa il suono sembra davvero a metà. */
 const curve = (v: number) => Math.min(1, Math.max(0, v)) ** 2
@@ -48,9 +48,12 @@ export class Sound {
   private ctx: AudioContext | null = null
   private desk: Desk | null = null
   private night: Night | null = null
+  /** Campioni al secondo: per le campane, e per ciò che non ha acuti. */
   private rate = 48000
+  private low = 24000
   private store = new Map<string, AudioBuffer>()
   private voices: Voice[] = []
+  /** Suoni ancora da preparare, uno per volta. */
   private todo: (() => void)[] = []
   private working = false
   private volume = { sfx: 1, music: 1 }
@@ -79,11 +82,11 @@ export class Sound {
       try { ctx = new Ctx({ latencyHint: 'interactive' }) } catch { return }
       this.open(ctx)
       // Dopo una telefonata o Siri il contesto resta fermo: si riprova appena cambia stato o si torna nell'app.
-      ctx.addEventListener('statechange', () => { if (ctx.state !== 'running') setTimeout(() => this.wake(), 300) })
-      document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend().catch(() => {}); else this.wake() })
+      ctx.addEventListener('statechange', () => { if (ctx.state !== 'running') setTimeout(() => this.settle(), 300) })
+      document.addEventListener('visibilitychange', () => this.settle())
     }
     this.asleep = false
-    this.wake()
+    this.settle()
   }
 
   /** 0..1; 0 spegne davvero. */
@@ -96,8 +99,9 @@ export class Sound {
     if (v.sfx <= 0) this.cancel()
     if (v.music > 0) this.night?.start()
     else this.night?.stop()
-    if (v.sfx > 0 || v.music > 0) this.wake()
-    else ctx.suspend().catch(() => {})
+    // Se è tutto a zero ci si ferma, ma dopo che le code si sono spente.
+    if (v.sfx > 0 || v.music > 0) this.settle()
+    else setTimeout(() => this.settle(), 700)
   }
 
   /** 0 = tramonto, 0.5 = mezzanotte, 1 = alba: cambia accordi e ambiente. */
@@ -108,7 +112,8 @@ export class Sound {
 
   /** Prepara in anticipo i timbri che stanno per servire, senza bloccare il gioco. */
   prepare(kinds: BellKind[]): void {
-    for (const k of new Set(kinds)) for (const n of k === 'fork' ? [6] : [1, 2, 3, 4, 5]) this.todo.push(() => this.tone(k, n))
+    // Hanno la precedenza: fra poco suoneranno.
+    this.todo.unshift(...[...new Set(kinds)].flatMap((k) => (k === 'fork' ? [6] : [1, 2, 3, 4, 5]).map((n) => () => { this.tone(k, n) })))
     this.work()
   }
 
@@ -116,14 +121,15 @@ export class Sound {
   bell(kind: BellKind, note: number, o: { at?: number; power?: number; lift?: number; again?: boolean } = {}): void {
     const ctx = this.live()
     if (!ctx || !this.desk) return
+    note = Math.min(6, Math.max(1, Math.round(note)))
     const t = ctx.currentTime + Math.max(0, o.at ?? 0)
     // Da 0 a 1: sale in fretta all'inizio e si assesta verso il moltiplicatore 25.
     const open = 1 - Math.exp(-Math.max(0, (o.lift ?? 1) - 1) / 8)
     const level = this.strike(kind, note, t, (o.power ?? 0.8) * (o.again ? 0.75 : 1))
-    this.desk.shelf.gain.setTargetAtTime(5 * open, t, 0.06)
+    this.shine(open, t)
     const halo = (f: number, a: number) => { if (a > 0.01) this.start(this.bank('halo', renderHalo), t, level * a, note, f / HALO_HZ) }
-    halo(noteHz(note) * 2, 0.34 * open)
-    halo(hz(HARMONY[note - 1]!), 0.5 * (open - 0.4))
+    halo(noteHz(note) * 2, 0.42 * open)
+    halo(hz(HARMONY[note - 1]!), 0.55 * (open - 0.4))
   }
 
   /** Suoni dell'interfaccia. step = 0,1,2… per i suoni che salgono (count, coin, tune). */
@@ -132,7 +138,7 @@ export class Sound {
     if (!ctx || !this.desk) return
     const t = ctx.currentTime + Math.max(0, o.at ?? 0), power = o.power ?? 1
     const { body, notes, at: late = 0 } = CUES[cue]
-    if (body) this.start(this.bank(cue, (sr) => renderCue(cue, sr)), t + late, power, 0, climb(cue, o.step ?? 0))
+    if (body) this.start(this.signal(cue), t + late, power, 0, climb(cue, o.step ?? 0))
     for (const [at, kind, note, a, octave] of notes ?? []) this.strike(kind, note, t + at, a * power, octave)
   }
 
@@ -143,32 +149,37 @@ export class Sound {
 
   /** Ferma le campane già programmate e non ancora suonate. */
   cancel(): void {
-    const { ctx, desk } = this
-    if (!ctx || !desk) return
+    const ctx = this.ctx
+    if (!ctx) return
     const now = ctx.currentTime
-    desk.shelf.gain.cancelScheduledValues(now)
-    for (const v of this.voices) {
-      if (v.from > now) { v.src.stop(); v.to = 0 } else v.gain.cancelScheduledValues(now)
-    }
+    this.shine(0, now)
+    this.voices = this.voices.filter((v) => {
+      if (v.from > now) v.src.stop()
+      else v.gain.cancelScheduledValues(now)
+      return v.from <= now
+    })
   }
 
   pause(): void {
     this.asleep = true
-    this.ctx?.suspend().catch(() => {})
+    this.settle()
   }
 
   resume(): void {
     this.asleep = false
-    this.wake()
+    this.settle()
   }
 
   // ---------------------------------------------------------------- dentro
 
-  private wake(): void {
+  /** Il contesto suona solo se serve: fermo quando l'app dorme, è nascosta o ha tutti i volumi a zero. */
+  private settle(): void {
     const ctx = this.ctx
-    if (!ctx || this.asleep || document.hidden || (this.volume.sfx <= 0 && this.volume.music <= 0)) return
+    if (!ctx) return
     const wall = performance.now()
-    if (ctx.state !== 'running') {
+    if (this.asleep || document.hidden || (this.volume.sfx <= 0 && this.volume.music <= 0)) {
+      ctx.suspend().catch(() => {})
+    } else if (ctx.state !== 'running') {
       this.woken = wall
       ctx.resume().catch(() => {})
     } else if (ctx.currentTime !== this.clock.audio) {
@@ -186,11 +197,15 @@ export class Sound {
     return c && this.volume.sfx > 0 && !this.asleep && (c.state === 'running' || performance.now() - this.woken < 400) ? c : null
   }
 
-  /** Costruisce il banco di regia: campane → schiarita → volume → limitatore, con un solo riverbero per tutti. */
+  /**
+   * Costruisce il banco di regia: campane → schiarita → volume → limitatore, con un solo riverbero.
+   * La musica non ci passa: suona sempre, e da sola lo terrebbe acceso per ore.
+   */
   private open(ctx: AudioContext): void {
     this.ctx = ctx
     this.woken = performance.now()
     this.rate = ctx.sampleRate > 50000 ? ctx.sampleRate / 2 : ctx.sampleRate
+    this.low = Math.round(this.rate / 2)
     const gain = (v: number, to: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g }
 
     const clip = ctx.createWaveShaper()
@@ -209,10 +224,9 @@ export class Sound {
     room.connect(limit)
     const sfx = gain(curve(this.volume.sfx), limit), music = gain(curve(this.volume.music), limit)
     sfx.connect(gain(0.2, room))
-    music.connect(gain(0.35, room))
     const shelf = ctx.createBiquadFilter()
     shelf.type = 'highshelf'
-    shelf.frequency.value = 2400
+    shelf.frequency.value = 1900
     shelf.connect(sfx)
     const pans = HARMONY.map((_, i) => {
       const p = ctx.createStereoPanner()
@@ -222,21 +236,24 @@ export class Sound {
     })
     const duck = gain(1, music)
     this.desk = { shelf, pans, sfx, music, duck }
-    this.night = new Night(ctx, duck, this.bank)
-    this.night.setMood(this.mood)
 
-    // Tutto il resto si prepara nei momenti liberi; prima ciò che serve subito.
-    const half = this.rate / 2
-    let left: Buf
+    // Tutto si prepara nei momenti liberi e a pezzetti: prima i tocchi, poi le campane già chieste, la musica e le frasi.
+    const { rate, low } = this
+    const echo = ctx.createBuffer(2, Math.ceil(ROOM_SECONDS * rate), rate), pad = ctx.createBuffer(2, PAD_SECONDS * low, low)
     this.todo.unshift(
-      ...(Object.keys(CUES) as Cue[]).filter((c) => CUES[c].body).map((c) => () => this.bank(c, (sr) => renderCue(c, sr))),
-      () => { room.buffer = this.bank('room', renderRoom) },
-      () => this.bank('halo', renderHalo),
-      () => { left = renderPad(half, 0) },
-      () => this.bank('pad', (sr) => [left, renderPad(sr, 1)], half),
-      () => this.bank('wind', renderWind, half),
-      () => { if (this.volume.music > 0) this.night!.start() },
+      ...(Object.keys(CUES) as Cue[]).filter((c) => CUES[c].body).map((c) => () => { this.signal(c) }),
+      () => echo.copyToChannel(renderRoom(rate, 0), 0),
+      () => echo.copyToChannel(renderRoom(rate, 1), 1),
+      () => { room.buffer = echo },
+      () => { this.bank('halo', renderHalo) },
     )
+    for (let i = 0; i < 2 * PAD_SECONDS; i++) this.todo.push(() => pad.copyToChannel(renderPad(low, i % 2, i >> 1), i % 2, (i >> 1) * low))
+    this.todo.push(() => {
+      this.night = new Night(ctx, duck, pad, this.bank)
+      this.night.setMood(this.mood)
+      if (this.volume.music > 0) this.night.start()
+    })
+    for (const { notes } of Object.values(CUES)) for (const [, kind, note] of notes ?? []) this.todo.push(() => { this.tone(kind, note) })
     this.work()
   }
 
@@ -246,27 +263,41 @@ export class Sound {
     this.working = true
     const slice = () => {
       this.working = false
-      const had = this.store.size
-      while (this.todo.length && this.store.size === had) this.todo.shift()!()
+      // Ciò che è già pronto non costa nulla: si va avanti finché non passa un millisecondo.
+      const from = performance.now()
+      do this.todo.shift()?.()
+      while (this.todo.length && performance.now() - from < 1)
       this.work()
     }
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(slice, { timeout: 250 })
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(slice, { timeout: 80 })
     else setTimeout(slice, 12)
   }
 
   private bank: Bank = (key, make, rate = this.rate) => {
     let b = this.store.get(key)
     if (!b) {
-      const made = make(rate), sides = Array.isArray(made) ? made : [made]
-      b = this.ctx!.createBuffer(sides.length, sides[0]!.length, rate)
-      for (const [i, x] of sides.entries()) b.copyToChannel(x, i)
+      const x = make(rate)
+      b = this.ctx!.createBuffer(1, x.length, rate)
+      b.copyToChannel(x, 0)
       this.store.set(key, b)
     }
     return b
   }
 
   private tone(kind: BellKind, note: number): AudioBuffer {
-    return this.bank(kind + note, (sr) => renderBell(kind, note, sr))
+    return this.bank(kind + note, (sr) => renderBell(kind, note, sr), DARK.has(kind) ? Math.min(32000, this.rate) : this.rate)
+  }
+
+  private signal(cue: Cue): AudioBuffer {
+    return this.bank(cue, (sr) => renderCue(cue, sr), CUES[cue].dark ? this.low : this.rate)
+  }
+
+  /** Schiarisce le campane col moltiplicatore. Finita la catena, torna da sé com'era. */
+  private shine(open: number, t: number): void {
+    const g = this.desk!.shelf.gain
+    g.cancelScheduledValues(t)
+    g.setTargetAtTime(7 * open, t, 0.06)
+    g.setTargetAtTime(0, t + 1.5, 0.5)
   }
 
   /** Un rintocco: fa posto fra le code, poi colpisce. Restituisce la forza usata. */
@@ -279,14 +310,15 @@ export class Sound {
       if (t - v.from > 0.004) this.fade(v, t, v.level * (v.note === note ? 0.6 : 0.8), 0.04)
     }
     // Troppe insieme: tace la più debole.
+    const left = (v: Voice) => (v.to > t ? (v.level * (v.to - t)) / (v.to - v.from) : Infinity)
     for (let n = tails.length; n >= CROWD; n--) {
-      const left = (v: Voice) => (v.to > t ? (v.level * (v.to - t)) / (v.to - v.from) : Infinity)
       const weak = tails.reduce((a, b) => (left(b) < left(a) ? b : a))
       this.fade(weak, t, 0, 0.02)
+      weak.src.stop(t + 0.15)
       weak.to = t
     }
     // La forza varia appena, l'intonazione mai. Quando i colpi si infittiscono ognuno è più leggero.
-    const level = (BELL * power * between(0.93, 1.07)) / (1 + 0.07 * recent)
+    const level = (power * between(0.93, 1.07)) / (1 + 0.07 * recent)
     this.start(this.tone(kind, note), t, level, note, 2 ** octave)
     return level
   }
@@ -328,8 +360,11 @@ const CHORDS = {
 class Night {
   private ctx: AudioContext
   private out: AudioNode
+  private pad: AudioBuffer
   private bank: Bank
   private tone: BiquadFilterNode
+  /** Da dove arrivano i versi: sinistra, centro, destra. */
+  private places: StereoPannerNode[]
   private breeze: AudioParam | null = null
   private open = 1900
   private playing = new Set<AudioBufferSourceNode>()
@@ -340,14 +375,21 @@ class Night {
   private gustAt = 0
   private last: number[] | undefined
 
-  constructor(ctx: AudioContext, out: AudioNode, bank: Bank) {
+  constructor(ctx: AudioContext, out: AudioNode, pad: AudioBuffer, bank: Bank) {
     this.ctx = ctx
     this.out = out
+    this.pad = pad
     this.bank = bank
     this.tone = ctx.createBiquadFilter()
     this.tone.type = 'lowpass'
     this.tone.Q.value = 0.3
     this.tone.connect(out)
+    this.places = [-0.6, 0, 0.6].map((side) => {
+      const p = ctx.createStereoPanner()
+      p.pan.value = side
+      p.connect(out)
+      return p
+    })
   }
 
   setMood(t: number): void {
@@ -362,7 +404,7 @@ class Night {
     const now = this.ctx.currentTime
     this.chordAt = now + 0.2
     this.callAt = now + 5
-    this.breeze = this.loop('wind', renderWind, now, 0).gain
+    this.breeze = this.loop(this.bank('wind', renderWind, this.pad.sampleRate), now, 0).gain
     this.timer = setInterval(() => { if (this.ctx.state === 'running') this.tick(this.ctx.currentTime) }, 500)
     this.tick(now)
   }
@@ -398,9 +440,9 @@ class Night {
     this.tone.frequency.setTargetAtTime(this.open * between(0.8, 1.3), t, 3)
     for (const [i, s] of chord.entries()) {
       if (i === rest) continue
-      const { src, gain } = this.loop('pad', () => [], t, 0, this.tone, 2 ** (s / 12))
+      const { src, gain } = this.loop(this.pad, t, 0, this.tone, 2 ** (s / 12))
       // Ogni nota entra ed esce con calma sua.
-      gain.setTargetAtTime([0.075, 0.08, 0.08, 0.075, 0.055][i]! * between(0.8, 1.1), t, between(1.2, 2))
+      gain.setTargetAtTime([0.055, 0.07, 0.085, 0.085, 0.065][i]! * between(0.8, 1.1), t, between(1.2, 2))
       gain.setTargetAtTime(0, t + hold - 0.5, 1.5)
       src.stop(t + hold + 9)
     }
@@ -411,11 +453,9 @@ class Night {
     const m = this.mood
     const who: Call = m < 0.27 ? 'swift' : m > 0.8 ? 'bird' : Math.random() < 0.15 ? 'owl' : 'cricket'
     const take = Math.floor(Math.random() * { swift: 3, cricket: 3, owl: 2, bird: 6 }[who])
-    const pan = this.ctx.createStereoPanner()
-    pan.pan.value = between(-0.7, 0.7)
-    pan.connect(this.out)
-    const loud = { swift: 0.03, cricket: 0.016, owl: 0.045, bird: 0.035 }[who] * between(0.5, 1)
-    const { src, gain } = this.loop(who + take, (sr) => renderCall(who, take, sr), t, loud, pan, between(0.96, 1.04))
+    const place = this.places[Math.floor(Math.random() * 3)]!
+    const loud = { swift: 0.2, cricket: 0.08, owl: 0.2, bird: 0.17 }[who] * between(0.5, 1)
+    const { src, gain } = this.loop(this.bank(who + take, (sr) => renderCall(who, take, sr), this.pad.sampleRate), t, loud, place, between(0.96, 1.04))
     if (who !== 'cricket') {
       src.loop = false
       return { swift: between(6, 16), owl: between(9, 18), bird: between(2.5, 8) }[who]
@@ -426,17 +466,18 @@ class Night {
     gain.setTargetAtTime(loud, t, 0.7)
     gain.setTargetAtTime(0, t + last, 0.5)
     src.stop(t + last + 3)
-    return last + between(0, 6)
+    return last + between(2, 9)
   }
 
-  private loop(key: string, make: (sr: number) => Buf | Buf[], t: number, level: number, to = this.out, rate = 1): { src: AudioBufferSourceNode; gain: AudioParam } {
+  private loop(buffer: AudioBuffer, t: number, level: number, to: AudioNode = this.out, rate = 1): { src: AudioBufferSourceNode; gain: AudioParam } {
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain()
-    src.buffer = this.bank(key, make)
+    src.buffer = buffer
     src.loop = true
     src.playbackRate.value = rate
     gain.gain.value = level
     src.connect(gain).connect(to)
-    src.start(t, key === 'pad' ? Math.random() * PAD_SECONDS : 0)
+    // Gli accordi non partono mai dallo stesso punto del tappeto.
+    src.start(t, buffer === this.pad ? Math.random() * buffer.duration : 0)
     this.playing.add(src)
     src.onended = () => { gain.disconnect(); this.playing.delete(src) }
     return { src, gain: gain.gain }

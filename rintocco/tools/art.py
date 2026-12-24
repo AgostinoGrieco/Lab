@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Scrive icone e schermate di avvio di Android, iOS e Google Play da tre disegni 1024x1024 in store/art/:
+"""Scrive icone e schermate di avvio di Android, iOS e Google Play da quattro disegni 1024x1024 in store/art/:
 
   icon.png        opaco: l'icona intera (App Store e scheda di Google Play)
   icon-front.png  trasparente: solo il soggetto, dentro la zona sicura (cerchio al 61% del lato)
+  icon-back.png   opaco: lo sfondo che Android mette dietro al soggetto
   icon-mono.png   sagoma bianca su trasparente, per le icone a tema di Android
 
+I disegni nascono da dev/icon.html, con le campane 3D del gioco.
 Uso: python3 tools/art.py [--preview anteprima.png]     (serve Pillow: pip install pillow)
 """
 import re
@@ -49,19 +51,7 @@ def write(image: Image.Image, path: Path, size: int, **options) -> None:
     print(f'{path.relative_to(ROOT)}  {size}px  {path.stat().st_size / 1024:.0f} KB')
 
 
-def background() -> Image.Image:
-    """Lo stesso sfondo di drawable/ic_launcher_background.xml, per l'anteprima."""
-    colors = dict(re.findall(r'name="(\w+)">(#\w{6})<', (RES / 'values/colors.xml').read_text()))
-    xml = (RES / 'drawable/ic_launcher_background.xml').read_text()
-    x, y, radius = (float(re.search(rf'android:{key}="([\d.]+)"', xml)[1]) for key in ('centerX', 'centerY', 'gradientRadius'))
-    unit = SIZE / LAYER_DP
-    fade = Image.radial_gradient('L').resize((round(radius * unit * 2),) * 2)
-    mask = Image.new('L', (SIZE, SIZE), 255)
-    mask.paste(fade, (round((x - radius) * unit), round((y - radius) * unit)))
-    return Image.composite(Image.new('RGBA', mask.size, colors['plum']), Image.new('RGBA', mask.size, colors['plum_light']), mask)
-
-
-def preview(icon: Image.Image, front: Image.Image, mono: Image.Image, path: Path) -> None:
+def preview(icon: Image.Image, front: Image.Image, back: Image.Image, mono: Image.Image, path: Path) -> None:
     """Icona iOS, adattiva tonda e quadrata, a tema, avvio: come si vedranno sul telefono."""
     cell, pad = 512, 48
     # Il telefono mostra solo i 72dp centrali dei 108 di ogni livello.
@@ -71,7 +61,7 @@ def preview(icon: Image.Image, front: Image.Image, mono: Image.Image, path: Path
     themed.paste(Image.new('RGBA', (SIZE, SIZE), '#e6d3f5'), (0, 0), mono)
     splash = Image.new('RGBA', (SIZE, SIZE), dict(re.findall(r'name="(\w+)">(#\w{6})<', (RES / 'values/colors.xml').read_text()))['plum'])
     splash.alpha_composite(front)
-    adaptive = Image.alpha_composite(background(), front)
+    adaptive = Image.alpha_composite(back.convert('RGBA'), front)
     cells = [(icon, 0.23), (adaptive.crop(crop), 0.5), (adaptive.crop(crop), 0.23), (themed.crop(crop), 0.5), (splash, 0.0)]
     sheet = Image.new('RGB', (len(cells) * (cell + pad) + pad, cell + 2 * pad), '#8d93a3')
     for i, (image, round_by) in enumerate(cells):
@@ -82,13 +72,14 @@ def preview(icon: Image.Image, front: Image.Image, mono: Image.Image, path: Path
 
 
 def main() -> None:
-    icon, front, mono = load('icon.png', 'RGB'), load('icon-front.png', 'RGBA'), load('icon-mono.png', 'RGBA')
+    icon, front, back, mono = load('icon.png', 'RGB'), load('icon-front.png', 'RGBA'), load('icon-back.png', 'RGB'), load('icon-mono.png', 'RGBA')
     check_safe_zone('icon-front.png', front)
     check_safe_zone('icon-mono.png', mono)
 
     for name, scale in DENSITIES.items():
         folder = RES / f'mipmap-{name}'
         write(front, folder / 'ic_launcher_foreground.webp', round(LAYER_DP * scale), quality=92, method=6)
+        write(back, folder / 'ic_launcher_background.webp', round(LAYER_DP * scale), quality=90, method=6)
         write(mono, folder / 'ic_launcher_monochrome.webp', round(LAYER_DP * scale), lossless=True)
     write(front, RES / 'drawable-xxhdpi/splash.webp', SPLASH * 3, quality=92, method=6)
 
@@ -99,7 +90,7 @@ def main() -> None:
     write(icon.convert('RGBA'), ROOT / 'store/play-icon-512.png', 512, optimize=True)
 
     if '--preview' in sys.argv:
-        preview(icon, front, mono, Path(sys.argv[sys.argv.index('--preview') + 1]))
+        preview(icon, front, back, mono, Path(sys.argv[sys.argv.index('--preview') + 1]))
 
 
 main()

@@ -255,7 +255,7 @@ export class Game {
       const { hook } = s.drag
       s.drag = null
       if (!cancelled && hook >= 0 && p.spot) this.drop(p.spot, hook)
-      else { this.app.sound.play('back'); this.replan() }
+      else { this.app.sound.play('back'); this.replan(); this.fillInfo() }
       return
     }
     if (p.spot?.type === 'rope') {
@@ -301,6 +301,7 @@ export class Game {
   }
 
   private lift(b: Bell, p: Press): void {
+    this.ui.info.classList.remove('show')
     this.app.stage.drag = { id: b.id, x: p.x, y: p.y - p.lift, hook: -1, reach: Stage.reachOf(b, this.run.charms.includes('wind')) }
     this.app.sound.play('grab')
     touch('light')
@@ -415,8 +416,10 @@ export class Game {
     const { info } = this.ui, sel = this.sel
     const hook = at >= 0 ? at : sel?.type === 'hook' ? sel.i : -1
     const b = sel && (at >= 0 ? run.slots[at] : sel.type === 'offer' ? run.offer[sel.i] : run.slots[sel.i])
-    info.classList.toggle('show', !!b)
-    if (!b) return
+    // Finché la campana trascinata è in viaggio il riquadro la nasconderebbe.
+    const on = !!b && (at >= 0 || !this.app.stage.drag)
+    info.classList.toggle('show', on)
+    if (!b || !on) return
     const [name, text] = BELL_TEXT[b.kind], sc = scene(run), reach = bellReach(b) + (run.charms.includes('wind') && b.kind !== 'gong' ? 1 : 0)
     const facts: (Node | string)[] = []
     if (hook >= 0) facts.push(h('span', { class: 'fact strong' }, t('now', { n: num(bellValue(b, hook, sc)) })))
@@ -429,10 +432,15 @@ export class Game {
       act(ICON.up, t('tuneUp'), `${COST.tune}`, canTune(run, sel.i, 1), () => this.tune(sel.i, 1)),
       act(ICON.melt, t('melt'), '+1', true, () => this.melt(sel.i))) : null
     info.replaceChildren(h('div', { class: 'head' }, h('i', { class: `dot n${b.kind === 'fork' ? 6 : b.note}` }, b.kind === 'fork' ? '★' : String(b.note)), h('b', null, say(name)), ...facts), h('p', null, say(text)), ...(acts ? [acts] : []))
-    this.placeInfo()
+    this.placeInfo(hook)
   }
 
-  private placeInfo(): void { this.ui.info.style.bottom = `${this.app.screen().h - this.app.stage.f.tray + 2}px` }
+  /** Sta sopra il vassoio; se lì coprirebbe la campana di cui parla, sale in alto. */
+  private placeInfo(hook = -1): void {
+    const { info } = this.ui, s = this.app.stage, low = hook >= 0 && s.center(hook)[1] + s.S * 0.5 > s.f.tray - info.offsetHeight
+    info.style.top = low ? `${s.f.hud - 38}px` : 'auto'
+    info.style.bottom = low ? 'auto' : `${this.app.screen().h - s.f.tray + 2}px`
+  }
 
   private tune(i: number, by: 1 | -1): void {
     if (this.busy) return

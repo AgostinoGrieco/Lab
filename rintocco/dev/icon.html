@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>…</title>
 <style>body{margin:0;background:#888}canvas{display:block;width:512px;height:512px}</style>
 <script type="module">
-// L'icona dell'app, disegnata con le stesse campane 3D del gioco. ?part=all (intera) | front (solo il soggetto) | mono (sagoma)
+// L'icona dell'app, disegnata con le stesse campane 3D del gioco. ?part=all (intera) | front (solo il soggetto) | back (solo lo sfondo) | mono (sagoma)
 import { BellPass } from '../src/view/bellpass.ts'
 import { hex } from '../src/view/gl.ts'
 import { makeDigits } from '../src/view/glyphs.ts'
@@ -41,16 +41,17 @@ if (part === 'mono') {
     c.drawImage(shot, 0, 0)
   }
 } else {
-  if (part === 'all') {
-    const sky = c.createLinearGradient(0, 0, 0, N)
+  if (part !== 'front') {
+    // Delle icone adattive si vedono solo i due terzi centrali: il tramonto deve starci tutto.
+    const edge = part === 'all' ? 0 : N / 6, sky = c.createLinearGradient(0, edge, 0, N - edge)
     ;[[0, '#3d1f78'], [0.42, '#8f3a8a'], [0.74, '#f0705f'], [1, '#ffb866']].forEach(([t, k]) => sky.addColorStop(t, k))
     c.fillStyle = sky; c.fillRect(0, 0, N, N)
     const g = c.createRadialGradient(X(RING.x), Y(RING.y), 0, X(RING.x), Y(RING.y), N * 0.62)
     g.addColorStop(0, '#ffe9a866'); g.addColorStop(1, '#ffe9a800'); c.fillStyle = g; c.fillRect(0, 0, N, N)
-    RING.r.forEach((r, i) => { c.beginPath(); c.arc(X(RING.x), Y(RING.y), r * N, 0, 7); c.lineWidth = N * [0.022, 0.016, 0.011][i]; c.strokeStyle = `rgb(255 226 140 / ${[0.95, 0.6, 0.3][i]})`; c.stroke() })
+    RING.r.forEach((r, i) => { c.beginPath(); c.arc(X(RING.x), Y(RING.y), r * fit * N, 0, 7); c.lineWidth = N * fit * [0.022, 0.016, 0.011][i]; c.strokeStyle = `rgb(255 226 140 / ${[0.95, 0.6, 0.3][i]})`; c.stroke() })
   }
   c.shadowColor = '#2a0f45aa'; c.shadowBlur = N * 0.03 * fit; c.shadowOffsetY = N * 0.012 * fit
-  c.drawImage(shoot(BELLS), 0, 0)
+  if (part !== 'back') c.drawImage(shoot(BELLS), 0, 0)
 }
 document.title = `ok ${gl.getError()}`
 window.png = () => out.toDataURL('image/png')
