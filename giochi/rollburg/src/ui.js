@@ -18,4 +18,10 @@ export function stellina(misura = 14, classe = '') { const s = icona('stella', m
 export function colonne(g, max = 4, min = 2) { const r = document.createRange(), larga = (e) => { r.selectNodeContents(e); return r.getBoundingClientRect().width > e.clientWidth - 6 || e.scrollWidth > e.clientWidth + 1; }; for (let n = max; n >= min; n--) { g.style.setProperty('--fila', n); if (![...g.children].some(larga)) return; } } // tre punti per parte: meno, e il bordo blu della voce scelta tocca le lettere
 // ciò che cambia dopo un tocco si deve vedere, anche dove si scorre: col telefono coricato e con le scritte grandi la risposta finiva sotto il bordo, e sembrava che il tasto non facesse niente
 export const inVista = (e, dove = 'nearest') => { if (e && !e.hidden && e.isConnected) e.scrollIntoView({ block: dove }); };
+// la mano che fa vedere un gesto: porta un dado da una casella a quella accanto. Dove le caselle sono piccole è piccola anche lei, per non coprire i numeri
+export const mano = () => h('div.mano', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 48 48"><path d="M19 5.500c2.200 0 3.600 1.600 3.600 3.800v12l8.900 1.700c3.700.7 5.800 2.900 5.500 6.600l-.7 7.600c-.4 3.800-3 6.300-6.900 6.300h-6.300c-2.600 0-4.600-1-6.200-3l-7.700-9.700c-1.200-1.600-1-3.400.4-4.500 1.500-1.200 3.300-1 4.700.4l1.100 1.100V9.300c0-2.200 1.400-3.800 3.600-3.800z" fill="#fff" stroke="#1f2a30" stroke-width="2.600" stroke-linejoin="round"/></svg>' });
+export function indica(e, scena, da, a) {
+  const p = scena.proietta(da, 0.4), q = scena.proietta(a, 0.3); Object.assign(e.style, { left: p.x + 'px', top: p.y + 'px' });
+  for (const [k, v] of [['--dx', q.x - p.x], ['--dy', q.y - p.y], ['--m', Math.max(36, Math.min(56, scena.passoSchermo() * 0.9))]]) e.style.setProperty(k, v + 'px'); return e;
+}
 export const bottone = (classe, contenuto, tocco, attr = {}) => h('button.' + classe, { type: 'button', ...attr, on: { click: tocco } }, contenuto);

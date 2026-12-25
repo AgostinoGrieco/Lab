@@ -1,7 +1,7 @@
 // Il tavolo dei rompicapo e delle lezioni: gioca una persona sola, l'obiettivo è arrivarci con pochi rotolamenti.
-import { Tavolo } from './tavolo.js';
+import { Tavolo, AVORIO } from './tavolo.js';
 import { risolvi, risolto, bersagli } from './rompicapo.js';
-import { h, icona, bottone } from './ui.js';
+import { h, icona, bottone, mano, indica } from './ui.js';
 import { t } from './testi.js';
 import { M, salva } from './memoria.js';
 import { suona } from './suoni.js';
@@ -26,8 +26,9 @@ export class Enigma extends Tavolo {
   salva() {}
   solita() { return this.cfg.testo || ''; }
   prossimo() { this.segni = []; this.fase = 'mia'; this.io = 1; this.aggiorna(); if (this.terra.dA === 1) { this.seleziona(0); } this.cfg.pronto?.(this); }
-  // il consiglio della lampadina vale finché i dadi stanno così: girando il telefono, o scegliendo un altro dado e poi di nuovo quello, resta segnato
-  mostraNumeri() { super.mostraNumeri(); if (this.guidato && this.fase === 'mia' && this.consiglio?.dadi !== String(this.p.s)) this.passo(14); const z = this.consiglio, c = this.segnoMeta >= 0 ? this.segnoMeta : z && z.k === this.sel && z.dadi === String(this.p.s) ? z.c : -1; if (c >= 0 && this.fase === 'mia') this.scena.segna([...(this.scena.segnati || []).filter((x) => x.c !== c), { c, colore: META }]); }
+  // il consiglio della lampadina vale finché i dadi stanno così: girando il telefono, o scegliendo un altro dado e poi di nuovo quello, resta segnato.
+  // Spesso la casella da raggiungere ha già il bordo blu, perché lì si prende un paese: perciò la mano fa vedere il gesto, e di bordi blu ne resta uno solo
+  mostraNumeri() { super.mostraNumeri(); if (this.guidato && this.fase === 'mia' && this.consiglio?.dadi !== String(this.p.s)) this.passo(14); const z = this.consiglio, vale = this.segnoMeta < 0 && z && z.k === this.sel && z.dadi === String(this.p.s), c = vale ? z.c : this.segnoMeta; if (c < 0 || this.fase !== 'mia') return; this.scena.segna([...(this.scena.segnati || []).filter((x) => x.c !== c).map((x) => (vale ? { ...x, colore: AVORIO } : x)), { c, colore: META }]); if (vale) this.numeri.append(indica(mano(), this.scena, this.p.casella(z.k), c)); }
   aggiorna() { this.radice.dataset.turno = 1; this.radice.classList.toggle('finita', this.fase === 'finita' && this.cfg.lezione === undefined); this.passiT.textContent = this.mosse.length; this.passiT.classList.toggle('oltre', this.mosse.length > this.cfg.minimo); this.bAnnulla.disabled = !this.segni.length; this.bDaCapo.disabled = !this.segni.length; this.stringi(); }
   mostraPericoli() {}
   fineTurno() {}

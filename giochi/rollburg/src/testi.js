@@ -1,7 +1,7 @@
 // Tutte le parole del gioco, in italiano e in inglese. Una riga per testo: così si vede subito se manca una lingua.
 const T = {
   titolo: ['Rollburg', 'Rollburg'],
-  motto: ['Dadi senza fortuna', 'Dice without luck'], nonSalva: ['Qui i progressi non si salvano: se chiudi, riparti da capo', 'Progress can’t be saved here: if you close, you start over'],
+  motto: ['Dadi senza fortuna', 'Dice without luck'], nonSalva: ['Qui i progressi non si salvano: se chiudi, riparti da capo', 'Progress can’t be saved here: close the game and you’ll start over'],
   gioca: ['Gioca', 'Play'], continua: ['Continua', 'Continue'], riprendi: ['Riprendi la partita', 'Resume match'],
   giorno: ['Sfida del giorno', 'Daily challenge'], rompicapo: ['Rompicapo', 'Puzzles'], libera: ['Partita libera', 'Quick match'], due: ['In due qui', 'Two players'], viaggio: ['Il Viaggio', 'The Journey'],
   impostazioni: ['Impostazioni', 'Settings'], statistiche: ['Statistiche', 'Statistics'], negozio: ['Gioco completo', 'Full game'], indietro: ['Indietro', 'Back'], chiudi: ['Chiudi', 'Close'],

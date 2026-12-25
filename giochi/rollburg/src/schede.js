@@ -1,6 +1,6 @@
 // Schermate di lezioni, rompicapo e sfida del giorno.
 import { app, S, clic, seme, apriFoglio, chiudiFoglio, mostraPagina, apriTavolo } from './app.js';
-import { h, icona, bottone, stellina, inVista } from './ui.js';
+import { h, icona, bottone, stellina, inVista, mano, indica } from './ui.js';
 import { t } from './testi.js';
 import { M, salva } from './memoria.js';
 import { espandi } from './rompicapo.js';
@@ -22,12 +22,12 @@ const segnaStelle = (n, misura = 14) => h('span.stelle', { role: 'img', 'aria-la
 
 // ---------- lezioni: partono da sole la prima volta
 S.lezione = (i = 0) => {
-  const L = LEZIONI[i], mano = h('div.mano', { html: '<svg viewBox="0 0 48 48" width="56" height="56"><path d="M19 5.500c2.200 0 3.600 1.600 3.600 3.800v12l8.900 1.700c3.700.7 5.800 2.900 5.500 6.600l-.7 7.600c-.4 3.800-3 6.300-6.900 6.300h-6.300c-2.600 0-4.600-1-6.200-3l-7.700-9.700c-1.200-1.600-1-3.400.4-4.500 1.500-1.200 3.300-1 4.700.4l1.100 1.100V9.300c0-2.200 1.400-3.800 3.600-3.800z" fill="#fff" stroke="#1f2a30" stroke-width="2.600" stroke-linejoin="round"/></svg>' });
+  const L = LEZIONI[i], m = mano();
   apriTavolo(app.enigma, {
     tipo: 'lezione', lezione: i, titolo: t('lezT', i + 1, LEZIONI.length), testo: t(L.testo), def: L.def, meta: L.meta, minimo: L.minimo, seme: 3 + i, ambiente: 'prato', salva: false,
-    pronto: (e) => { if (L.dito) { e.radice.append(mano); e.cfg.misurato(); } },
-    misurato: () => { if (!mano.isConnected) return; const a = app.scena.proietta(L.dito[0], 0.4), b = app.scena.proietta(L.dito[1], 0.3); Object.assign(mano.style, { left: a.x + 'px', top: a.y + 'px' }); mano.style.setProperty('--dx', b.x - a.x + 'px'); mano.style.setProperty('--dy', b.y - a.y + 'px'); }, // anche quando il telefono gira o si apre
-    mossa: (e) => { mano.remove(); if (L.poi) { e.cfg.testo = t(e.p.casella(0) === L.strada ? L.poi : 'lez0c'); e.dici(e.cfg.testo); } },
+    pronto: (e) => { if (L.dito) { e.radice.append(m); e.cfg.misurato(); } },
+    misurato: () => { if (m.isConnected) indica(m, app.scena, L.dito[0], L.dito[1]); }, // anche quando il telefono gira o si apre
+    mossa: (e) => { m.remove(); if (L.poi) { e.cfg.testo = t(e.p.casella(0) === L.strada ? L.poi : 'lez0c'); e.dici(e.cfg.testo); } },
   });
   const salto = bottone('salto', t('saltaLez'), clic(() => { M.lezioni = 9; S.inizio(); })); app.enigma.radice.querySelector('.salto')?.remove(); app.enigma.radice.append(salto); app.enigma.misura(); app.enigma.cfg?.misurato?.();
 };

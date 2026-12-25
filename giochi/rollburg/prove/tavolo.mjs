@@ -1,5 +1,5 @@
 // Il tavolo su ogni schermo: barre, numeri e battute non coprono niente, i tasti finali sono sempre in vista, il telefono si gira e si apre a partita in corso, e il 3D che manca o le ombre che non funzionano non fermano il gioco.
-import { apri, caso, ok, fine, aMeta, guasti, STATI } from './base.mjs';
+import { apri, caso, ok, fine, aMeta, guasti, STATI, sorgente } from './base.mjs';
 import { tutti } from '../src/testi.js';
 const scelte = process.argv.slice(2).filter((s) => /\d+x\d+/.test(s)), MISURE = scelte.length ? scelte : ['320x568', '344x882', '360x640', '412x915', '673x890', '829x690', '768x1024', '640x360', '667x375', '780x360', '882x344', '915x412', '780x312', '882x293']; // le ultime due: su Android, coricato, le barre del telefono stanno fuori dalla pagina e ne tolgono una cinquantina di punti
 const FUCINA = [{ 1: 2, 5: 2, 6: 6 }, { 2: 1, 3: 3, 4: 5 }, { 4: 4, 5: 1, 6: 8 }];
@@ -48,18 +48,22 @@ await caso('nel menu siede il personaggio dell’icona, e poi lascia il posto', 
 await caso('una frase finita non lascia una pillola vuota', async () => { // su un telefono lento le parole si toglievano prima che la dissolvenza cominciasse
   const x = await apri({ dati: { partita: await aMeta({ giro: 3 }) } }); await x.premi('Riprendi'); await x.libero(); const q = await x.gioco(async () => { const T = __gioco.tavolo, D = T.dritta, vede = () => +getComputedStyle(D).opacity; await __finche(() => { if (D.textContent !== 'ciao') T.dici('ciao'); return vede() === 1; }, 'la frase si vede'); const piena = vede(); D.textContent = ''; return { piena, vuota: vede() }; }); ok(q.piena === 1 && q.vuota === 0, `con le parole si vede (${q.piena}), senza no (${q.vuota})`); await x.chiudi();
 });
-// Sotto un dado può esserci un paese con un altro numero, scritto al piede del dado. Quel cartellino finiva sulla faccia del dado davanti: un 2 stampato sopra un 6
-await caso('il numero di un paese resta sul dado che ha sopra: mai sul dado davanti, mai addosso a un altro numero', async () => {
+// Sotto un dado può esserci un paese con un altro numero, scritto al piede del dado. Quel cartellino finiva sulla faccia del dado davanti: un 2 stampato sopra un 6. Fatto salire, nascondeva un punto del dado suo: un 3 si leggeva 2
+await caso('il numero di un paese non copre niente: né il dado davanti, né un altro numero, né un punto di un dado', async () => {
+  const { facceDado, LATO } = await sorgente('forme.js'), { PUNTI } = await sorgente('punti.js'), F = facceDado(), punti = {}; for (let n = 1; n < 7; n++) { const f = F[n].toArray(), u = Math.abs(f[0]) > 0.5 ? [0, 0, 1] : [1, 0, 0], v = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]]; punti[n] = PUNTI[n].map(([a, b]) => [0, 1, 2].map((i) => (f[i] * LATO) / 2 + (u[i] * a + v[i] * b) * 0.2)); } // dove stanno i punti di ogni faccia, col dado 0
   const x = await apri({ dati: { sbloccato: true, saMete: 2, saSotto: 2 } }); await x.premi('Partita libera'); await x.premi('Gioca'); await x.libero(); await x.corri();
   for (const [w, h] of [[344, 831], [412, 880], [690, 829], [829, 690], [882, 293], [780, 312], [640, 308]]) {
-    await x.schermo(w, h, 400); const { visti, male, u } = await x.gioco(() => {
+    await x.schermo(w, h, 400); const { visti, male, u } = await x.gioco((punti) => {
       const T = __gioco.tavolo, S = T.scena, vera = T.p, LATO = 2 * (S.pose[0].y - S.altezza(S.pose[0].c) - (S.pose[0].alto || 0)), Partita = vera.constructor, B = new Uint8Array(64), male = []; let q = 11, visti = 0; const sorte = () => (q = (q * 16807) % 2147483647) / 2147483647;
       const guarda = (P) => { const L = [...T.cifre.children].map((e) => ({ c: +e.dataset.c, n: e.textContent, r: e.getBoundingClientRect() })); for (const a of L) { if (P.occ[a.c] < 0) continue; visti++; const su = S.punto(S.X(a.c), S.altezza(a.c) + LATO, S.Z(a.c) - LATO / 2).y, j = T.terra.vicini[a.c * 4 + 2]; if (a.r.top < su) male.push(`il ${a.n} della casella ${a.c} esce sopra il suo dado di ${(su - a.r.top).toFixed(0)}`);
           if (j >= 0 && P.occ[j] >= 0) { const y = S.punto(S.X(j), S.altezza(j) + LATO, S.Z(j) - LATO / 2).y; if (a.r.bottom > y + 1) male.push(`il ${a.n} della casella ${a.c} copre il dado davanti di ${(a.r.bottom - y).toFixed(0)}`); } }
+        for (let k = 0; k < T.terra.D; k++) { const d = S.pose[k], n = P.sopra(k), c = P.casella(k); for (const m of punti[n]) { const g = d.q, t = [2 * (g.y * m[2] - g.z * m[1]), 2 * (g.z * m[0] - g.x * m[2]), 2 * (g.x * m[1] - g.y * m[0])], w = [m[0] + g.w * t[0] + g.y * t[2] - g.z * t[1], m[1] + g.w * t[1] + g.z * t[0] - g.x * t[2], m[2] + g.w * t[2] + g.x * t[1] - g.y * t[0]], N = 24, r = n === 1 ? 0.094 : 0.072, Q = Array.from({ length: N }, (_, i) => { const z = i * 2.4, e = r * Math.sqrt((i + 0.5) / N); return S.punto(d.x + w[0] + Math.cos(z) * e, d.y + w[1], d.z + w[2] + Math.sin(z) * e); });
+          for (const a of L) { const quanti = Q.filter((q) => q.x > a.r.left && q.x < a.r.right && q.y > a.r.top && q.y < a.r.bottom).length; if (quanti > N / 2) male.push(`il ${a.n} della casella ${a.c} copre un punto del ${n} sulla ${c}`); } } }
+        for (const a of L) if (a.r.right > innerWidth || a.r.left < 0) male.push(`il ${a.n} della casella ${a.c} esce dallo schermo`);
         L.forEach((a, i) => L.slice(0, i).forEach((b) => { const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (x > 1 && y > 1) male.push(`i numeri delle caselle ${b.c} e ${a.c} si accavallano di ${y.toFixed(0)}`); })); };
       for (let g = 0; g < 5; g++) { const P = new Partita(T.terra); T.p = P; while (!P.finita) { const n = P.legali(B); P.gioca(n ? B[(sorte() * n) | 0] : 255); P.n = 0; if (sorte() < 0.4) { S.allinea(P); T.mostraCifre(); guarda(P); } } }
       T.p = vera; S.allinea(vera); T.mostraCifre(); return { visti, male, u: S.passoSchermo() };
-    }); ok(visti > 40 && !male.length, `${w}×${h}, caselle da ${u.toFixed(0)}: ${visti} numeri sotto un dado${male.length ? `, ${male.length} fuori posto: ${[...new Set(male)].slice(0, 3).join('; ')}` : ', tutti al loro posto'}`);
+    }, punti); ok(visti > 40 && !male.length, `${w}×${h}, caselle da ${u.toFixed(0)}: ${visti} numeri sotto un dado${male.length ? `, ${male.length} fuori posto: ${[...new Set(male)].slice(0, 3).join('; ')}` : ', tutti al loro posto'}`);
   } await x.chiudi();
 });
 await fine();

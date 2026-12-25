@@ -15,7 +15,7 @@ import { coricato, seme, compare } from './app.js';
 const fotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
 // quello che il rivale dice all'inizio (i), se vince (v), se perde (p): tre versioni a testa, a turno
 export const battuta = (cfg, che) => t('b' + cfg.livello + che + (cfg.voce ? cfg.voce + 1 : ''));
-const ROSSO = '#C8321F', AVORIO = '#FFFDF6';
+const ROSSO = '#C8321F'; export const AVORIO = '#FFFDF6';
 
 export class Tavolo {
   guida = true; // bersagli lontani, rischio e spiegazioni: solo nelle partite, nei rompicapo toglierebbero il gusto
@@ -210,7 +210,7 @@ export class Tavolo {
   // su ogni paese il suo numero; sotto un dado, al piede, solo quando è diverso da quello del dado
   mostraCifre() {
     if (!this.p || this.radice.hidden) return; const el = [], p = this.p, u = this.scena.passoSchermo(); if (this.scena.inMoto || u < 34) { this.cifre.replaceChildren(); return; } // mentre il tavolo si sposta, o quando è rimpicciolito sopra il risultato, bastano i colori
-    for (let c = 0; c < this.terra.N; c++) { const w = p.padrone(c), q = p.occ[c]; if (!w) continue; if (q < 0) { if (M.numeri) el.push(this.cifra(c)); } else if (p.numero(c) !== p.sopra(q)) { const a = this.scena.proietta(c, 0.05); el.push(this.cartellino(p.numero(c), w, a.x + u * 0.36, this.piede(c, a.y + u * 0.3), c)); } }
+    for (let c = 0; c < this.terra.N; c++) { const w = p.padrone(c), q = p.occ[c]; if (!w) continue; if (q < 0) { if (M.numeri) el.push(this.cifra(c)); } else if (p.numero(c) !== p.sopra(q)) { const a = this.scena.proietta(c, 0.05), y = this.piede(c, a.y + u * 0.3); el.push(this.cartellino(p.numero(c), w, this.accanto(c, a.x + u * 0.36, y), y, c)); } }
     this.cifre.replaceChildren(...el);
   }
   // Il cartellino al piede di un dado non deve finire sulla faccia del dado davanti (il 2 del paese si leggeva stampato sopra un 6), né addosso al numero del paese
@@ -219,6 +219,10 @@ export class Tavolo {
     const S = this.scena, p = this.p, j = this.terra.vicini[c * 4 + 2], alto = this.corpo() * 0.7 + 1; if (j < 0) return y;
     if (p.occ[j] >= 0) return Math.min(y, S.punto(S.X(j), S.altezza(j) + LATO + 0.13, S.Z(j) - LATO / 2).y - alto);
     return p.padrone(j) ? Math.min(y, S.proietta(j, 0.05).y - S.passoSchermo() * 0.29 - 2 * alto) : y;
+  }
+  // salendo copriva il punto in basso a destra della faccia (un 3 si leggeva 2): se ci arriva, gli si mette accanto
+  accanto(c, x, y) {
+    const S = this.scena, m = this.corpo() * 0.7, su = S.altezza(c) + LATO, X = S.X(c), Z = S.Z(c); return y - m < S.punto(X + 0.2, su, Z + 0.28).y ? Math.max(x, S.punto(X + 0.28, su, Z + 0.2).x + m) : x;
   }
   togliCifre(ev) { // i numeri che stanno per cambiare, e quelli sulla strada di un dado che vola via
     const via = new Set(ev.flatMap((e) => [e.c, e.a])), b = ev.find((e) => e.t === 'batte'), u = this.scena.passoSchermo() * 0.72, L = b ? this.scena.passaggio(b.da, b.a, ev.some((e) => e.t === 'rotola' && e.n === 1)) : [];

@@ -1,4 +1,4 @@
-# Misure del gioco (24/12/2026)
+# Misure del gioco (25/12/2026)
 
 Partite fra computer, a lati scambiati, rifatte dopo l'ultima modifica con un comando solo: `node strumenti/misure.js`, che riscrive le tabelle qui sotto.
 Dicono se il gioco è equilibrato e se pensare paga. **Non dicono se diverte**: quello lo dicono solo le persone, e nessuna persona ci ha ancora giocato.
@@ -20,8 +20,8 @@ Le soglie sono scritte in `brief.md` prima delle misure. «±» è l'intervallo 
 | Chi è sotto a due terzi e poi vince | 20–40% | da 28% a 30% | passata |
 | Ogni numero del dado viene usato | fra 8% e 30% degli arrivi | 1: 15%, 2: 14%, 3: 15%, 4: 17%, 5: 19%, 6: 20% | passata |
 | Rompicapo risolti col minimo dichiarato | tutti | 950 controllati, 0 sbagliati | passata |
-| Le 40 terre del Viaggio a parità di forza | ognuna fra 40% e 60% | chi gioca vince da 44% a 57% (±6 per terra) | passata |
-| Tempo di risposta dell’avversario più forte | sotto 1,5 s su una macchina rallentata 4 volte | la mossa più lenta: 97 ms qui, circa 0,39 s rallentata 4 volte | passata |
+| Le 40 terre del Viaggio a parità di forza | ognuna fra 40% e 60% | chi gioca vince da 42% a 57% (±3 per terra; prato 5 e duna 8, le più vicine al limite, rimisurate con quattro volte le partite: ±1) | passata |
+| Tempo di risposta dell’avversario più forte | sotto 1,5 s su una macchina rallentata 4 volte | la mossa più lenta: 131 ms qui, circa 0,53 s rallentata 4 volte | passata |
 <!-- /tabella -->
 
 Le 120 terre delle partite libere sono state scelte apposta fra quelle in parità. La misura di chi comincia è fatta con partite nuove, mai usate per sceglierle. Su terre prese a caso chi comincia vince fra il 43% e il 51% delle volte, secondo il tipo di terra.
@@ -92,7 +92,7 @@ Dal 2° al 7° avversario ognuno ha un'abitudine, scritta nella sua descrizione.
 40 terre, giocate da due computer uguali, con facce prese a caso fra le proposte vere del gioco. Le ha scelte `node strumenti/genera-terre.js`.
 
 <!-- viaggio -->
-Al primo viaggio chi gioca vince fra il 44% e il 57% delle volte, in media il 50%; ricominciando una regione, fra il 46% e il 56%, in media il 50%. Margine ±6 per ogni terra.
+Al primo viaggio chi gioca vince fra il 42% e il 57% delle volte, in media il 50%; ricominciando una regione, fra il 44% e il 56%, in media il 50%. Margine: ±3 per terra; prato 5 e duna 8, le più vicine al limite, rimisurate con quattro volte le partite: ±1.
 <!-- /viaggio -->
 
 ### Le terre aperte a tutti non si vincono toccando il numero più vistoso

@@ -30,3 +30,24 @@ mai rispetto ai dadi che li coprono.
 - **Sempre**: quando il disegno viene aggiornato a pezzi, una prova confronta i pezzi con il disegno fatto da capo.
   - Giusto: «Dopo ogni mossa, il tavolo aggiornato e quello ridisegnato sono uguali.»
   - Sbagliato: «Le regole sono giuste e le schermate sono belle, quindi il tavolo è giusto.»
+
+## Di nuovo, 25/12: la correzione ha spostato il difetto
+Tolto dal dado davanti, il numerino di un paese saliva e copriva un punto del dado che gli sta sopra: un 3 si leggeva 2, quasi
+sempre col telefono coricato. L'ha trovato un revisore: la mia prova guardava solo il posto dove il numerino dava fastidio prima.
+
+- **Fatto**: il numerino adesso si mette accanto al punto, mai sopra. `prove/tavolo.mjs` guarda i punti di tutti i dadi. In una
+  misura più lunga, sugli stessi 1.796 numerini per ognuna di sette misure di schermo: 161 punti coperti prima, nessuno adesso.
+- **Sempre**: quando si sposta una cosa, la prova guarda tutto ciò che può coprire nel posto nuovo, non solo ciò che copriva in
+  quello vecchio.
+
+## Di nuovo, 25/12: la prova confrontava il disegno con sé stesso
+Un revisore ha tolto apposta tutte le mura dal disegno: nessuna prova se n'è accorta. Il tavolo aggiornato a pezzi e quello
+ridisegnato da capo li fa la stessa funzione: se dimentica le mura in tutti e due, sono uguali. Lo stesso valeva per i bordi blu:
+le prove leggevano l'elenco delle caselle da segnare, non i bordi disegnati.
+
+- **Fatto**: dopo ogni mossa `prove/viaggio.mjs` conta anche i pezzi che arrivano alla scheda grafica (case, torri, mura, monete,
+  la faccia in alto di ogni dado) e li confronta con le regole. Senza mura segnala 6.343 mosse su 11.641. Lezioni, rompicapo e
+  partita leggono i bordi disegnati (`__cornici` in `prove/base.mjs`): senza bordi sono rosse.
+- **Sempre**: una prova si collauda rompendo apposta la cosa che deve proteggere. Se resta verde, non protegge niente.
+  - Giusto: «Tolgo le mura dal disegno: la prova diventa rossa?»
+  - Sbagliato: «La prova è verde sul gioco buono, quindi funziona.»

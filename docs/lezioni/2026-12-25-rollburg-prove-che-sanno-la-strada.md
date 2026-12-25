@@ -21,7 +21,8 @@ la strada prevista funziona, non che cosa succede a chi non la conosce.
 - **Fatto**: `prove/lezioni.mjs` gira a vuoto apposta, anche ricominciando «Da capo», e pretende che dopo un po' arrivi un
   aiuto e che seguendolo la lezione finisca. Sulla versione di prima l'aiuto non arrivava mai.
 - **Fatto**: `prove/pagina.mjs` usa il gesto «indietro» vero del browser dal tavolo fino al menu, cerca in ogni foglio un tasto
-  per chiuderlo e lo tocca, apre il gioco dove salvare è vietato e dove copiare è vietato.
+  per chiuderlo e lo tocca, apre il gioco dove salvare è vietato e dove copiare è vietato. L'elenco dei fogli era scritto a mano
+  e ne mancavano quattro su undici: ora un test li cerca nel codice e diventa rosso se l'elenco ne dimentica uno.
 - **Sempre**: per ogni cosa che si insegna o si chiede, una prova fa la cosa sbagliata e guarda se il gioco se ne accorge.
   - Giusto: «Faccio dieci mosse che non servono: il gioco mi aiuta?»
   - Sbagliato: «Faccio le tre mosse giuste: la lezione finisce, quindi insegna.»
@@ -29,4 +30,5 @@ la strada prevista funziona, non che cosa succede a chi non la conosce.
 ## Di nuovo, 25/12: una promessa mai provata
 Il gioco prometteva di funzionare col motore web dei telefoni «dalla versione 100». I fogli però usavano da giorni una funzione
 che esiste solo dalla 105, e il telefono simulato più vecchio che provavo ha la 109: nessuna prova poteva accorgersene. Ora
-promette la 105, sotto quella compare l'avviso di aggiornare, e un test confronta la promessa con ciò che il gioco usa.
+promette la 105, sotto quella compare l'avviso di aggiornare, e un test cerca nel codice del gioco una sessantina di novità più
+recenti. Non sono tutte: una che l'elenco non conosce gli sfugge, quindi chi usa qualcosa di nuovo la aggiunge lì.

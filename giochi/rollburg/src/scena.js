@@ -151,6 +151,7 @@ export class Scena {
   altezza(c) { return this.vis[c].h; }
   // mette tutto com'è nella partita, senza animazioni
   allinea(p) {
+    this.abbassa();
     for (let c = 0; c < this.t.N; c++) { const v = this.vis[c]; v.p = p.padrone(c); v.n = p.numero(c); v.f = p.segni(c); v.h = this.t.acqua[c] ? ACQUA : alza(v.n); v.k.set(this.coloreCella(c, v.p)); v.nat = v.p ? 0 : 1; v.casa = p.occ[c] >= 0 ? 0 : 1; this.#cella(c); }
     for (let k = 0; k < this.t.D; k++) { const c = p.casella(k), o = p.verso(k), d = this.pose[k]; Object.assign(d, { c, o, x: this.X(c), y: this.vis[c].h + LATO / 2, z: this.Z(c), sy: 1 }); d.q.copy(GIRI[o]); this.#dado(k); }
     this.disegna();
