@@ -26,7 +26,7 @@ cosa succede **dopo** un tocco o dopo aver girato il telefono, nelle pagine che 
 - **Fatto**: `prove/viaggio.mjs` gira il telefono in quattro modi e controlla che la mappa, i rompicapo, i giorni passati e
   le regole restino dov'erano.
 - **Fatto**: `prove/enigmi.mjs` gira il telefono con il consiglio, la meta di una lezione, le strade del dado e i pericoli
-  segnati, e pretende che restino segnati; `prove/grandi.mjs` controlla che 49 frasi, mentre se ne vanno, non si muovano.
+  segnati, e pretende che restino segnati; `prove/coricati.mjs` controlla che 49 frasi, mentre se ne vanno, non si muovano.
 - **Sempre**: quando qualcuno trova un difetto, prima di correggerlo si cercano gli altri dello stesso tipo in tutte le
   pagine.
   - Giusto: «La risposta del negozio finiva fuori vista. Tocco tutti i tasti e guardo se ce ne sono altri così.»

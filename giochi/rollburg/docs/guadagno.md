@@ -1,4 +1,4 @@
-# Quanto può rendere — conti e ipotesi (24/12/2026)
+# Quanto può rendere — conti e ipotesi (25/12/2026)
 
 **In una riga:** gioco aperto a tutti, un solo acquisto facoltativo da 4,99 €. Da circa 14 € (solo Android) a circa 35 € (Android e iPhone) ogni 1.000 download. È una piccola entrata, non uno stipendio.
 
@@ -50,12 +50,15 @@ Chi compra non diventa più forte. Nel Viaggio il rivale ha sempre tante facce f
 
 Un rimborso su iPhone richiude il gioco (per ora provato solo con uno store finto: va rifatto con un acquisto di prova). Su Android no: Google toglie l'acquisto dall'elenco, ma un elenco vuoto capita anche a chi ha solo cambiato account, e nel dubbio il gioco resta aperto. È una perdita piccola, scelta apposta.
 
-**Da sapere prima di vendere: oggi il codice è pubblico.** Chi sa usare GitHub può prendersi il gioco intero, parte da 4,99 € compresa, senza pagare. Prima dell'uscita il repository va reso privato, oppure il gioco va spostato in uno privato: lo decide e lo fa solo il titolare. Da privato, le prove automatiche sugli iPhone simulati possono diventare a pagamento.
+**Da sapere prima di vendere: oggi il codice è pubblico.** Chi sa usare GitHub può prendersi il gioco intero, parte da 4,99 € compresa, senza pagare. Prima dell'uscita il repository va reso privato, e lo può fare solo il titolare. Spostare il gioco altrove non basta: le versioni vecchie restano nella storia di quello pubblico. Anche così, chi è molto esperto può smontare l'app e aprire i lucchetti: succede a tutti i giochi senza un server, e qui non si perde altro che quella vendita.
+
+Il rovescio: da pubblico le prove automatiche sui telefoni simulati sono gratis senza limiti; da privato, col piano gratuito, GitHub ne regala per 12 $ al mese e poi si ferma ([regole](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). Un giro completo ne consuma circa 2,60: quattro giri al mese.
 
 **Quando il gioco propone l'acquisto:** una volta sola da solo, nel foglio della vittoria che chiude le 16 terre aperte a tutti. Per il resto si trova dove finisce la parte aperta: le regioni chiuse sulla mappa, gli altri rompicapo, i dadi forgiati, le sfide vecchie. Mai una finestra che si apre da sé.
 
 ## Che cosa non c'è, e perché
 - **Pubblicità.** Con soli video facoltativi varrebbe circa 6 € ogni 1.000 download (stima nostra), e [Google paga da 70 € in su](https://support.google.com/admob/answer/2772208?hl=en): servirebbero quasi 12.000 download per il primo pagamento. In cambio chiede una finestra di consenso, un sito e il permesso di tracciamento. Si può riconsiderare sopra i 10.000 download.
+- **Pubblicità comprata per farsi trovare.** Nel 2025 far installare un gioco di strategia è costato in media 1,03 $ a persona ([rapporto Adjust 2026](https://www.adjust.com/resources/ebooks/gaming-app-insights/)); ognuna ne rende circa 0,035. Con un solo acquisto da 4,99 € non torna mai.
 - **Monete, casse, energia, attese, serie da non perdere, offerte a tempo.** Alzano l'età consigliata (da 7 a 16 anni secondo i casi, [regole PEGI](https://pegi.info/news/pegi-expands-age-rating-criteria-interactive-risk-categories)) e sono nel mirino delle nuove regole europee.
 - **Soldi ai giocatori.** In Italia i giochi con vincite in denaro, anche di abilità, si possono offrire solo con una concessione dello Stato, che costa 7 milioni di euro ([D.Lgs. 41/2024](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-03-25)). Lo vietano anche gli store.
 
@@ -63,7 +66,7 @@ Un rimborso su iPhone richiude il gioco (per ora provato solo con uno store fint
 Con una visibilità uguale, un gioco a pagamento può rendere di più per ogni persona che lo vede. Le prove dirette trovate sono due, e vanno in direzioni opposte: passando da pagamento a libero, Rapture ha incassato il 10% in meno, Tinytouchtales il 41% in più (stesse fonti della tabella). La scelta «aperto a tutti con un acquisto» porta molti più giocatori, quindi più recensioni e più passaparola. **Non è dimostrato** che porti più soldi a un gioco sconosciuto. E non si torna indietro: su Google Play un gioco uscito senza prezzo non può più diventare a pagamento.
 
 ## Tasse: la domanda da fare prima di accendere l'acquisto
-Se l'attività è considerata abituale servono partita IVA e, forse, l'iscrizione INPS dei commercianti, che da sola costa almeno 4.611,64 € l'anno ([circolare INPS 14/2026](https://www.inps.it/content/dam/inps-site/it/scorporati/circolari-e-messaggi/2026/02/Circolare_15162/Allegati/16561_Circolare-numero-14-del-09-02-2026.pdf)), circa 3.000 con la riduzione per i forfettari. Con questi incassi il gioco andrebbe in perdita: per pagarla servirebbero circa 1.330 vendite. Se l'iscrizione sia obbligatoria in questo caso lo può dire solo un commercialista. L'IVA dei clienti la versano gli store.
+Se l'attività è considerata abituale servono partita IVA e, forse, l'iscrizione INPS dei commercianti, che da sola costa almeno 4.611,64 € l'anno ([circolare INPS 14/2026](https://www.inps.it/content/dam/inps-site/it/scorporati/circolari-e-messaggi/2026/02/Circolare_15162/Allegati/16561_Circolare-numero-14-del-09-02-2026.pdf)), circa 3.000 con la riduzione per i forfettari. Con questi incassi il gioco andrebbe in perdita: per pagarla servirebbero da circa 860 vendite (con la riduzione) a circa 1.330, cioè da 86.000 a 133.000 download se compra una persona su cento, e più del doppio col solo Android. Se l'iscrizione sia obbligatoria in questo caso lo può dire solo un commercialista. L'IVA dei clienti la versano gli store.
 
 ## Dopo l'uscita
 - Dopo qualche decina di vendite si può provare 6,99 €: i giochi simili chiedono da 5,99 a 10 €.

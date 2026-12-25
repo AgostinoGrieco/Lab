@@ -17,7 +17,7 @@ Nessuno per chi gioca: è successo prima della consegna. Ma le prove dicevano «
   solo in piedi; una frase lunga scelta a mano al posto di tutte.
 
 ## Azione (controlli)
-- **Fatto**: `prove/grandi.mjs` prova il telefono coricato con l'altezza vera, dal pieghevole chiuso al tablet piccolo
+- **Fatto**: `prove/coricati.mjs` (allora in `prove/grandi.mjs`) prova il telefono coricato con l'altezza vera, dal pieghevole chiuso al tablet piccolo
   (otto misure), scritte normali, ×1,3 e ×1,6, italiano e inglese, con **tutte** le frasi. Le legge dal codice, quindi una frase nuova entra da sola nella prova. Sulla
   versione di prima ne bocciava 174 su 212 già con le scritte normali.
 - **Fatto**: lo stesso controllo gira sui telefoni Android simulati, dove l'altezza la decide il telefono

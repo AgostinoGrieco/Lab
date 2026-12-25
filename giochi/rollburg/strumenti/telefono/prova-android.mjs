@@ -1,6 +1,6 @@
 // Prova l'app su un Android acceso (vero o simulato): la apre, tocca, gioca, ruota, ingrandisce le scritte, chiude e riapre.
 // Uso: node strumenti/telefono/prova-android.mjs <file apk> <cartella per le foto>
-// Variabili: PIEGA=1 prova anche a piegare lo schermo; SOLO=vecchio controlla l'avviso sui telefoni troppo vecchi.
+// Variabili: PIEGA=1 prova anche a piegare lo schermo; SCHERMO e APERTO (larghezza x altezza in pixel) danno la forma dello schermo e quella da aperto; SOLO=vecchio controlla l'avviso sui telefoni troppo vecchi.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tutti } from '../../src/testi.js'; // i nomi dei tasti si leggono dal gioco: scritti a mano qui, erano rimasti quelli vecchi
@@ -83,7 +83,8 @@ async function turno() { // un turno intero col dito: sceglie il cervello del gi
   for (let g = 0; g < 2 && ['mia', 'conferma'].includes(await val('return __gioco.tavolo.fase')); g++) await premi('.riga .primo'); // «Fine turno», e di nuovo se avanzano rotolamenti
 }
 
-const t0 = Date.now(); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0; settings put system font_scale 1.0'); adb('install', '-r', apk); sh(`pm clear ${APP}`);
+const t0 = Date.now(), { SCHERMO, APERTO } = process.env; if (SCHERMO) { if (!sh('wm size').includes(SCHERMO)) { dici('   lo schermo non ha preso la forma chiesta, la cambio adesso:', sh('wm size').trim()); sh(`wm size ${SCHERMO}; wm density 420`); await dormi(6000); } dici('schermo', sh('wm size; wm density').trim().replace(/\s+/g, ' ')); }
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0; settings put system font_scale 1.0'); adb('install', '-r', apk); sh(`pm clear ${APP}`);
 const chiudi = () => { dici(`fine: ${errori.length} problemi, ${((Date.now() - t0) / 1000).toFixed(0)} secondi`); for (const e of errori) dici('PROBLEMA', e.slice(0, 600)); ws?.close(); process.exit(errori.length ? 1 : 0); };
 if (process.env.SOLO === 'vecchio') { sh(`am start -W -n ${APP}/.MainActivity`); await collega(); await dormi(3000); foto('01-telefono-vecchio'); const x = await val('return { dove: location.pathname, testo: document.body.innerText.trim(), browser: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0] }'); dici(JSON.stringify(x)); controlla(x.dove.endsWith('vecchio.html') && x.testo.length > 20, 'su un telefono troppo vecchio compare l’avviso, non una pagina bianca'); chiudi(); }
 await apri();
@@ -104,4 +105,6 @@ await val('__gioco.scena.fretta = 25'); for (let g = 0; g < 14 && (await val(`re
 await val('__gioco.S.negozio()'); await dormi(1500); await posata('12-negozio'); await foglioSiVede('negozio'); await premi('.foglio .primo'); await dormi(6000); await posata('13-acquisto-senza-store'); controlla(!(await val('return __gioco.M.sbloccato')), 'senza store non si sblocca niente');
 await val('__gioco.S.info()'); await dormi(1000); await posata('14-privacy');
 if (process.env.PIEGA) { await val('__gioco.S.inizio()'); for (const [i, che] of [['15', 'fold'], ['16', 'unfold']]) { adb('emu', che); await dormi(7000); await collega(); await pronta(); await dormi(2500); await posata(`${i}-${che}`); dici(che, await val(`return innerWidth + 'x' + innerHeight`)); } }
+// lo stesso telefono aperto: lo schermo diventa quello interno mentre il gioco è acceso. Qui lo schermo vero resta quello di prima e l'immagine ci sta rimpicciolita: si controlla la pagina, e la foto si guarda a occhio
+if (APERTO) { await val('__gioco.S.inizio()'); const prima = await val('return innerWidth'); sh(`wm size ${APERTO}`); await dormi(7000); await collega(); await pronta(); await dormi(2500); await posata('15-aperto-menu'); const x = await val(`return { largo: innerWidth, misura: innerWidth + 'x' + innerHeight, fuori: [...document.querySelectorAll('.pagina button')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth + 1 || b.top < 0; }).length, tavolo: Math.round(__gioco.scena.passoSchermo()) }`); controlla(x.largo > prima && !x.fuori && x.tavolo > 20, `aprendo il telefono il menu prende la forma nuova (${x.misura}, una casella larga ${x.tavolo})`); await val('__gioco.S.libera()'); await dormi(800); await premi('.foglio .primo'); await aspetta(`__gioco.tavolo.fase === 'mia'`, 'la partita comincia col telefono aperto', 120); await dormi(1500); await posata('16-aperto-partita'); sh('wm size reset'); await dormi(3000); }
 chiudi();

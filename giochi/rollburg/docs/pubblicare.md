@@ -1,14 +1,15 @@
 # Dal gioco pronto agli store — chi fa che cosa
 
-Regole controllate il 24/12/2026 sulle pagine ufficiali (quelle su indirizzo e telefono, di nuovo il 25/12). Prima di ogni passo conviene rileggerle: cambiano spesso.
+Regole controllate il 24/12/2026 sulle pagine ufficiali (quelle su dati pubblici, casella postale e app fuori dagli store, il 25/12). Prima di ogni passo conviene rileggerle: cambiano spesso.
 
 Per sapere a che punto siamo: `npm run pronto`. Elenca che cosa è pronto e che cosa manca, senza pubblicare niente.
 
 ## Prima di aprire qualunque account
-1. **Scegliere l'indirizzo che diventerà pubblico.** Chi guadagna con un'app è considerato commerciante. Google fa vedere a chiunque nome e cognome legali, paese ed email di chi pubblica; se l'app fa guadagnare, **già oggi anche il suo indirizzo completo** ([pagina ufficiale](https://support.google.com/googleplay/android-developer/answer/13628312?hl=it)). Dal 1° marzo 2027 si vedrà anche il telefono, in tutto il mondo ([regola](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)). Se non si vuole usare l'indirizzo di casa, va deciso prima di aprire l'account. Apple nell'Unione Europea accetta anche una casella postale; le due pagine di Google non dicono se la accetta: va chiesto aprendo l'account.
+1. **Scegliere l'indirizzo che diventerà pubblico.** Google fa vedere a chiunque nome e cognome legali, paese ed email di chi pubblica, anche se l'app è del tutto gratis. Chi guadagna con un'app è considerato commerciante, e allora si vede **già oggi anche il suo indirizzo completo** ([pagina ufficiale](https://support.google.com/googleplay/android-developer/answer/13628312?hl=it)). Dal 1° marzo 2027 si vedrà anche il telefono, in tutto il mondo ([regola](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)). Google non accetta una casella postale ([profilo pagamenti](https://support.google.com/paymentscenter/answer/7161426?hl=it)) e chiede un documento recente con quell'indirizzo sopra: chi non vuole usare quello di casa deve averne un altro vero (una sede, uno studio che offre la domiciliazione) prima di aprire l'account. Apple nell'Unione Europea può mostrare anche una casella postale.
    Apple chiede la stessa dichiarazione di commerciante per vendere nell'Unione Europea: senza, l'app non compare in Italia.
 2. **Sentire un commercialista** su partita IVA e INPS (vedi `guadagno.md`).
-3. **Decidere nome e codice dell'app.** Il codice provvisorio è `com.rollburg.app`: dopo la prima pubblicazione non si cambia più. Il nome è libero nei due store al 24/12/2026, ma nessuno ha controllato i marchi registrati.
+3. **Rendere privato il repository.** Oggi il codice è pubblico, parte da 4,99 € compresa. Spostare solo il gioco non basta: le versioni vecchie restano nella storia. Lo fa solo il titolare, dalle impostazioni di GitHub (vedi `guadagno.md` per che cosa cambia nelle prove automatiche).
+4. **Decidere nome e codice dell'app.** Il codice provvisorio è `com.rollburg.app`: dopo la prima pubblicazione non si cambia più. Il nome è libero nei due store al 24/12/2026, ma nessuno ha controllato i marchi registrati.
 
 ## Dati di chi pubblica (vale per tutti e due gli store)
 1. Riempire le parti fra parentesi quadre in `store/privacy.md` e `store/termini.md`.
@@ -49,6 +50,7 @@ Conviene partire da Android, che costa poco, e pagare Apple quando si vede che c
 ## Date che contano nel 2027
 - 1° febbraio: dichiarazione di commerciante per tutti gli account Google.
 - 1° marzo: su Google Play diventa pubblico anche il telefono di chi guadagna con un'app (l'indirizzo lo è già oggi).
+- Da gennaio, un paese alla volta: Android mette ostacoli alle app installate **fuori dagli store** da chi non si è fatto riconoscere da Google ([annuncio del 19/11/2026](https://developer.android.com/blog/posts/android-developer-verification-2027)). Il file di prova da mandare agli amici è proprio così: conviene farlo provare presto.
 - Aprile: Xcode 27 per l'App Store (il progetto è già a posto) e immagini anche per l'iPhone pieghevole (si rifanno con un comando, vedi sotto).
 - Agosto: Android 17 e regole per pieghevoli e schermi grandi (il gioco si adatta già a tutte le forme).
 

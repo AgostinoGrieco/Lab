@@ -96,6 +96,11 @@ test('nessuna prova nel browser aspetta un tempo fisso dentro la pagina', () => 
   const D = new URL('../prove/', import.meta.url), male = readdirSync(D).filter((f) => f.endsWith('.mjs') && f !== 'base.mjs').flatMap((f) => [...readFileSync(new URL(f, D), 'utf8').matchAll(/new Promise\(\((\w+)\) => setTimeout\(\1, ?\d+/g)].map((m) => `${f}: ${m[0]}`));
   assert.deepEqual(male, []);
 });
+// Le forme di schermo scritte nel brief devono stare nelle liste delle prove. Quella del pieghevole chiuso largo e corto era nel brief e in nessuna prova: lì, nel menu, il tavolo finiva sotto «Gioca»
+test('le forme di schermo del brief si provano davvero', () => {
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), coppie = (s, re) => [...s.matchAll(re)].map((m) => [Number(m[1]), Number(m[2])]), forme = coppie(leggi('brief.md').match(/^- Forme da provare.*$/m)[0], /(\d{3,4})×(\d{3,4})/g); assert.ok(forme.length >= 5);
+  for (const f of ['prove/aspetto.mjs', 'prove/tavolo.mjs']) { const provate = coppie(leggi(f).match(/MISURE = .*$/m)[0], /'(\d+)x(\d+)'/g); for (const [w, h] of forme) assert.ok(provate.some(([a, b]) => a === w && b <= h && b >= h - 60), `${f} non prova ${w}×${h}`); } // le barre del telefono tolgono una cinquantina di punti d'altezza
+});
 // su GitHub le prove nel browser sono divise fra più macchine: una prova dimenticata non girerebbe mai, e il giro sarebbe verde lo stesso
 test('ogni prova nel browser gira anche su GitHub, una volta sola', () => {
   const prove = readdirSync(new URL('../prove/', import.meta.url)).filter((f) => f.endsWith('.mjs') && !['base.mjs', 'tutte.mjs'].includes(f)).map((f) => f.replace('.mjs', '')).sort();

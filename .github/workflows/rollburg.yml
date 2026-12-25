@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prove: [tavolo acquisto risposte velocita, grandi lezioni pagina, aspetto a-meta enigmi scimmia, tocchi viaggio partita]
+        prove: [tavolo schermi acquisto risposte velocita, grandi lezioni pagina, coricati a-meta enigmi scimmia, tocchi viaggio partita aspetto]
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -70,6 +70,7 @@ jobs:
         include:
           - { nome: telefono, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release }
           - { nome: pieghevole, api: '36', modello: pixel_fold, grafica: swiftshader, piega: '1', solo: '', pacchetto: release }
+          - { nome: largo-e-corto, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release, schermo: 1248x1972, aperto: 1848x2448 }
           - { nome: del-2022, api: '33', modello: pixel_4, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
           - { nome: del-2023, api: '34', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
           - { nome: vecchio, api: '30', modello: pixel_2, grafica: swiftshader, piega: '', solo: vecchio, pacchetto: debug }
@@ -108,11 +109,13 @@ jobs:
           # Chi crea il telefono e chi lo accende devono guardare nella stessa cartella.
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name prova --package "$immagine" --device ${{ matrix.modello }}
+          # Un pieghevole che da chiuso è largo e corto non c'è fra i modelli pronti: se ne prende uno e gli si cambia lo schermo.
+          s='${{ matrix.schermo }}'; if [ -n "$s" ]; then c="$ANDROID_AVD_HOME/prova.avd/config.ini"; sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.)/d' "$c"; printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=420\n' "${s%x*}" "${s#*x}" >> "$c"; fi
           nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu ${{ matrix.grafica }} -memory 3072 > foto/emulatore.log 2>&1 &
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; settings put global window_animation_scale 0' || { cat foto/emulatore.log; exit 1; }
           sleep 45
       - name: Gioca col dito
-        env: { PIEGA: '${{ matrix.piega }}', SOLO: '${{ matrix.solo }}' }
+        env: { PIEGA: '${{ matrix.piega }}', SOLO: '${{ matrix.solo }}', SCHERMO: '${{ matrix.schermo }}', APERTO: '${{ matrix.aperto }}' }
         run: node strumenti/telefono/prova-android.mjs android/app/build/outputs/apk/${{ matrix.pacchetto }}/app-${{ matrix.pacchetto }}.apk foto | tee foto/prova.log
       - if: always()
         run: (timeout 60 adb logcat -d -b crash,main,system | grep -aE 'rollburg|Capacitor|chromium|cr_|AndroidRuntime|DEBUG  |lowmemorykiller|FATAL|ANR in|EGL_|OpenGLRenderer' | tail -6000) > foto/telefono.log || true

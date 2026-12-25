@@ -8,7 +8,7 @@ Dadi senza fortuna. Il dado si muove rotolando: il numero che resta sopra divent
 
 ## Uso e misura vera
 - Telefono in verticale, una mano, partite da 3-5 minuti, senza internet, senza account.
-- Forme da provare: 360×640, 412×915, pieghevole chiuso 0,633 e aperto 0,755, tablet 3:4.
+- Forme da provare, in punti: 360×640, 412×915, 475×751 (pieghevole chiuso, largo e corto: 0,633), 704×933 (lo stesso aperto: 0,755), 768×1024 (tablet, 3:4). `npm test` controlla che le prove le usino davvero.
 - Prima consegna: pagina da giocare nel browser. Poi app Android e progetto iOS con lo stesso codice.
 
 ## Focus (una cosa sola)
