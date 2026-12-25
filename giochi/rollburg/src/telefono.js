@@ -9,12 +9,12 @@ export function vibra(forza = 'lieve') {
 }
 export function deposito() { const P = C()?.Plugins?.Preferences; return P ? { leggi: async (k) => (await P.get({ key: k })).value, scrivi: (k, v) => P.set({ key: k, value: v }).catch(() => {}) } : null; }
 // Nell'app c'è il tasto del telefono. Nella pagina il gesto «indietro» portava fuori dal gioco anche a partita in corso: quando c'è qualcosa da chiudere si tiene pronta
-// una voce in più nella storia del browser. Il gesto consuma quella, il gioco fa ciò che farebbe l'app, e la voce torna al suo posto. Si aggiunge dopo un tocco: senza, i browser la saltano
+// una voce in più nella storia del browser. Il gesto consuma quella, il gioco fa ciò che farebbe l'app, e la voce torna al suo posto. Si aggiunge dopo un tocco vero: senza, i browser la saltano. E mai mentre l'altra sta tornando: la freccia premuta dal gioco ne aggiungeva una senza tocco, e due «indietro» di fila portavano fuori
 export function ascoltaIndietro(fn) {
   if (nellApp()) { const A = C().Plugins?.App; A?.addListener?.('backButton', () => { if (!fn()) A.exitApp(); }); return; }
-  let pronta = history.state?.rollburg === 1;
-  addEventListener('click', () => setTimeout(() => { if (pronta || !fn(true)) return; try { history.pushState({ rollburg: 1 }, ''); pronta = true; } catch { /* un riquadro che non lo permette */ } }));
-  addEventListener('popstate', (e) => { if (e.state?.rollburg === 1) pronta = true; else if (pronta) { pronta = false; if (fn()) history.forward(); else history.back(); } });
+  let pronta = history.state?.rollburg === 1, torna = -1e4; // `torna`: da quando la voce sta tornando al suo posto
+  addEventListener('click', (e) => e.isTrusted && setTimeout(() => { if (pronta || performance.now() - torna < 1000 || !fn(true)) return; try { history.pushState({ rollburg: 1 }, ''); pronta = true; } catch { /* un riquadro che non lo permette */ } }));
+  addEventListener('popstate', (e) => { if (e.state?.rollburg === 1) pronta = true; else if (pronta) { pronta = false; if (fn()) { torna = performance.now(); history.forward(); } else history.back(); } });
 }
 export function ascoltaPausa(fn) { document.addEventListener('visibilitychange', () => document.hidden && fn()); C()?.Plugins?.App?.addListener?.('pause', fn); }
 export function ascoltaRitorno(fn) { document.addEventListener('visibilitychange', () => !document.hidden && fn()); C()?.Plugins?.App?.addListener?.('resume', fn); }

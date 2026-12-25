@@ -46,7 +46,7 @@ export function rifaiPagina() { if (!app.rifai) return; if (app.foglio && !app.f
 export function apriFoglio(contenuto, { velo = true, chiudibile = true, classe = '', croce = false } = {}) {
   chiudiFoglio(); const tutto = [contenuto].flat(9).filter(Boolean); let n = tutto.length; while (n > 1 && tutto[n - 1].matches('.primo, .secondo, .bottoni, .sotto')) n--; // i tasti finali restano sempre in vista
   const f = h('div.foglio' + (classe ? '.' + classe : ''), { role: 'dialog', 'aria-modal': 'true' }, h('div.scorre', {}, tutto.slice(0, n)), n < tutto.length ? h('div.fondo', {}, tutto.slice(n)) : null);
-  segui(f.firstElementChild); if (croce) f.append(bottone('tondo.croce', icona('chiudi', 22), clic(congeda), { 'aria-label': t('chiudi') }));
+  segui(f.firstElementChild); if (croce) f.firstElementChild.append(bottone('tondo.croce', icona('chiudi', 22), clic(congeda), { 'aria-label': t('chiudi') }));
   app.foglio = h('div', {}, velo && h('div.velo', { on: { click: () => chiudibile && congeda() } }), f); app.foglio.chiudibile = chiudibile; app.radice.append(app.foglio); compare(); return f;
 }
 export function spegniVetrina() { app.vetrina++; app.scena.finisciSubito(); app.scena.velocita = 1; app.scena.ospite.siede(0); }

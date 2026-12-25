@@ -44,6 +44,8 @@ const T = {
   f6d: ['Quando esce il {0}, i tuoi paesi vicini salgono di 1', 'When {0} comes up, your neighbouring villages go up by 1'],
   f7d: ['Quando esce il {0}, prende qualunque paese rivale; un dado sopra va battuto lo stesso', 'When {0} comes up, it takes any rival village; a die on top must still be beaten'],
   f8d: ['Quando esce il {0}, batte qualunque dado, ma non per forza il paese sotto', 'When {0} comes up, it beats any die, but not always the village underneath'],
+  /* le stesse facce, lette sul dado del rivale: con le frasi di prima il suo cannone risparmiava i miei paesi */ f2r: ['Quando esce il {0}, i paesi vicini non suoi perdono 1 (uno da 1 sparisce), o le mura se le hanno', 'When {0} comes up, neighbouring villages that aren’t your rival’s lose 1 (a village of 1 disappears), or their walls'], f3r: ['Quando esce il {0}, sulle caselle vuote vicine nasce un suo paese da 1', 'When {0} comes up, empty neighbouring tiles get a rival village of 1'],
+  f4r: ['Quando esce il {0} su un suo paese, il rotolamento non si conta (una volta a turno)', 'When {0} comes up on your rival’s own village, the roll is free (once per turn)'], f6r: ['Quando esce il {0}, i suoi paesi vicini salgono di 1', 'When {0} comes up, your rival’s neighbouring villages go up by 1'], f7r: ['Quando esce il {0}, prende qualunque tuo paese; un tuo dado sopra va battuto lo stesso', 'When {0} comes up, it takes any village of yours; your die on top must still be beaten'],
   perfetto: ['Perfetto', 'Perfect'], risoltoT: ['Risolto', 'Solved'], in1: ['{0} rotolamenti: è il minimo possibile', '{0} rolls: the fewest possible'], in2: ['{0} rotolamenti, il minimo è {1}', '{0} rolls, the fewest is {1}'], conAiuto: ['con aiuto', 'with hints'],
   condividi: ['Condividi', 'Share'], copiato: ['Copiato: incollalo dove vuoi', 'Copied: paste it anywhere'], copiaTu: ['Copia questo testo e incollalo dove vuoi', 'Copy this text and paste it anywhere'], sfidaDel: ['Sfida · {0}', 'Challenge · {0}'], domani: ['Domani ce n’è un’altra', 'There is a new one tomorrow'], giorniPassati: ['Giorni passati', 'Past days'],
   libro0: ['Primi passi', 'First steps'], libro1: ['Sentieri', 'Paths'], libro2: ['Guardie', 'Guards'], libro3: ['In coppia', 'In pairs'], libro4: ['Imprese', 'Feats'],
@@ -106,5 +108,6 @@ export const linguaOra = () => LINGUE[i];
 export const linguaTelefono = () => ((navigator.languages?.[0] || navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en');
 // in italiano davanti all'1 l'articolo cambia: «il 5», ma «l'1»
 export function t(k, ...a) { const r = T[k]; if (!r) return k; return r[i].replace(/\{(\d)\}/g, (_, n) => a[n]).replace(/\bil 1\b/g, 'l’1'); }
+export const cheFa = (f, n, delRivale) => t(`f${f}${delRivale && T[`f${f}r`] ? 'r' : 'd'}`, n); // che cosa fa una faccia forgiata, detta a chi legge
 export const aggiungi = (altri) => Object.assign(T, altri);
 export const tutti = () => T;

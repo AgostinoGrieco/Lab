@@ -20,9 +20,9 @@ Le prove guardavano ogni schermata ferma, appena aperta: niente fuori, niente ta
 cosa succede **dopo** un tocco o dopo aver girato il telefono, nelle pagine che scorrono.
 
 ## Azione (controlli)
-- **Fatto**: `prove/risposte.mjs` tocca uno per uno tutti i tasti (oggi 81) delle pagine che cambiano sul posto, su quattro
-  misure di schermo, e pretende che ciò che è cambiato si veda. Che cosa doveva cambiare lo dice la pagina, quindi una voce
-  nuova entra da sola nella prova. Sulla versione di prima segnala 33, 37, 15 e 1 casi sulle quattro misure.
+- **Fatto**: `prove/risposte.mjs` tocca uno per uno tutti i tasti (un centinaio) delle pagine che cambiano sul posto, su
+  quattro misure di schermo, e pretende che ciò che è cambiato si veda. Che cosa doveva cambiare lo dice la pagina, quindi una
+  voce nuova entra da sola nella prova. Appena scritta, sulla versione di prima segnalava 33, 37, 15 e 1 casi sulle quattro misure.
 - **Fatto**: `prove/viaggio.mjs` gira il telefono in quattro modi e controlla che la mappa, i rompicapo, i giorni passati e
   le regole restino dov'erano.
 - **Fatto**: `prove/enigmi.mjs` gira il telefono con il consiglio, la meta di una lezione, le strade del dado e i pericoli
@@ -47,3 +47,8 @@ blu l'aveva già, perché lì si prende un paese: chi chiedeva aiuto vedeva il t
 La stessa sera un altro revisore ha rimesso il difetto della Fucina apposta, e la prova è rimasta verde: le bastava che cambiasse
 la frase accanto. Adesso pretende che si veda la faccia del dado. E aspetta che il foglio abbia finito di salire: misurava a metà
 strada, e una volta su ventuno era rossa senza motivo.
+
+L'ultima rilettura ha trovato lo stesso difetto nella scheda di una terra: toccando una faccia forgiata la spiegazione compariva in
+cima, al posto della frase sul rivale, e il foglio saltava su per farla vedere. Non l'avevo cercato lì perché l'elenco delle pagine
+da provare l'avevo scritto io. Ora la spiegazione esce sotto la faccia toccata, e `prove/risposte.mjs` prova anche quelle schede e
+pretende che la faccia toccata resti in vista.

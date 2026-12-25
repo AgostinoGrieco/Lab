@@ -29,3 +29,13 @@ Un'attesa fissa è una scommessa sulla velocità della macchina. Un'attesa senza
   un test (`test/contenuti.test.js`) dice di no a ogni prova che aspetta un tempo fisso dentro la pagina. Ha trovato subito altre due attese vecchie.
 - **Sempre**: una prova diventata più paziente si ricontrolla col gioco rotto, per essere sicuri che sappia ancora dire di no.
 - **Sempre**: ogni attesa ha un limite di tempo vero e, quando scade, dice che cosa aspettava e perché non è arrivato.
+
+## Di nuovo, 25/12: tre prove che contavano i millesimi
+Una sera le macchine di GitHub andavano a metà della velocità solita, e tre prove sono diventate rosse senza colpa del gioco: una
+guardava quanto si solleva un dado per 0,7 secondi, una pretendeva di premere un tasto entro 3,4 secondi, una contava su chi arriva
+prima fra due eventi. Il test che vieta le attese fisse non le vedeva, perché il tempo era scritto in un altro modo.
+
+- **Fatto**: la prima guarda finché la ripetizione dura; la seconda, se arriva tardi, si rifà invece di giudicare; la terza rende
+  sempre lento l'evento che di solito è veloce, così la gara capita ogni volta. Rifatte col browser sei volte più lento: verdi.
+- La prima versione della prova corretta era verde anche col difetto rimesso dentro: guardava anche il secondo dado, che si
+  solleva comunque. Me ne sono accorto solo perché l'ho rifatta sul gioco di prima, come dice la regola qui sopra.

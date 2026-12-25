@@ -1,7 +1,7 @@
 // Il Viaggio: mappa, scheda di una terra, forgia.
 import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, apriTavolo } from './app.js';
 import { h, icona, bottone, inVista } from './ui.js';
-import { t } from './testi.js';
+import { t, cheFa } from './testi.js';
 import { M, salva } from './memoria.js';
 import { REGIONI, TERRE, defViaggio, proposte, facceRivale } from './viaggio.js';
 import { faccia, piantina } from './figure.js';
@@ -17,7 +17,7 @@ export function prossima() { const L = [...REGIONI.keys()].filter((r) => statoRe
 export const quanteTerre = (chiuse) => REGIONI.filter((_, r) => compresa(r) !== !!chiuse).length * TERRE; // quelle che si possono giocare, o quelle che restano nel gioco completo
 const posto = (k) => t(['dadoSx', 'dadoCe', 'dadoDx'][k]);
 const nomeDado = (k, dadi) => (dadi === 2 ? t(['dadoSx', 'dadoDx'][k]) : posto(k));
-const rigaFacce = (L, p, dadi) => h('div.facceriga', {}, L.length ? L.map(([k, n, z]) => bottone('facciona', [faccia(n, { p, forgiata: true, misura: 40 }), h('span', {}, icona('f' + z, 18), t('f' + z))], (e) => { const d = e.currentTarget.closest('.foglio').querySelector('.spiega'); d.textContent = `${nomeDado(k, dadi)}. ${t('f' + z + 'd', n)}`; d.hidden = false; inVista(d); suona('tasto'); })) : h('span.vuoto', {}, t('dadiLisci')));
+const rigaFacce = (L, p, dadi) => h('div.facceriga', {}, L.length ? L.map(([k, n, z]) => bottone('facciona', [faccia(n, { p, forgiata: true, misura: 40 }), h('span', {}, icona('f' + z, 18), t('f' + z))], (e) => { const b = e.currentTarget, d = b.closest('.foglio').querySelector('.spiega:not(.chi)'); d.remove(); let u = b; while (u.nextElementSibling?.offsetTop === b.offsetTop) u = u.nextElementSibling; u.after(d); /* sotto la riga toccata: finiva al posto della frase sul rivale, in cima al foglio */ d.textContent = `${nomeDado(k, dadi)}. ${cheFa(z, n, p === 2)}`; d.hidden = false; inVista(d); suona('tasto'); })) : h('span.vuoto', {}, t('dadiLisci')));
 
 S.viaggio = () => {
   app.tavolo.esci(); app.enigma.esci(); const corpo = h('div.corpo.mappa'), via = prossima(), carte = [];
@@ -54,7 +54,7 @@ S.terra = (r, i) => {
   const R = REGIONI[r], s = statoRegione(r); if (i === s.passo && s.facce.length < s.passo) return S.forgia(r); // chi ha chiuso prima di forgiare ritrova qui la sua faccia
   const c = R.terre[i], mie = mieFacce(r, i), sue = facceRivale(r, i), { def } = defViaggio(r, i, mie), calmo = i === s.passo && s.perse >= 2 && c.liv > 1; let meno = false;
   const scelta = calmo && bottone('scelta', [h('span', {}, t('piuCalmo'), h('small', {}, t('piuCalmoT')))], (e) => { meno = !meno; e.currentTarget.setAttribute('aria-pressed', String(meno)); suona('tasto'); }, { 'aria-pressed': 'false' });
-  apriFoglio([h('div.testaterra', {}, piantina(def, R.id), h('div', {}, h('h2', {}, `${t(R.id)} ${i + 1}`), h('p.contro', {}, volto(c.liv, 'normale', 36), t('con' + c.liv)), h('p', {}, t('giriN', c.giri)), c.citta ? h('p.chiave', {}, h('i.oro'), t('cittaT')) : null, c.liberi ? h('p.chiave', {}, h('i.grigio'), t('liberiT')) : null)),
+  apriFoglio([h('div.testaterra', {}, piantina(def, R.id), h('div', {}, h('h2', {}, h('span', {}, `${t(R.id)} ${i + 1}`)), h('p.contro', {}, volto(c.liv, 'normale', 36), t('con' + c.liv)), h('p', {}, t('giriN', c.giri)), c.citta ? h('p.chiave', {}, h('i.oro'), t('cittaT')) : null, c.liberi ? h('p.chiave', {}, h('i.grigio'), t('liberiT')) : null)),
     h('p.spiega.chi', {}, t('l' + c.liv + 'd').replace(/^./, (x) => x.toUpperCase()) + '.'),
     i > 0 || sue.length ? h('div', {}, h('div.etichetta', {}, t('tueFacce')), rigaFacce(mie, 1, c.dadi)) : null, sue.length ? h('div', {}, h('div.etichetta', {}, t('sueFacce')), rigaFacce(sue, 2, c.dadi)) : null, h('p.spiega', { hidden: true }), scelta,
     bottone('primo.pieno', t('gioca'), clic(() => S.giocaTerra(r, i, meno)))], { croce: true });

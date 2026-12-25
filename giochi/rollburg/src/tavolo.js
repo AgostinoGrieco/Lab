@@ -6,7 +6,7 @@ import { anteprima, pericoli, arrivi, risposta, cade } from './aiuti.js';
 import { SQUADRE } from './scena.js';
 import { LATO } from './forme.js';
 import { h, icona, bottone } from './ui.js';
-import { t } from './testi.js';
+import { t, cheFa } from './testi.js';
 import { M, salva } from './memoria.js';
 import { suona, sveglia } from './suoni.js';
 import { vibra } from './telefono.js';
@@ -104,7 +104,7 @@ export class Tavolo {
   // le facce forgiate del dado toccato, anche di quello rivale. Dove ci sono dadi forgiati la riga ha sempre il suo posto: se comparisse solo al tocco, il tavolo si sposterebbe sotto il dito
   mostraFacce(k) {
     if (this.facce.hidden) return; const z = k < 0 ? [] : [1, 2, 3, 4, 5, 6].map((n) => [n, this.terra.simboli[k * 8 + n]]).filter((x) => x[1]); this.facce.dataset.n = z.length; if (k >= 0) this.facce.dataset.sq = this.p.di(k);
-    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(t('f' + f + 'd', n), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))])); this.stringiFacce(); this.stringi();
+    this.facce.replaceChildren(...(z.length ? z.map(([n, f]) => bottone('faccia', [h('b', {}, String(n)), icona('f' + f, 22), h('span', {}, t('f' + f))], () => this.dici(cheFa(f, n, this.p.di(k) !== this.io), 4500), { 'aria-label': `${n}: ${t('f' + f)}` })) : [h('p', {}, t(k < 0 ? 'facceTocca' : 'facceNessuna'))])); this.stringiFacce(); this.stringi();
   }
   // telefono coricato: la colonna dei comandi è alta poco più di trecento punti e deve starci tutta, anche con le scritte grandi. Prima dei tasti resta il disegno, poi dei rotolamenti resta il numero; una frase lunga si stringe un poco, se non basta si allarga verso il tavolo, e per ultimo prende il posto delle facce forgiate finché la si legge
   stringi() {

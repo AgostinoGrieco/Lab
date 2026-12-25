@@ -10,7 +10,7 @@ import { terraLibera } from '../src/libere.js';
 import { REGIONI, TERRE, DOVE, proposte, facceRivale, defViaggio } from '../src/viaggio.js';
 import { stima, segna, probabilita, FORZE } from '../src/forza.js';
 import { rivedi, turni } from '../src/analisi.js';
-import { t, tutti } from '../src/testi.js';
+import { t, tutti, cheFa } from '../src/testi.js';
 import { fogli } from '../prove/casi/fogli.js';
 import LIBRI from '../src/dati/rompicapo.json' with { type: 'json' };
 import GIORNI from '../src/dati/giorni.json' with { type: 'json' };
@@ -73,10 +73,17 @@ test('in italiano davanti al numero 1 l’articolo si accorcia, davanti agli alt
   for (const z of [1, 2, 3, 4, 5, 6, 7, 8]) { const uno = t(`f${z}d`, 1), sei = t(`f${z}d`, 6); assert.match(uno, /Quando esce l’1/); assert.match(sei, /Quando esce il 6/); assert.doesNotMatch(uno, /\bil 1\b/); }
 });
 
+// sul dado del rivale si leggevano le frasi scritte per il proprio: «i paesi vicini non tuoi perdono 1», quando a perderlo erano proprio i miei
+test('le facce forgiate del rivale sono raccontate dalla parte di chi legge', () => {
+  for (const [i, dichi, miei] of [[0, /\btu(o|oi|a|e)\b|rival/, /\bnon tuoi\b|\bi tuoi\b|un tuo paese/], [1, /\byour(s)?\b|rival/, /aren’t yours|your own|your neighbouring/]]) for (const f of Object.values(FACCE).filter(Boolean)) {
+    const mia = tutti()[`f${f}d`][i], sua = tutti()[`f${f}r`]?.[i]; if (dichi.test(mia)) assert.ok(sua && sua !== mia, `faccia ${f}: sul dado del rivale si legge «${mia}»`); if (sua) assert.ok(!miei.test(sua), `faccia ${f}: ${sua}`);
+  }
+  assert.match(cheFa(FACCE.CANNONE, 4, true), /non suoi perdono 1/); assert.match(cheFa(FACCE.CANNONE, 4), /non tuoi perdono 1/); assert.equal(cheFa(FACCE.MURA, 4, true), cheFa(FACCE.MURA, 4));
+});
 test('testi: nessuna voce scritta due volte (la seconda cancella la prima) e nessuna rimasta senza uso', () => {
   const src = new URL('../src/', import.meta.url), leggi = (f) => readFileSync(new URL(f, src), 'utf8'), K = [...leggi('testi.js').matchAll(/(?<=[ {,])([A-Za-z]\w*): \['/g)].map((m) => m[1]);
   assert.ok(K.length > 300, 'le voci si leggono: ' + K.length); assert.deepEqual(K.filter((k, i) => K.indexOf(k) !== i), [], 'doppie');
-  const codice = readdirSync(src).filter((f) => f.endsWith('.js') && f !== 'testi.js').map(leggi).join('\n'), composte = /^(l\dd?|con\d|b\d[ivp][23]?|il\d|f\dd?|libro\d|reg_\w+|tipo_\w+|tocca[12])$/;
+  const codice = readdirSync(src).filter((f) => f.endsWith('.js') && f !== 'testi.js').map(leggi).join('\n'), composte = /^(l\dd?|con\d|b\d[ivp][23]?|il\d|f\d[dr]?|libro\d|reg_\w+|tipo_\w+|tocca[12])$/;
   assert.deepEqual(K.filter((k) => !composte.test(k) && !new RegExp(`['"\`]${k}['"\`]`).test(codice)), [], 'mai usate');
 });
 
@@ -117,6 +124,6 @@ test('il motore web promesso basta per ciò che il gioco usa', () => {
 // una prova che apre i fogli da un elenco scritto a mano non si accorge di quelli che l'elenco non sa: ne mancavano quattro su undici
 test('ogni foglio che si può chiudere è nell’elenco che le prove aprono e chiudono', () => {
   const src = new URL('../src/', import.meta.url), punti = [];
-  for (const f of readdirSync(src).filter((f) => f.endsWith('.js'))) { const s = readFileSync(new URL(f, src), 'utf8'); for (const m of s.matchAll(/(?<!function )apriFoglio\(/g)) { let k = m.index + m[0].length, p = 1, q = ''; for (; k < s.length && p; k++) { const c = s[k]; if (q) { if (c === '\\') k++; else if (c === q) q = ''; } else if ('\'"`'.includes(c)) q = c; else if (c === '(') p++; else if (c === ')') p--; } const suo = s.slice(m.index + m[0].length, k).replace(/apriFoglio\([\s\S]*$/, ''), coda = s.slice(m.index, k).slice(-160); if (!/chiudibile: false/.test(coda)) punti.push(`${f} ${suo.match(/h\('h2', \{\}, `?(?:\$\{)?t\('?([\w.]+)/)?.[1]}`); } }
+  for (const f of readdirSync(src).filter((f) => f.endsWith('.js'))) { const s = readFileSync(new URL(f, src), 'utf8'); for (const m of s.matchAll(/(?<!function )apriFoglio\(/g)) { let k = m.index + m[0].length, p = 1, q = ''; for (; k < s.length && p; k++) { const c = s[k]; if (q) { if (c === '\\') k++; else if (c === q) q = ''; } else if ('\'"`'.includes(c)) q = c; else if (c === '(') p++; else if (c === ')') p--; } const suo = s.slice(m.index + m[0].length, k).replace(/apriFoglio\([\s\S]*$/, ''), coda = s.slice(m.index, k).slice(-160); if (!/chiudibile: false/.test(coda)) punti.push(`${f} ${suo.match(/h\('h2', \{\}, (?:h\('span', \{\}, )?`?(?:\$\{)?t\('?([\w.]+)/)?.[1]}`); } }
   assert.ok(punti.length >= 11, 'i fogli si trovano: ' + punti.length); assert.deepEqual([...new Set(fogli().map((f) => f[1]))].sort(), [...new Set(punti)].sort());
 });
