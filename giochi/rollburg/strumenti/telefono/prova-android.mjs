@@ -49,10 +49,12 @@ const menuGiusto = async (quando) => {
 const tavoloSiVede = async (quando, quanti) => { let r; for (let g = 0; g < 4; g++) { const d = await val('return ' + DADI), punti = await val('return devicePixelRatio'), coricato = await val('return innerWidth > innerHeight'); r = dadiInVista(leggiGrezzo(schermo()), d, Math.round(80 * punti), coricato ? Math.round(80 * punti) : 0); const n = await val('return __gioco.scena.riparate'); if (n) dici(`   il gioco si è accorto ${n} volte del tavolo vuoto e l'ha rifatto`); if (r.visti >= (quanti || r.tutti)) break; await dormi(700); } controlla(r.visti >= (quanti || r.tutti), `il tavolo 3D si vede (${quando}): ${r.visti} dadi su ${r.tutti}`); };
 const pronta = () => aspetta(`document.documentElement.dataset.pronto === '1'`, 'il gioco è pronto', 120);
 // Un telefono simulato appena acceso riavvia da solo i servizi Google, e Android chiude con loro ogni app che in quel momento li sta usando (la pagina dentro l'app chiede lì i caratteri). Capita a qualunque app, quindi si riapre; per ogni altro motivo la prova si ferma.
+// E se l'installazione finisce quando l'app è già aperta, Android ne rifà la schermata: il programma è lo stesso (stesso numero), la pagina ricomincia e il collegamento cade. Capita solo alla prima apertura: dopo, è un difetto
+const processo = () => sh(`pidof ${APP} || true`).trim().split(' ')[0]; let nuova = true;
 const apri = async () => {
   for (let volta = 1; ; volta++) {
-    sh(`am start -W -n ${APP}/.MainActivity`); await collega(); if (await arriva(`document.documentElement.dataset.pronto === '1'`, 120)) await dormi(4000);
-    if (viva()) return pronta(); const x = await perche(); dici('   l’app si è chiusa da sola.', x); if (volta > 2 || !x.startsWith('DEPENDENCY DIED')) throw new Error('l’app si chiude da sola: ' + x);
+    sh(`am start -W -n ${APP}/.MainActivity`); await collega(); const chi = processo(); if (await arriva(`document.documentElement.dataset.pronto === '1'`, 120)) await dormi(4000);
+    if (viva()) { nuova = false; return pronta(); } if (nuova && chi && processo() === chi) { nuova = false; dici('   installazione appena finita: Android ha rifatto la schermata dell’app, senza chiuderla. Mi ricollego'); continue; } const x = await perche(); dici('   l’app si è chiusa da sola.', x); if (volta > 2 || !x.startsWith('DEPENDENCY DIED')) throw new Error('l’app si chiude da sola: ' + x);
   }
 };
 const mosse = () => val('return __gioco.M.partita?.mosse.length ?? -1');

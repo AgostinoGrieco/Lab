@@ -39,3 +39,10 @@ prima fra due eventi. Il test che vieta le attese fisse non le vedeva, perché i
   sempre lento l'evento che di solito è veloce, così la gara capita ogni volta. Rifatte col browser sei volte più lento: verdi.
 - La prima versione della prova corretta era verde anche col difetto rimesso dentro: guardava anche il secondo dado, che si
   solleva comunque. Me ne sono accorto solo perché l'ho rifatta sul gioco di prima, come dice la regola qui sopra.
+
+Poche ore dopo, un quarto rosso senza colpa. Un Android 14 simulato ha finito di registrare l'installazione otto secondi dopo che
+l'app era già aperta, e ne ha rifatto la schermata. Il programma era sempre lo stesso, ma la prova ha visto cadere il collegamento e
+ha scritto «l'app si è chiusa da sola».
+
+- **Fatto**: la prova Android guarda il numero del programma. Se è lo stesso di prima, ed è la prima apertura dopo l'installazione,
+  si ricollega e lo scrive. Se il numero cambia, o se capita più tardi, resta rossa.
