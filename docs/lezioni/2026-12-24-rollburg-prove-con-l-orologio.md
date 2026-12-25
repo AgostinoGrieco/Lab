@@ -46,3 +46,12 @@ ha scritto «l'app si è chiusa da sola».
 
 - **Fatto**: la prova Android guarda il numero del programma. Se è lo stesso di prima, ed è la prima apertura dopo l'installazione,
   si ricollega e lo scrive. Se il numero cambia, o se capita più tardi, resta rossa.
+
+E poi il contrario: un verde che non aveva guardato. Riguardando una per una le foto di due Android simulati, quella di «Partita
+libera» mostrava ancora il menu, mentre la prova diceva «tutto bene». Il foglio nella pagina c'era; lo schermo del telefono finto era
+indietro fino a cinque secondi. La prova chiedeva alla pagina, non allo schermo.
+
+- **Fatto**: prima di ogni foto e di ogni controllo coi colori la prova accende un quadratino, aspetta di vederlo sullo schermo, lo
+  spegne e aspetta che sparisca. E controlla che i fogli aperti si vedano davvero. Con uno schermo in ritardo di quattro secondi passa;
+  con un foglio invisibile o con lo schermo fermo diventa rossa.
+- **Sempre**: le foto delle prove si guardano una per una anche quando il giro è verde.

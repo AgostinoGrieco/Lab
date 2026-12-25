@@ -23,7 +23,10 @@ export function leggiPng(b) {
 }
 // la foto grezza di Android: misure, poi quattro byte per punto
 export function leggiGrezzo(g) { let o = 0; while (o < 4000 && g.readUInt32LE(o) * g.readUInt32LE(o + 4) * 4 + 16 !== g.length - o) o++; return colori(g.subarray(o + 16), g.readUInt32LE(o), g.readUInt32LE(o + 4), 4, 1); }
-const colori = (v, W, H, B, passo) => (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return null; const i = (y * W + x) * B; return [v[i], v[i + passo], v[i + 2 * passo]]; };
+const colori = (v, W, H, B, passo) => Object.assign((x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return null; const i = (y * W + x) * B; return [v[i], v[i + passo], v[i + 2 * passo]]; }, { W, H });
+
+// il timbro: un quadratino fucsia, colore che il gioco non usa, che la prova accende e spegne sul bordo destro della pagina per sapere se lo schermo è aggiornato. La pagina può non arrivare al bordo dello schermo: si cerca in tutta la metà destra
+export function timbroInVista(colore) { for (let y = Math.round(colore.H * 0.3); y < colore.H * 0.8; y += 4) for (let x = colore.W >> 1; x < colore.W; x += 4) { const [r, v, b] = colore(x, y); if (r > 200 && v < 60 && b > 200) return true; } return false; }
 
 // quanti dadi si vedono. La pagina può cominciare più in basso o più a destra dello schermo (l'ora, la fotocamera), e di quanto non si sa: si cerca lo spostamento, uno solo per tutti i dadi, che ne trova di più
 export function dadiInVista(colore, dadi, giuMax = 0, latoMax = 0) {
