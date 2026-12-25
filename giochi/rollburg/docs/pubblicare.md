@@ -5,7 +5,7 @@ Regole controllate il 24/12/2026 sulle pagine ufficiali. Prima di ogni passo con
 Per sapere a che punto siamo: `npm run pronto`. Elenca che cosa è pronto e che cosa manca, senza pubblicare niente.
 
 ## Prima di aprire qualunque account
-1. **Scegliere l'indirizzo che diventerà pubblico.** Chi guadagna con un'app è considerato commerciante. Google mostra l'indirizzo completo già oggi; dal 1° marzo 2027 anche il telefono, in tutto il mondo ([regola](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)). Apple nell'Unione Europea accetta anche una casella postale; Google, per quanto ne sappiamo, no (da verificare aprendo l'account).
+1. **Scegliere l'indirizzo che diventerà pubblico.** Chi guadagna con un'app è considerato commerciante. Google mostra a tutti nome e cognome legali, paese ed email, e a chi vende anche l'indirizzo completo ([pagina ufficiale](https://support.google.com/googleplay/android-developer/answer/13628312?hl=it)); dal 1° marzo 2027 anche il telefono, in tutto il mondo ([regola](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)). Apple nell'Unione Europea accetta anche una casella postale; Google, per quanto ne sappiamo, no (da verificare aprendo l'account).
    Apple chiede la stessa dichiarazione di commerciante per vendere nell'Unione Europea: senza, l'app non compare in Italia.
 2. **Sentire un commercialista** su partita IVA e INPS (vedi `guadagno.md`).
 3. **Decidere nome e codice dell'app.** Il codice provvisorio è `com.rollburg.app`: dopo la prima pubblicazione non si cambia più. Il nome è libero nei due store al 24/12/2026, ma nessuno ha controllato i marchi registrati.

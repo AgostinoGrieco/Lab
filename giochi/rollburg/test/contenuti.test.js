@@ -94,3 +94,10 @@ test('ogni prova nel browser gira anche su GitHub, una volta sola', () => {
   const gruppi = readFileSync(new URL('../../../.github/workflows/rollburg.yml', import.meta.url), 'utf8').match(/\n +prove: \[(.+)\]/)[1].split(/[ ,]+/).sort();
   assert.deepEqual(gruppi, prove);
 });
+// il gioco promette un motore web minimo (capacitor.config.json: sotto quello compare l'avviso di aggiornare). Prometteva la 100, ma i fogli usavano già «:has()», che esiste dalla 105
+test('il motore web promesso basta per ciò che il gioco usa', () => {
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), stile = leggi('src/stile.css').replace(/\/\*[\s\S]*?\*\//g, ''), codice = readdirSync(new URL('../src/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => leggi('src/' + f)).join('\n');
+  const DA = { ':has(': 105, '@container': 105, 'dvh': 108, 'svh': 108, 'lvh': 108, 'color-mix(': 111, 'oklch(': 111, '@starting-style': 117, 'subgrid': 117, 'linear(': 113, '@scope': 118, 'field-sizing': 123, 'light-dark(': 123, 'interpolate-size': 129 }, DAJS = { '.toSorted(': 110, '.toReversed(': 110, '.toSpliced(': 110, '.findLast(': 97, 'Object.groupBy(': 117, 'Promise.withResolvers(': 119, 'URL.canParse(': 120, 'Array.fromAsync(': 121, 'Iterator.from(': 122, '.showPopover(': 114, 'startViewTransition(': 111, 'AbortSignal.any(': 116 };
+  const promesso = JSON.parse(leggi('capacitor.config.json')).android.minWebViewVersion, usati = [...Object.entries(DA).filter(([k]) => (k === 'linear(' ? /(?<!-)linear\(/ : { test: (s) => s.includes(k) }).test(stile)), ...Object.entries(DAJS).filter(([k]) => codice.includes(k))];
+  assert.ok(usati.length, 'almeno una voce si riconosce'); assert.deepEqual(usati.filter(([, v]) => v > promesso), []); assert.ok(leggi('strumenti/costruisci.js').includes(`'chrome${promesso}'`), 'il codice si costruisce per lo stesso motore');
+});

@@ -8,7 +8,14 @@ export function vibra(forza = 'lieve') {
   try { if (H) { if (forza === 'esito') H.notification({ type: 'SUCCESS' }); else H.impact({ style: { lieve: 'LIGHT', medio: 'MEDIUM', forte: 'HEAVY' }[forza] || 'LIGHT' }); } else if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.({ lieve: 8, medio: 18, forte: 30, esito: [20, 60, 30] }[forza]); } catch { /* telefono senza vibrazione */ }
 }
 export function deposito() { const P = C()?.Plugins?.Preferences; return P ? { leggi: async (k) => (await P.get({ key: k })).value, scrivi: (k, v) => P.set({ key: k, value: v }).catch(() => {}) } : null; }
-export function ascoltaIndietro(fn) { C()?.Plugins?.App?.addListener?.('backButton', () => { if (!fn()) C().Plugins.App.exitApp(); }); }
+// Nell'app c'è il tasto del telefono. Nella pagina il gesto «indietro» portava fuori dal gioco anche a partita in corso: quando c'è qualcosa da chiudere si tiene pronta
+// una voce in più nella storia del browser. Il gesto consuma quella, il gioco fa ciò che farebbe l'app, e la voce torna al suo posto. Si aggiunge dopo un tocco: senza, i browser la saltano
+export function ascoltaIndietro(fn) {
+  if (nellApp()) { const A = C().Plugins?.App; A?.addListener?.('backButton', () => { if (!fn()) A.exitApp(); }); return; }
+  let pronta = history.state?.rollburg === 1;
+  addEventListener('click', () => setTimeout(() => { if (pronta || !fn(true)) return; try { history.pushState({ rollburg: 1 }, ''); pronta = true; } catch { /* un riquadro che non lo permette */ } }));
+  addEventListener('popstate', (e) => { if (e.state?.rollburg === 1) pronta = true; else if (pronta) { pronta = false; if (fn()) history.forward(); else history.back(); } });
+}
 export function ascoltaPausa(fn) { document.addEventListener('visibilitychange', () => document.hidden && fn()); C()?.Plugins?.App?.addListener?.('pause', fn); }
 export function ascoltaRitorno(fn) { document.addEventListener('visibilitychange', () => !document.hidden && fn()); C()?.Plugins?.App?.addListener?.('resume', fn); }
 // iPhone pieghevole, da chiuso: in alto non c'è una fascia riservata, e ora e segnale stanno in colonna a destra, sopra il gioco. Lì si nascondono,

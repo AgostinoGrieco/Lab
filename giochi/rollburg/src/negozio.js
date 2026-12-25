@@ -1,7 +1,7 @@
 // Il solo acquisto del gioco: 4,99 €, una volta. Nessuna moneta, nessuna scadenza, nessun abbonamento.
 // Nell'app parla con App Store e Google Play; nella pagina di prova l'acquisto è finto e viene detto.
 import { app, S, clic, apriFoglio, congeda, rifaiPagina } from './app.js';
-import { h, icona, bottone } from './ui.js';
+import { h, icona, bottone, inVista } from './ui.js';
 import { t } from './testi.js';
 import { M, salva } from './memoria.js';
 import { suona } from './suoni.js';
@@ -44,7 +44,7 @@ export async function ripristina() { const N = P(); if (!N) return M.sbloccato ?
 S.negozio = (dopo) => {
   scriviPrezzo = null;
   if (M.sbloccato) return apriFoglio([h('div.esito', {}, icona('spunta', 44), h('h2', {}, t('completo')), h('p', {}, t('graziePieno'))), bottone('primo.pieno', t('avanti'), clic(() => { congeda(); dopo?.(); }))]);
-  const avviso = h('p.spiega', { hidden: true, role: 'status' }), dici = (s) => { avviso.textContent = s; avviso.hidden = !s; };
+  const avviso = h('p.spiega', { hidden: true, role: 'status' }), dici = (s) => { avviso.textContent = s; avviso.hidden = !s; inVista(avviso); };
   const voce = (i, a, b) => h('li', {}, icona(i, 24), h('span', {}, h('b', {}, t(a)), h('small', {}, t(b))));
   const cifra = h('b', { hidden: true }); (scriviPrezzo = () => { cifra.textContent = nellApp() ? prezzo : DI_PROVA; cifra.hidden = !cifra.textContent; })(); chiediPrezzo();
   const arriva = (r, no) => { if (r === 'fatto') { suona('vittoria'); S.negozio(dopo); } else dici(r === 'annullato' ? '' : t(r === 'sospeso' ? 'acqSospeso' : no)); };

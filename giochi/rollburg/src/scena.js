@@ -183,7 +183,8 @@ export class Scena {
   }
   pausa(ms) { return this.#conta(ms, () => {}, curva.lineare, 0); } // «Riduci movimento» accorcia i movimenti, mai le attese: la mossa del rivale si deve poter seguire
   #conta(ms, fn, c, ritardo) { return new Promise((ok) => { this.moti.add({ t0: -1, ms: Math.max(1, ms), ritardo, fn, c, ok }); this.disegna(); }); }
-  finisciSubito() { for (let g = 0; g < 60 && this.moti.size; g++) for (const m of [...this.moti]) { m.fn(m.c(1), 1); this.moti.delete(m); m.ok(); } this.disegna(); }
+  // chi interrompe sta per mettere in scena altro: un racconto rimasto a metà non deve continuarci sopra (tornando al risultato durante la ripetizione restavano case e dadi della mossa mostrata)
+  finisciSubito() { this.epoca = (this.epoca || 0) + 1; for (let g = 0; g < 60 && this.moti.size; g++) for (const m of [...this.moti]) { m.fn(m.c(1), 1); this.moti.delete(m); m.ok(); } this.disegna(); }
   disegna() { this.sporco = true; if (!this.inCoda) { this.inCoda = true; requestAnimationFrame(this.giro); } }
   giro(ora) {
     this.inCoda = false; const dt = Math.min(64, ora - (this.prima || ora)); this.prima = ora;
@@ -216,7 +217,7 @@ export class Scena {
     p.o = o; p.q.copy(GIRI[o]); this.#dado(k);
   }
   posa(k) { const p = this.pose[k]; return this.moto(170, (u, t) => { p.sy = 1 - 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.5); p.y = this.vis[p.c].h + LATO / 2; this.#dado(k); }); }
-  costruisci(c, ms = 340) { const v = this.vis[c]; v.casa = 0.001; return this.moto(ms, (u, t) => { v.casa = t; this.#case(c); }); }
+  costruisci(c, ms = 340) { const v = this.vis[c]; v.casa = 0.001; return this.moto(ms, (u, t) => { if (this.pose.some((p) => p.c === c)) return; /* intanto ci è arrivato un dado: battuto, può tornare proprio dove l'altro era un attimo fa */ v.casa = t; this.#case(c); }); }
   tingi(c, p, n, f, ms = 220) { // la casella cambia padrone o numero
     const v = this.vis[c], k0 = v.k.clone(), k1 = new T.Color(this.coloreCella(c, p)), h0 = v.h, h1 = this.t.acqua[c] ? ACQUA : alza(n), n0 = v.nat, n1 = p ? 0 : 1; v.p = p; v.n = n; v.f = f;
     return this.moto(ms, (u, t) => { v.k.copy(k0).lerp(k1, Math.min(1, u * 1.4)); v.h = h0 + (h1 - h0) * u - 0.045 * Math.sin(Math.PI * t); v.nat = n0 + (n1 - n0) * Math.min(1, u * 1.6); this.#cella(c); this.#appoggia(c); }, curva.esce);
@@ -238,13 +239,13 @@ export class Scena {
       if (e.t === 'rotola') {
         const b = ev.find((x) => x.t === 'batte'), gigante = b && e.n === 1, f = ev.find((x) => (x.t === 'fonda' || x.t === 'conquista' || x.t === 'cresce') && x.c === e.a); this.abbassa([this.pose[e.k]]); this.ospite.guarda(e.a); this.suona('rotola');
         if (b) coda.push(this.pausa(ms * 0.55).then(() => { if (!viva()) return; this.suona(gigante ? 'gigante' : 'batte'); if (gigante) { this.simbolo?.(e.a, 'unoSei'); this.trema(); this.sbuffo(e.a, '#FFD24A', 14); } return this.vola(b.q, b.a, gigante); }));
-        const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { if (!viva()) return; this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, this.vis[e.a].f, 200); this.#case(e.a); }));
+        const r = this.rotola(e.k, e.a, e.d, e.o, ms); coda.push(this.pausa(ms * 0.62).then(() => { if (!viva()) return; this.vis[e.a].casa = 0; if (f) return this.tingi(e.a, f.p, f.n, f.f ?? this.vis[e.a].f, 200); /* chi nasce in una città ha subito le mura, chi conquista un paese con le mura le perde */ this.#case(e.a); }));
         await r; if (!viva()) return; { const z = this.t.simboli[e.k * 8 + e.n]; if (z) this.simbolo?.(e.a, z); } this.suona(f ? (f.t === 'conquista' ? 'conquista' : 'fonda') : 'posa', e.n); this.sbuffo(e.a, f ? SQUADRE[f.p].tessera : '#FFF8EA', f?.t === 'conquista' ? 11 : 7); coda.push(this.posa(e.k));
       } else if (e.t === 'crollaMura') { this.vis[e.c].f &= 2; this.#cella(e.c); this.sbuffo(e.c, '#CFC8B8', 9); this.suona('crolla'); }
       else if (e.t === 'cala' || e.t === 'sparisce') { this.sbuffo(e.c, '#8B857B', 9); this.suona('cannone'); coda.push(this.tingi(e.c, e.t === 'cala' ? this.vis[e.c].p : 0, e.t === 'cala' ? e.n : 0, this.vis[e.c].f)); }
       else if (e.t === 'mura') { this.vis[e.c].f |= 1; this.#cella(e.c); this.suona('mura'); }
       else if (e.t === 'oro') { this.vis[e.c].f |= 2; this.#cella(e.c); this.suona('oro'); }
-      else if ((e.t === 'fonda' && e.coloni) || (e.t === 'cresce' && e.bandiera)) { coda.push(this.tingi(e.c, e.p, e.n, this.vis[e.c].f)); if (!this.pose.some((p) => p.c === e.c)) coda.push(this.costruisci(e.c)); this.suona('fonda', e.n); }
+      else if ((e.t === 'fonda' && e.coloni) || (e.t === 'cresce' && e.bandiera)) { coda.push(this.tingi(e.c, e.p, e.n, e.f ?? this.vis[e.c].f)); if (!this.pose.some((p) => p.c === e.c)) coda.push(this.costruisci(e.c)); this.suona('fonda', e.n); }
     }
     await Promise.all(coda);
   }

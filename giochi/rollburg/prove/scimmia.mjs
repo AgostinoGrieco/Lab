@@ -8,7 +8,7 @@ const SEME = Number(process.env.SEME) || 1, SECONDI = Number(process.env.SECONDI
 
 const sulTavolo = async ({ modo, seme, secondi, fretta, lento }) => {
   const { S: G, M, app, scena } = __gioco, can = scena.canvas, dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), guai = [], storia = [], conto = { gesti: 0, soste: 0 };
-  let r = seme * 7919 + 11, inizioTurno = null, turnoDi = -1; const sorte = () => (r = (r * 16807) % 2147483647) / 2147483647, n = (k) => (sorte() * k) | 0, T = () => __gioco.tavolo;
+  let r = seme * 7919 + 11; const sorte = () => (r = (r * 16807) % 2147483647) / 2147483647, n = (k) => (sorte() * k) | 0, T = () => __gioco.tavolo;
   const guaio = (s) => guai.push(`${s} || ultimi gesti: ${storia.slice(-9).join(' · ')}`), ev = (tipo, q, id = 1) => can.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: q.x, clientY: q.y }));
   scena.r.render = () => {}; scena.fretta = fretta;
   const comincia = async () => {
@@ -17,16 +17,18 @@ const sulTavolo = async ({ modo, seme, secondi, fretta, lento }) => {
     await dormi(600); M.auto = sorte() < 0.3; scena.riduci = sorte() < 0.3;
   };
   const fermo = (t) => !t.occupato && !t.inStrada && ['mia', 'conferma', 'finita'].includes(t.fase) && !scena.inMoto;
+  const rifai = (t, quante) => { const R = new t.p.constructor(t.terra); for (const m of t.mosse.slice(0, quante)) { R.gioca(m); if (modo === 'enigma') R.metti(t.terra.T + 1, 250); R.n = 0; } return R.s.join(); }; // le prime mosse, rigiocate da capo
   const guarda = async () => {
     const t = T(), t0 = performance.now(); while (!(fermo(t) && !scena.moti.size) && performance.now() - t0 < 9000 * lento) await dormi(8); conto.soste++; if (t.radice.hidden) return; // «fermo» vuol dire anche che nessun dado sta ancora scendendo
     if (!fermo(t)) return void guaio(`il tavolo è fermo: fase ${t.fase}, occupato ${t.occupato}, coda ${t.coda}, poi ${t.poi}`); const P = t.p; if (t.fase === 'finita' || app.foglio) return; if (scena.moti.size) return void guaio('qualcosa si muove senza fermarsi mai');
     if (t.dito) guaio('un dito rimasto giù'); if (t.coda.length) guaio('un gesto rimasto in coda'); if (t.poi) guaio('un tasto rimasto in attesa');
     scena.pose.forEach((q, k) => { const c = P.casella(k); if (q.c !== c || Math.abs(q.x - scena.X(c)) > 0.01 || Math.abs(q.z - scena.Z(c)) > 0.01) guaio(`il dado ${k} è disegnato nella casella ${q.c} e sta nella ${c}`); if (q.o !== P.verso(k)) guaio(`il dado ${k} mostra una faccia che non è la sua`); if (k !== t.sel && q.alto > 0.02) guaio(`il dado ${k} è sospeso a mezz’aria`); });
-    const R = new P.constructor(t.terra); for (const m of t.mosse) { R.gioca(m); if (modo === 'enigma') R.metti(t.terra.T + 1, 250); R.n = 0; } if (R.s.join() !== P.s.join()) guaio('le mosse segnate non portano a questo tavolo');
+    for (const g of __sfasati()) guaio(g + ' è disegnata diversa da com’è nella partita');
+    if (rifai(t, t.mosse.length) !== P.s.join()) guaio('le mosse segnate non portano a questo tavolo');
     if (modo !== 'enigma' && (JSON.stringify(M.partita?.mosse) !== JSON.stringify(t.mosse) || M.partita.aperte !== t.segni.length)) guaio('la partita salvata non è questa');
     if (t.fase === 'mia' && !t.occhio && !t.novita.length) { const B = new Uint8Array(64), q = P.legali(B), mosse = B.subarray(0, q).filter((m) => m >> 2 === t.sel).length, accesi = t.numeri.querySelectorAll('.num:not(.meta):not(.vietato)').length; if (accesi !== (t.sel < 0 ? 0 : mosse)) guaio(`il dado scelto (${t.sel}) può fare ${mosse} mosse e i numeri accesi sono ${accesi}`); }
     if (t.bAnnulla.disabled !== !t.segni.length) guaio('«Annulla» acceso o spento a sproposito');
-    if (!t.segni.length) { inizioTurno = P.s.join(); turnoDi = t.mosse.length; } else if (sorte() < 0.25 && turnoDi === t.mosse.length - t.segni.length) { for (let i = 0; i < 9 && t.segni.length; i++) { t.annulla(); await dormi(30); } await dormi(60); if (t.p.s.join() !== inizioTurno) guaio('annullando tutto non si torna all’inizio del turno'); }
+    if (t.segni.length && sorte() < 0.25) { const prima = rifai(t, t.mosse.length - t.segni.length); for (let i = 0; i < 99 && t.segni.length; i++) { t.annulla(); await dormi(30); } await dormi(60); if (t.p.s.join() !== prima) guaio('annullando tutto non si torna all’inizio del turno'); }
   };
   const striscia = async (L, resta) => { // il dito passa da tutti i punti; una volta su venticinque il telefono glielo toglie a metà
     let rotto = false; ev('pointerdown', L[0]); for (let i = 1; i < L.length && !rotto; i++) { const m = 1 + n(6); for (let j = 1; j <= m; j++) { ev('pointermove', { x: L[i - 1].x + ((L[i].x - L[i - 1].x) * j) / m, y: L[i - 1].y + ((L[i].y - L[i - 1].y) * j) / m }); if (sorte() < 0.3) await dormi(n(24)); } rotto = sorte() < 0.04; } if (resta) await dormi(n(200)); ev(rotto ? 'pointercancel' : 'pointerup', L.at(-1));
@@ -115,7 +117,9 @@ const comeSta = async (lento) => { // si aspetta che tutto si fermi, poi si guar
   const { app } = __gioco, dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), T = () => (!app.tavolo.radice.hidden ? app.tavolo : !app.enigma.radice.hidden ? app.enigma : null), fermo = () => { const t = T(); return !t || app.foglio || (['mia', 'conferma'].includes(t.fase) && !t.occupato && !t.inStrada) || document.querySelector('.riguarda, .rivedi'); }, t0 = performance.now(), male = []; while (!fermo() && performance.now() - t0 < 14000 * lento) await dormi(20);
   const t = T(), quanti = (s) => document.querySelectorAll(s).length, rotta = document.getElementById('radice').innerText.match(/.{0,30}(\bundefined\b|\bNaN\b|\[object|\bnull\b(?! and void)).{0,30}/); if (!fermo()) male.push(`il tavolo è fermo: fase ${t.fase}, occupato ${t.occupato}, partita ${t.cfg?.tipo}`);
   if (quanti('.foglio') > 1) male.push('due fogli aperti'); if (quanti('.pagina') > 1) male.push('due pagine aperte'); if (!t && !quanti('.pagina')) male.push('né un tavolo né una pagina'); if (t && quanti('.pagina')) male.push('una pagina sopra il tavolo'); if (!app.tavolo.radice.hidden && !app.enigma.radice.hidden) male.push('due tavoli insieme'); if (rotta) male.push('scritta rotta: ' + rotta[0]);
-  if (![...document.querySelectorAll('button')].some((b) => b.offsetParent && !b.disabled && (!app.foglio || app.foglio.contains(b)))) male.push('nessun tasto da premere'); return { male, dove: (document.querySelector('.foglio h2') || document.querySelector('.pagina h2, .pagina h1'))?.innerText || 'tavolo', schermo: `${innerWidth}x${innerHeight}` };
+  if (![...document.querySelectorAll('button')].some((b) => b.offsetParent && !b.disabled && (!app.foglio || app.foglio.contains(b)))) male.push('nessun tasto da premere');
+  if (t && !['rivale', 'ferma'].includes(t.fase)) { const S = app.scena, t1 = performance.now(); while (S.moti.size && performance.now() - t1 < 4000 * lento) await dormi(20); if (!S.moti.size && !t.occupato && !['rivale', 'ferma'].includes(t.fase)) for (const g of __sfasati()) male.push(`${g} è disegnata diversa da com’è nella partita (fase ${t.fase}, foglio ${!!app.foglio})`); }
+  return { male, dove: (document.querySelector('.foglio h2') || document.querySelector('.pagina h2, .pagina h1'))?.innerText || 'tavolo', schermo: `${innerWidth}x${innerHeight}` };
 };
 const MISURE = [[412, 880], [360, 640], [344, 882], [673, 890], [829, 690], [820, 1180], [880, 412], [640, 360], [1024, 768]];
 for (const [i, stato, lingua, quale] of [[0, 'avanti', 'it', 'android'], [1, 'tutto', 'en', 'ios']]) await caso(`la scimmia nei menu: chi è a «${stato}», ${quale}`, async () => {

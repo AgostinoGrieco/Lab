@@ -21,3 +21,7 @@ La prova non era mai stata provata. Diceva «NO» e quel «NO» è stato creduto
 - **Sempre**: ogni «NO» di una prova sullo schermo si guarda in foto prima di toccare il gioco.
   - Giusto: «La prova dice menu rotto. Nella foto il menu è a posto: correggo la prova.»
   - Sbagliato: «La prova dice menu rotto: cambio il menu.»
+- **Di nuovo, 25/12**: su Android 14 simulato la prova diceva «l'app si chiude da sola». Nel registro del telefono c'era
+  scritto altro: erano ripartiti i servizi Google, e Android chiude tutte le app che li stanno usando. La prova sapeva già
+  che in quel caso si riapre e basta, ma leggeva la riga di un aiutante della pagina e non quella dell'app. Corretta, e
+  provata su quattro elenchi scritti apposta. Quando un telefono simulato chiude l'app, prima si legge il suo registro.

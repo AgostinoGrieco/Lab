@@ -207,9 +207,9 @@ export class Partita {
       } else { occ[c] = -1; occ[j] = k; this.metti(P + k * 2, j); }
       this.metti(P + k * 2 + 1, o);
       const v = s[j], w = v >> 3, b = v & 7, f = s[N + j];
-      if (w === 0) { this.cella(j, p * 8 + n, (f & 2) | t.mura[j]); ev?.push({ t: 'fonda', c: j, p, n }); }
+      if (w === 0) { this.cella(j, p * 8 + n, (f & 2) | t.mura[j]); ev?.push({ t: 'fonda', c: j, p, n, f: s[N + j] }); }
       else if (w === p) { if (n > b) { this.cella(j, p * 8 + n, f); ev?.push({ t: 'cresce', c: j, p, n }); } }
-      else if (BATTE[n * 8 + difesa(b, f)] || z === FACCE.SPIA) { this.cella(j, p * 8 + n, (f & 2) | t.mura[j]); if (w !== LIBERI) this.metti(T + PRESI, (s[T + PRESI] + 1) & 255); ev?.push({ t: 'conquista', c: j, p, n, eraDi: w, era: b }); }
+      else if (BATTE[n * 8 + difesa(b, f)] || z === FACCE.SPIA) { this.cella(j, p * 8 + n, (f & 2) | t.mura[j]); if (w !== LIBERI) this.metti(T + PRESI, (s[T + PRESI] + 1) & 255); ev?.push({ t: 'conquista', c: j, p, n, f: s[N + j], eraDi: w, era: b }); }
       else ev?.push({ t: 'passa', c: j });
       if (z) {
         if (z === FACCE.VENTO) { if (w === p && !s[T + VENTI]) { this.metti(T + VENTI, 1); gratis = 1; ev?.push({ t: 'vento', k, c: j }); } }
@@ -224,7 +224,7 @@ export class Partita {
               else if ((y & 7) > 1) { this.cella(x, y - 1, g); ev?.push({ t: 'cala', c: x, n: (y & 7) - 1 }); }
               else if (occ[x] < 0) { this.cella(x, 0, g); ev?.push({ t: 'sparisce', c: x }); }
             }
-          } else if (z === FACCE.COLONI) { if (r === 0) { this.cella(x, p * 8 + 1, g | t.mura[x]); ev?.push({ t: 'fonda', c: x, p, n: 1, coloni: 1 }); } }
+          } else if (z === FACCE.COLONI) { if (r === 0) { this.cella(x, p * 8 + 1, g | t.mura[x]); ev?.push({ t: 'fonda', c: x, p, n: 1, f: s[N + x], coloni: 1 }); } }
           else if (z === FACCE.BANDIERA) { if (r === p && (y & 7) < 6) { this.cella(x, y + 1, g); ev?.push({ t: 'cresce', c: x, p, n: (y & 7) + 1, bandiera: 1 }); } }
         }
       }

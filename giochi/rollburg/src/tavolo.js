@@ -84,7 +84,7 @@ export class Tavolo {
     this.bAnnulla.disabled = !mio || !this.segni.length; this.bFine.disabled = !mio; this.bFine.classList.toggle('pronto', this.fase === 'conferma'); this.bFine.textContent = this.sicuro ? t('chiudoComunque') : t('fineTurno'); this.stringi();
   }
   // l'avviso in basso; quando si toglie, le parole se ne vanno dopo che il fondo è sparito
-  dici(x, ms = 0) { clearTimeout(this.timerD); clearTimeout(this.timerV); if (x) this.dritta.textContent = x; else this.timerV = setTimeout(() => { this.dritta.textContent = ''; }, 200); this.dritta.classList.toggle('c', !!x); this.stringi(); if (ms) this.timerD = setTimeout(() => this.dici(this.solita?.() || ''), ms); }
+  dici(x, ms = 0) { clearTimeout(this.timerD); clearTimeout(this.timerV); if (x) this.dritta.textContent = x; else this.timerV = setTimeout(() => { this.dritta.textContent = ''; this.stringi(); }, 200); this.dritta.classList.toggle('c', !!x); this.stringi(); if (ms) this.timerD = setTimeout(() => this.dici(this.solita?.() || ''), ms); }
   // ---------- l'avversario: faccia, umore, battute
   umore(u = 'normale', ms = 0) { if (!this.volto) return; clearTimeout(this.timerU); if (this.umoreOra !== u) { const v = volto(this.cfg.livello, u, 39); this.volto.replaceWith(v); this.volto = v; this.umoreOra = u; this.scena.ospite.umore(u); } if (ms) this.timerU = setTimeout(() => this.umore(this.fase === 'rivale' ? 'pensa' : 'normale'), ms); }
   reagisce(ev) { // un dado battuto, o il vantaggio che passa di mano
@@ -108,7 +108,8 @@ export class Tavolo {
   }
   // telefono coricato: la colonna dei comandi è alta poco più di trecento punti e deve starci tutta, anche con le scritte grandi. Prima dei tasti resta il disegno, poi dei rotolamenti resta il numero; una frase lunga si stringe un poco, se non basta si allarga verso il tavolo, e per ultimo prende il posto delle facce forgiate finché la si legge
   stringi() {
-    const B = this.basso, D = this.dritta, L = this.bAnnulla.parentElement, [a, b] = this.bDaCapo ? [this.bAnnulla, this.bDaCapo] : [this.mosseT, this.bAnnulla], sotto = () => b.offsetTop >= a.offsetTop + a.offsetHeight, detta = D.classList.contains('c'), sta = () => ![detta && D, this.facce].some((e) => e && e.offsetParent && e.offsetTop < 4);
+    const B = this.basso, D = this.dritta, detta = D.classList.contains('c'); if (!detta && D.textContent) return; /* la frase sta svanendo: resta com'era finché non se n'è andata, altrimenti prima di sparire si allunga e salta */
+    const L = this.bAnnulla.parentElement, [a, b] = this.bDaCapo ? [this.bAnnulla, this.bDaCapo] : [this.mosseT, this.bAnnulla], sotto = () => b.offsetTop >= a.offsetTop + a.offsetHeight, sta = () => ![detta && D, this.facce].some((e) => e && e.offsetParent && e.offsetTop < 4);
     const prova = (z, larga, sola) => { D.classList.toggle('larga', !!larga); B.classList.toggle('sola', !!sola); B.style.setProperty('--meno', z); return sta(); }; L.classList.remove('corta', 'minima'); D.classList.remove('larga'); B.classList.remove('sola'); B.style.removeProperty('--meno'); if (!coricato() || !B.offsetParent) return;
     if (sotto()) L.classList.add('corta'); if (sotto()) L.classList.add('minima'); if (!sta()) [0.95, 0.9].some((z) => prova(z)) || [1, 0.95, 0.9, 0.85, 0.8, 0.75].some((z) => prova(z, detta)) || [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6].some((z) => prova(z, detta, detta));
   }
@@ -192,7 +193,7 @@ export class Tavolo {
   mostraNumeri() {
     if (this.fase !== 'mia' || this.sel < 0 || this.occupato || this.inStrada) { this.togliNumeri(); if (this.fase === 'mia' && !this.occhio && !this.novita.length) this.scena.segna([]); return; }
     const col = SQUADRE[this.io].ui, segni = [{ c: this.p.casella(this.sel), colore: AVORIO }], el = [], passo = this.scena.passoSchermo(), u = Math.max(26, Math.min(passo * 0.62, 30 + passo * 0.26));
-    for (let d = 0; d < 4; d++) { const a = anteprima(this.p, this.sel, d); if (!a || a.tipo === 'mio') continue;
+    for (let d = 0; d < 4; d++) { const a = anteprima(this.p, this.sel, d); if (!a || a.tipo === 'mio' || (a.tipo === 'niente' && this.cfg.lezione === 0)) continue; /* nella prima lezione due numeri sulla stessa casella confondono */
       const nemico = this.p.occ[a.c] >= 0, pt = this.gettone(a.c), forte = a.tipo === 'conquista' || a.tipo === 'batte'; if (a.tipo !== 'niente' && a.tipo !== 'chiuso') segni.push({ c: a.c, colore: forte ? col : AVORIO, forza: 0.95 });
       el.push(h('span.num.' + (a.tipo === 'chiuso' ? 'vietato' : a.tipo) + (a.z ? '.forgiata' : ''), { style: { left: pt.x + 'px', top: pt.y + 'px', width: u + 'px', height: u + 'px', fontSize: u * 0.6 + 'px' } }, a.z ? [String(a.n), icona('f' + a.z, u * 0.42)] : String(a.n))); if (nemico || this.p.padrone(a.c)) el.push(this.cifra(a.c)); }
     const qui = this.p.casella(this.sel), vicine = [0, 1, 2, 3].map((d) => this.terra.vicini[qui * 4 + d]); this.mete = this.guida ? new Map([...arrivi(this.p, this.sel)].filter(([c, m]) => m.presa && c !== qui && !vicine.includes(c))) : null;
@@ -204,12 +205,20 @@ export class Tavolo {
   gettone(c) { const a = this.scena.proietta(c, this.p.occ[c] >= 0 ? LATO + 0.12 : 0.16), u = this.scena.passoSchermo(), dado = this.p.occ[this.terra.vicini[c * 4 + 2]] >= 0; return { x: a.x - u * 0.09, y: a.y + u * (dado ? -0.09 : 0.08) }; }
   // cartellino con il numero da battere: del dado, se ce n'è uno sopra, altrimenti del paese
   cifra(c) { const p = this.p, q = p.occ[c], u = this.scena.passoSchermo(), a = this.scena.proietta(c, q >= 0 ? LATO + 0.12 : 0.05); return this.cartellino(q >= 0 ? p.sopra(q) : p.numero(c), q >= 0 ? p.di(q) : p.padrone(c), a.x + u * 0.34, a.y - u * 0.29, c); }
-  cartellino(n, w, x, y, c) { return h('span.cif.s' + w, { 'data-c': c, style: { left: x + 'px', top: y + 'px', fontSize: Math.max(13, Math.min(24, this.scena.passoSchermo() * 0.2)) + 'px' } }, String(n)); }
+  cartellino(n, w, x, y, c) { return h('span.cif.s' + w, { 'data-c': c, style: { left: x + 'px', top: y + 'px', fontSize: this.corpo() + 'px' } }, String(n)); }
+  corpo() { return Math.max(13, Math.min(24, this.scena.passoSchermo() * 0.2)); }
   // su ogni paese il suo numero; sotto un dado, al piede, solo quando è diverso da quello del dado
   mostraCifre() {
     if (!this.p || this.radice.hidden) return; const el = [], p = this.p, u = this.scena.passoSchermo(); if (this.scena.inMoto || u < 34) { this.cifre.replaceChildren(); return; } // mentre il tavolo si sposta, o quando è rimpicciolito sopra il risultato, bastano i colori
-    for (let c = 0; c < this.terra.N; c++) { const w = p.padrone(c), q = p.occ[c]; if (!w) continue; if (q < 0) { if (M.numeri) el.push(this.cifra(c)); } else if (p.numero(c) !== p.sopra(q)) { const a = this.scena.proietta(c, 0.05); el.push(this.cartellino(p.numero(c), w, a.x + u * 0.36, a.y + u * 0.3, c)); } }
+    for (let c = 0; c < this.terra.N; c++) { const w = p.padrone(c), q = p.occ[c]; if (!w) continue; if (q < 0) { if (M.numeri) el.push(this.cifra(c)); } else if (p.numero(c) !== p.sopra(q)) { const a = this.scena.proietta(c, 0.05); el.push(this.cartellino(p.numero(c), w, a.x + u * 0.36, this.piede(c, a.y + u * 0.3), c)); } }
     this.cifre.replaceChildren(...el);
+  }
+  // Il cartellino al piede di un dado non deve finire sulla faccia del dado davanti (il 2 del paese si leggeva stampato sopra un 6), né addosso al numero del paese
+  // davanti: se lì c'è qualcosa sale quanto basta, e resta sul dado suo. Il dado davanti si conta come se fosse sollevato, perché può essere quello scelto
+  piede(c, y) {
+    const S = this.scena, p = this.p, j = this.terra.vicini[c * 4 + 2], alto = this.corpo() * 0.7 + 1; if (j < 0) return y;
+    if (p.occ[j] >= 0) return Math.min(y, S.punto(S.X(j), S.altezza(j) + LATO + 0.13, S.Z(j) - LATO / 2).y - alto);
+    return p.padrone(j) ? Math.min(y, S.proietta(j, 0.05).y - S.passoSchermo() * 0.29 - 2 * alto) : y;
   }
   togliCifre(ev) { // i numeri che stanno per cambiare, e quelli sulla strada di un dado che vola via
     const via = new Set(ev.flatMap((e) => [e.c, e.a])), b = ev.find((e) => e.t === 'batte'), u = this.scena.passoSchermo() * 0.72, L = b ? this.scena.passaggio(b.da, b.a, ev.some((e) => e.t === 'rotola' && e.n === 1)) : [];

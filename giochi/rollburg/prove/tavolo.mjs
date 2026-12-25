@@ -48,4 +48,18 @@ await caso('nel menu siede il personaggio dell’icona, e poi lascia il posto', 
 await caso('una frase finita non lascia una pillola vuota', async () => { // su un telefono lento le parole si toglievano prima che la dissolvenza cominciasse
   const x = await apri({ dati: { partita: await aMeta({ giro: 3 }) } }); await x.premi('Riprendi'); await x.libero(); const q = await x.gioco(async () => { const T = __gioco.tavolo, D = T.dritta, vede = () => +getComputedStyle(D).opacity; await __finche(() => { if (D.textContent !== 'ciao') T.dici('ciao'); return vede() === 1; }, 'la frase si vede'); const piena = vede(); D.textContent = ''; return { piena, vuota: vede() }; }); ok(q.piena === 1 && q.vuota === 0, `con le parole si vede (${q.piena}), senza no (${q.vuota})`); await x.chiudi();
 });
+// Sotto un dado può esserci un paese con un altro numero, scritto al piede del dado. Quel cartellino finiva sulla faccia del dado davanti: un 2 stampato sopra un 6
+await caso('il numero di un paese resta sul dado che ha sopra: mai sul dado davanti, mai addosso a un altro numero', async () => {
+  const x = await apri({ dati: { sbloccato: true, saMete: 2, saSotto: 2 } }); await x.premi('Partita libera'); await x.premi('Gioca'); await x.libero(); await x.corri();
+  for (const [w, h] of [[344, 831], [412, 880], [690, 829], [829, 690], [882, 293], [780, 312], [640, 308]]) {
+    await x.schermo(w, h, 400); const { visti, male, u } = await x.gioco(() => {
+      const T = __gioco.tavolo, S = T.scena, vera = T.p, LATO = 2 * (S.pose[0].y - S.altezza(S.pose[0].c) - (S.pose[0].alto || 0)), Partita = vera.constructor, B = new Uint8Array(64), male = []; let q = 11, visti = 0; const sorte = () => (q = (q * 16807) % 2147483647) / 2147483647;
+      const guarda = (P) => { const L = [...T.cifre.children].map((e) => ({ c: +e.dataset.c, n: e.textContent, r: e.getBoundingClientRect() })); for (const a of L) { if (P.occ[a.c] < 0) continue; visti++; const su = S.punto(S.X(a.c), S.altezza(a.c) + LATO, S.Z(a.c) - LATO / 2).y, j = T.terra.vicini[a.c * 4 + 2]; if (a.r.top < su) male.push(`il ${a.n} della casella ${a.c} esce sopra il suo dado di ${(su - a.r.top).toFixed(0)}`);
+          if (j >= 0 && P.occ[j] >= 0) { const y = S.punto(S.X(j), S.altezza(j) + LATO, S.Z(j) - LATO / 2).y; if (a.r.bottom > y + 1) male.push(`il ${a.n} della casella ${a.c} copre il dado davanti di ${(a.r.bottom - y).toFixed(0)}`); } }
+        L.forEach((a, i) => L.slice(0, i).forEach((b) => { const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (x > 1 && y > 1) male.push(`i numeri delle caselle ${b.c} e ${a.c} si accavallano di ${y.toFixed(0)}`); })); };
+      for (let g = 0; g < 5; g++) { const P = new Partita(T.terra); T.p = P; while (!P.finita) { const n = P.legali(B); P.gioca(n ? B[(sorte() * n) | 0] : 255); P.n = 0; if (sorte() < 0.4) { S.allinea(P); T.mostraCifre(); guarda(P); } } }
+      T.p = vera; S.allinea(vera); T.mostraCifre(); return { visti, male, u: S.passoSchermo() };
+    }); ok(visti > 40 && !male.length, `${w}×${h}, caselle da ${u.toFixed(0)}: ${visti} numeri sotto un dado${male.length ? `, ${male.length} fuori posto: ${[...new Set(male)].slice(0, 3).join('; ')}` : ', tutti al loro posto'}`);
+  } await x.chiudi();
+});
 await fine();

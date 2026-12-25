@@ -39,7 +39,7 @@ La parità della tabella vale fra giocatori medi (il 5° livello) e forti (il 7�
 | 5° | 51,1% ±3,7 | 720 |
 | 6° | 45,7% ±3,6 | 720 |
 
-Il 1° e il 4° sono fuori dal 46–54% che ci eravamo dati. Contro il computer pesa poco, perché chi comincia cambia da una partita all'altra. Fra due persone allo stesso telefono si comincia a turno, e la rivincita pareggia i conti.
+Il 1° e il 4° sono fuori dal 46–54% che ci eravamo dati. Nelle partite libere contro il computer pesa poco, perché chi comincia cambia da una partita all'altra. Nel Viaggio comincia sempre chi gioca, e le terre sono scelte alla pari proprio così. Fra due persone allo stesso telefono si comincia a turno, e la rivincita pareggia i conti.
 
 ## Un trucco solo non basta
 

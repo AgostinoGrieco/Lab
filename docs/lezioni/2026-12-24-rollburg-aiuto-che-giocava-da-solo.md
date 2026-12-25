@@ -5,8 +5,8 @@ Data: 24/12/2026. Progetto: `giochi/rollburg/`. Voce del registro: R-0012.
 ## Fatto
 Quando si tocca un dado, il gioco accende i numeri che uscirebbero. Un revisore che giocava per la prima volta si è
 annoiato: gli bastava toccare sempre il numero più alto. Aveva ragione. Misurato, quel modo di giocare senza pensare
-batteva metà degli avversari. Nello stesso giro si è visto che undici terre su quaranta del Viaggio erano troppo facili o
-troppo dure, e che una media di tutte insieme lo nascondeva.
+batteva metà degli avversari. Nello stesso giro si è visto che tre terre su quaranta del Viaggio erano troppo facili o
+troppo dure e altre sette ci andavano vicino, e che una media di tutte insieme lo nascondeva: ne sono state cambiate dieci.
 
 ## Impatto
 Una scala di avversari da rifare e un giorno di misure da ripetere. Consegnato così, il gioco sarebbe sembrato facile e

@@ -6,7 +6,7 @@
   "android": {
     "allowMixedContent": false,
     "captureInput": false,
-    "minWebViewVersion": 100
+    "minWebViewVersion": 105
   },
   "ios": {
     "contentInset": "never",

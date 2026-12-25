@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Partita, Terra, ORIENTA, SOPRA, GIRA, SPECCHIO, FACCE, PASSA, batte, caso, difesa } from '../src/regole.js';
 import { terraDaSeme, nuovaTerra } from '../src/terre.js';
+import { REGIONI, TERRE, defViaggio, proposte } from '../src/viaggio.js';
 
 const N = 0, E = 1, S = 2, O = 3;
 // un dado vero con questa faccia sopra e questa a nord (la faccia a est viene di conseguenza: 4 modi, 1 solo per coppia)
@@ -96,4 +97,18 @@ test('una città vale tre paesi e ha sempre le mura, anche quando cambia padrone
   { const p = prova([[7, 2, 3]]); assert.equal(p.padrone(7), 1); assert.equal(p.segni(7), 1, 'chi la prende si tiene le mura'); p.annulla(0); assert.equal(p.padrone(7), 2); assert.equal(p.segni(7), 1); }
   { const p = prova([], FACCE.COLONI); assert.equal(p.s[4], 9); assert.equal(p.segni(4), 1); }
   { const p = prova([[4, 2, 4]], FACCE.CANNONE); assert.equal(p.numero(4), 4); assert.equal(p.segni(4), 0, 'il cannone butta giù prima le mura'); }
+});
+
+// chi disegna il tavolo vede solo gli eventi: se a un evento manca qualcosa, il tavolo mostra una partita diversa da quella vera (era così per le mura delle città appena fondate)
+test('gli eventi di una mossa bastano a ridisegnare il tavolo', () => {
+  const B = new Uint8Array(64), r = caso(5); let mosse = 0;
+  for (let g = 0; g < 3; g++) for (let R = 0; R < REGIONI.length; R++) for (let i = 0; i < TERRE; i++) {
+    const mie = []; for (let j = 0; j < i; j++) mie.push(proposte(R, j + 1, mie)[(r() * 3) | 0]); const p = new Partita(new Terra(defViaggio(R, i, mie).def)), { N: n, D } = p.t, C = Array.from({ length: n }, (_, c) => [p.padrone(c), p.numero(c), p.segni(c)]), L = Array.from({ length: D }, (_, k) => p.casella(k));
+    while (!p.finita) {
+      const q = p.legali(B), ev = []; p.gioca(q ? B[(r() * q) | 0] : PASSA, ev); p.n = 0; mosse++;
+      for (const e of ev) { const v = C[e.c]; if (e.t === 'rotola') L[e.k] = e.a; else if (e.t === 'batte') L[e.q] = e.a; else if (['fonda', 'conquista', 'cresce'].includes(e.t)) C[e.c] = [e.p, e.n, e.f ?? v[2]]; else if (e.t === 'cala') v[1] = e.n; else if (e.t === 'sparisce') v[0] = v[1] = 0; else if (e.t === 'crollaMura') v[2] &= 2; else if (e.t === 'mura') v[2] |= 1; else if (e.t === 'oro') v[2] |= 2; }
+      assert.deepEqual(C, Array.from({ length: n }, (_, c) => [p.padrone(c), p.numero(c), p.segni(c)]), `${REGIONI[R].id} ${i + 1}: ${JSON.stringify(ev)}`); assert.deepEqual(L, Array.from({ length: D }, (_, k) => p.casella(k)));
+    }
+  }
+  assert.ok(mosse > 5000, `${mosse} mosse`);
 });

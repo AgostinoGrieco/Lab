@@ -1,4 +1,4 @@
-# Che cosa non c'è, che cosa non è provato (24/12/2026)
+# Che cosa non c'è, che cosa non è provato (25/12/2026)
 
 ## Nel gioco non c'è
 | Che cosa | Perché |
@@ -11,9 +11,10 @@
 | Squadre di dadi diverse da scegliere | Era un'idea del primo brief. Al suo posto ci sono le facce forgiate: stessa varietà, e i due rivali restano sempre pari |
 
 ## Punti deboli che conosciamo già
-- **Le prime ore sono facili.** Chi tocca sempre il numero più vistoso vince quasi sempre le prime tre terre di Prato e circa due volte su tre dalla quarta alla sesta; nelle ultime due non basta più (22 e 11 volte su 100). È voluto, per imparare, ma chi è già bravo può annoiarsi: quando vince due volte di fila con almeno cinque paesi di scarto, il gioco glielo dice e gli apre con un tocco una partita contro il Capitano, il 5° avversario.
+- **L'inizio è facile.** Chi tocca sempre il numero più vistoso vince quasi sempre le prime tre terre di Prato e circa due volte su tre dalla quarta alla sesta; nelle ultime due non basta più (22 e 11 volte su 100). La seconda regione, Duna, ricomincia piano: le prime quattro terre si vincono allo stesso modo da 58 a 86 volte su 100, le altre no. È voluto, per imparare, ma chi è già bravo può annoiarsi: quando vince due volte di fila con almeno cinque paesi di scarto, il gioco glielo dice e gli apre con un tocco una partita contro il Capitano, il 5° avversario.
 - **La Fucina si capisce poco prima di comprare.** Un revisore l'ha detto chiaro: aperto a tutti c'è già molto, e i 4,99 € la prima settimana non li pagherebbe.
 - **«Condividi» non porta ancora da nessuna parte.** Il messaggio racconta il risultato, ma l'indirizzo da cui scaricare il gioco esiste solo dopo la pubblicazione: quel giorno si scrive in `src/editore.js` e compare da solo.
+- **Col telefono coricato le caselle sono piccole.** Sette righe in uno schermo alto 300 punti danno caselle da 35 punti sul pieghevole chiuso, 38 su un Android comune, 44 su un Pixel: la misura consigliata per un dito è 48, che in piedi c'è quasi ovunque (da 48 a 58). Trascinare il dado resta comodo, perché conta la direzione e non il punto esatto; toccare la casella giusta un po' meno. La cura sarebbe una visuale diversa per lo schermo coricato: è un lavoro a parte. Sempre coricato, nella Fucina, quando un dado ha cinque o sei facce forgiate i tasti per sceglierle sono alti 38 punti invece di 48; con le scritte del telefono ingrandite di un terzo, una frase lunga copre un angolo del tavolo finché si legge.
 - **Contro la Leggenda la Duna è più facile** di Prato e Laguna, e la forza stimata non ne tiene conto.
 - **Il gioco si può leggere tutto.** Il codice sta in un repository pubblico, avversari e rompicapo compresi: oggi chi sa usare GitHub può avere senza pagare anche la parte da 4,99 €. Prima dell'uscita va reso privato, e lo può fare solo il titolare. Il rovescio: le prove automatiche sui telefoni simulati oggi sono gratuite perché è pubblico, e da privato quelle su iPhone potrebbero diventare a pagamento.
 
@@ -22,7 +23,7 @@
 |---|---|
 | **Se diverte.** Nessuna persona ci ha ancora giocato | Le misure vengono da computer che giocano fra loro: dicono che è equilibrato e profondo, non che venga voglia di rifarne un'altra |
 | Telefoni veri | Solo telefoni simulati, Android e iPhone. Fluidità, calore, batteria e vibrazione si sentono solo in mano |
-| Android fermi da anni | Serve Android 8 o più, con il motore web del telefono (Android System WebView) dalla versione 100 in su, uscita nel marzo 2022: di solito si aggiorna da solo dal Play Store. Su un Android 11 simulato e mai aggiornato il gioco non parte: compare l'avviso con il collegamento per aggiornarlo. Quanti telefoni siano in questa condizione non lo so |
+| Android fermi da anni | Serve Android 8 o più, con il motore web del telefono (Android System WebView) dalla versione 105 in su, uscita all'inizio di settembre 2022: di solito si aggiorna da solo dal Play Store. La più vecchia provata è la 109. Su un Android 11 simulato e mai aggiornato il gioco non parte: compare l'avviso con il collegamento per aggiornarlo. Quanti telefoni siano in questa condizione non lo so |
 | Un iPad vero | Provato solo un iPad mini simulato, col tavolo 3D disegnato a metà finezza: a finezza piena il computer a noleggio che lo simula si blocca, e con lui la prova. Prima di spuntare «iPad» nella scheda Apple conviene aprirlo una volta su un iPad vero |
 | Un acquisto vero | Provato solo con un negozio finto che risponde come i componenti veri |
 | Il nome | Nessun gioco omonimo trovato nei due store; nessuno ha controllato i marchi registrati |

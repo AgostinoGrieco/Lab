@@ -12,12 +12,12 @@ export const risolto = (p, celle) => celle.every((c) => p.padrone(c) === 1);
 
 const chiave = (p, celle) => { let k = ''; const { P, T, dA } = p.t; const m = []; for (let i = 0; i < dA; i++) m.push(p.s[P + i * 2] * 24 + p.s[P + i * 2 + 1]); m.sort((a, b) => a - b); for (const x of m) k += String.fromCharCode(x + 32); for (let i = P + dA * 2; i < T; i += 2) k += String.fromCharCode(p.s[i] + 32); let z = 1; for (const c of celle) z = z * 2 + (p.padrone(c) === 1 ? 1 : 0); return k + String.fromCharCode(z + 32); };
 // il numero minimo di rotolamenti, quante soluzioni diverse lo raggiungono, e una di esse
-export function risolvi(def, { massimo = 14, tetto = 150000, parte = null } = {}) {
+export function risolvi(def, { massimo = 14, tetto = 150000, parte = null, finito = null } = {}) { // `finito`: il traguardo delle lezioni che non è «prendi tutti i paesi»
   const t = new Terra(def), p = new Partita(t), celle = bersagli(def), buf = new Uint8Array(64); if (parte) p.carica(parte);
   const inizio = Uint8Array.from(p.s); let ora = new Map([[chiave(p, celle), { s: inizio, n: 1, da: null, m: -1 }]]); const visti = new Set(ora.keys()); let stati = 1;
   for (let g = 0; g < massimo; g++) {
     const poi = new Map(), arrivi = [];
-    for (const x of ora.values()) { p.carica(x.s); const n = p.legali(buf), M = Uint8Array.from(buf.subarray(0, n)); for (const m of M) { p.gioca(m); const k = chiave(p, celle); if (!visti.has(k)) { const y = poi.get(k); if (y) y.n += x.n; else { const e = { s: Uint8Array.from(p.s), n: x.n, da: x, m }; poi.set(k, e); if (risolto(p, celle)) arrivi.push(e); } } p.annulla(0); } }
+    for (const x of ora.values()) { p.carica(x.s); const n = p.legali(buf), M = Uint8Array.from(buf.subarray(0, n)); for (const m of M) { const ev = finito && []; p.gioca(m, ev || undefined); const k = chiave(p, celle); if (!visti.has(k)) { const y = poi.get(k); if (y) y.n += x.n; else { const e = { s: Uint8Array.from(p.s), n: x.n, da: x, m }; poi.set(k, e); if (finito ? finito(p, ev) : risolto(p, celle)) arrivi.push(e); } } p.annulla(0); } }
     if (arrivi.length) { const via = []; for (let e = arrivi[0]; e.da; e = e.da) via.unshift(e.m); return { minimo: g + 1, soluzioni: arrivi.reduce((a, e) => a + e.n, 0), via, stati }; }
     for (const k of poi.keys()) visti.add(k); stati += poi.size; if (!poi.size || stati > tetto) return null; ora = poi;
   }

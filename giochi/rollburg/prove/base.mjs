@@ -33,11 +33,13 @@ export async function apri({ w = 412, h = 880, d = 1, lingua = 'it', dati = {}, 
   const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, hasTouch: true, isMobile: true, locale: lingua === 'it' ? 'it-IT' : 'en-GB' }), p = await c.newPage(), errori = []; if (LENTO > 1) { const f = p.waitForFunction.bind(p), s = p.waitForSelector.bind(p), tempo = (o) => ({ ...o, timeout: (o?.timeout ?? 30000) * LENTO }); p.waitForFunction = (g, a, o) => f(g, a, tempo(o)); p.waitForSelector = (q, o) => s(q, tempo(o)); } p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
   // dentro la pagina si aspetta che una cosa succeda, mai un tempo fisso: su una macchina lenta mezzo secondo non basta (un test lo controlla)
   await p.addInitScript((giri) => { globalThis.__finche = (f, che) => new Promise((ok, no) => { const t0 = performance.now(), v = () => { let q; try { q = f(); } catch { q = null; } if (q) ok(q); else if (performance.now() - t0 > 20000 * giri) no(new Error('non è mai successo: ' + (che || f))); else setTimeout(v, 30); }; v(); }); }, LENTO);
+  // ciò che è disegnato sul tavolo è ciò che dice la partita? Paesi, numeri, mura e dadi, uno per uno. Si chiede quando non si muove più niente
+  await p.addInitScript(() => { globalThis.__sfasati = (V = __gioco.tavolo.p, S = __gioco.scena) => { const L = []; for (let c = 0; c < S.t.N; c++) { const v = S.vis[c]; if (v.p !== V.padrone(c) || v.n !== V.numero(c) || v.f !== V.segni(c) || (v.casa > 0.5) !== V.occ[c] < 0) L.push(`la casella ${c} (${[v.p, v.n, v.f, v.casa > 0.5 ? 'case' : 'niente']} invece di ${[V.padrone(c), V.numero(c), V.segni(c), V.occ[c] < 0 ? 'case' : 'niente']})`); } for (let k = 0; k < S.t.D; k++) { const d = S.pose[k], c = V.casella(k); if (d.c !== c || d.o !== V.verso(k) || Math.hypot(d.x - S.X(c), d.z - S.Z(c)) > 0.02) L.push('il dado ' + k); } return L; }; });
   await p.addInitScript(([k, x, tieni]) => { if (!tieni || !localStorage.getItem(k)) localStorage.setItem(k, x); }, ['rollburg-1', JSON.stringify({ v: 1, lezioni: 9, suoni: false, ...dati }), tieni]); if (prima) await p.addInitScript(prima, arg); if (orologio) await c.clock.install({ time: orologio });
   // una persona non tocca ciò che è comparso da meno di mezzo secondo, e il gioco lo ignora (vedi app.js): i tocchi delle prove aspettano. Chi vuole provare proprio quello usa x.subito
   const subito = p.touchscreen.tap.bind(p.touchscreen), attendi = () => p.evaluate(() => new Promise((ok) => setTimeout(ok, Math.max(0, 430 - performance.now() + (globalThis.__gioco?.app.nuovo.t ?? 0))))); p.touchscreen.tap = async (a, b) => { await attendi(); return subito(a, b); };
   const x = { p, c, errori, subito,
-    pronta: () => p.waitForFunction((s) => document.documentElement.dataset.pronto === s, pronto, { timeout: 40000 }),
+    pronta: () => p.waitForFunction((s) => (document.documentElement.dataset.pronto ?? null) === s, pronto, { timeout: 40000 }), // con `pronto: null` non aspetta: si guarda la pagina mentre si apre
     // ferma: aspetta che fogli e pagine abbiano finito di entrare
     dorme: (ms) => p.waitForTimeout(ms * Math.min(2, LENTO)), ferma: () => p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)))),
     gioco: (f, a) => p.evaluate(f, a),
@@ -77,6 +79,14 @@ export const guasti = (p) => p.evaluate(() => {
   }
   for (const f of document.querySelectorAll('.foglio')) { const b = f.getBoundingClientRect(); if (b.top < -1 || b.bottom > H + 1) r.add('foglio fuori dallo schermo'); } return [...r];
 });
+
+// le scritte grandi del telefono: moltiplica ogni carattere, anche quelli che il gioco scrive dopo
+export const ingrandisci = (F) => {
+  const rel = (x) => /^[\d.]+(em|%)$/.test(x) || /^(inherit|initial|unset|smaller|larger|revert)/.test(x), giro = (L) => { for (const r of L) { if (r.cssRules) giro(r.cssRules); if (r.style?.fontSize && !rel(r.style.fontSize)) r.style.setProperty('font-size', `calc((${r.style.fontSize}) * ${F})`, r.style.getPropertyPriority('font-size')); } };
+  for (const s of document.styleSheets) giro(s.cssRules); const st = document.createElement('style'); st.textContent = `html{font-size:${16 * F}px}`; document.head.prepend(st);
+  const uno = (e) => { if (!(e instanceof HTMLElement)) return; const v = e.style.fontSize; if (v && /^[\d.]+px$/.test(v) && e.__z !== v) { e.style.fontSize = e.__z = parseFloat(v) * F + 'px'; e.__z = e.style.fontSize; } }, tutti = (e) => { uno(e); e.querySelectorAll?.('[style]').forEach(uno); }; tutti(document.body);
+  new MutationObserver((L) => { for (const m of L) { if (m.type === 'attributes') uno(m.target); for (const a of m.addedNodes) if (a.nodeType === 1) tutti(a); } }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+};
 
 // salvataggi d'esempio: chi comincia, chi è a metà strada, chi ha comprato e quasi finito
 const V = (o) => Object.fromEntries(Object.entries(o).map(([k, [passo, facce]]) => [k, { passo, facce, margini: {}, giro: 0, perse: 0 }])), F = [[0, 3, 1], [1, 2, 3], [2, 5, 6], [0, 4, 3], [1, 6, 6], [2, 4, 1], [0, 2, 3]], R = {}, G = {}; for (let i = 0; i < 30; i++) R['0-' + i] = { p: 3 + (i % 3), a: false }; for (let i = 0; i < 11; i++) R['1-' + i] = { p: 4 + (i % 4), a: false }; for (const g of [0, -1, -2, -4, -5, -9, -20]) G[g] = { p: 4 - (g % 3), a: false };

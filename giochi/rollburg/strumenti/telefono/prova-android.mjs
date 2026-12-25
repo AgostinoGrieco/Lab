@@ -14,8 +14,9 @@ const schermo = (...a) => spawnSync('adb', ['exec-out', 'screencap', ...a], { ma
 const foto = (n) => { const g = schermo('-p'); writeFileSync(`${D}/${n}.png`, g.subarray(Math.max(0, g.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47]))))); };
 
 let ws = null, nid = 0; const attesa = new Map(), viva = () => ws?.readyState === 1;
-// Perché il telefono ha chiuso l'app: lo tiene scritto Android, dall'11 in poi
-const perche = async () => { await dormi(1500); const x = sh(`dumpsys activity exit-info ${APP} || true`).match(/ reason=\d+ \((.*?)\)(?= subreason| status|\n)[\s\S]*?description=(.*)/); return x ? `${x[1]}: ${x[2].trim().slice(0, 220)}` : 'il telefono non lo dice'; };
+// Perché il telefono ha chiuso l'app: lo tiene scritto Android, dall'11 in poi. Nell'elenco ci sono anche gli aiutanti della pagina, chiusi subito dopo: si legge la riga dell'app, non la prima
+const motivo = (testo) => testo.split('ApplicationExitInfo #').find((r) => r.includes(`process=${APP} `))?.match(/ reason=\d+ \((.*?)\)(?= subreason| status|\n)[\s\S]*?description=(.*)/);
+const perche = async () => { await dormi(1500); const x = motivo(sh(`dumpsys activity exit-info ${APP} || true`)); return x ? `${x[1]}: ${x[2].trim().slice(0, 220)}` : 'il telefono non lo dice'; };
 const manda = (method, params = {}) => new Promise((ok, no) => { if (!viva()) return no(new Error('l’app non è più aperta')); const id = ++nid; attesa.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => attesa.delete(id) && no(new Error('nessuna risposta: ' + method)), 60000); });
 async function collega() { // si attacca alla pagina dentro l'app, come fa Chrome con «Ispeziona»
   ws?.close(); for (let g = 0; g < 150; g++) {

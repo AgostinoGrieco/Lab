@@ -1,7 +1,7 @@
 // Tutte le parole del gioco, in italiano e in inglese. Una riga per testo: così si vede subito se manca una lingua.
 const T = {
   titolo: ['Rollburg', 'Rollburg'],
-  motto: ['Dadi senza fortuna', 'Dice without luck'],
+  motto: ['Dadi senza fortuna', 'Dice without luck'], nonSalva: ['Qui i progressi non si salvano: se chiudi, riparti da capo', 'Progress can’t be saved here: if you close, you start over'],
   gioca: ['Gioca', 'Play'], continua: ['Continua', 'Continue'], riprendi: ['Riprendi la partita', 'Resume match'],
   giorno: ['Sfida del giorno', 'Daily challenge'], rompicapo: ['Rompicapo', 'Puzzles'], libera: ['Partita libera', 'Quick match'], due: ['In due qui', 'Two players'], viaggio: ['Il Viaggio', 'The Journey'],
   impostazioni: ['Impostazioni', 'Settings'], statistiche: ['Statistiche', 'Statistics'], negozio: ['Gioco completo', 'Full game'], indietro: ['Indietro', 'Back'], chiudi: ['Chiudi', 'Close'],
@@ -33,6 +33,7 @@ const T = {
   lez2: ['5 contro 5 non basta: gira intorno', '5 against 5 is not enough: go around'],
   lez3: ['Solo l’1 batte il 6, il paese col campanile', 'Only a 1 beats a 6, the village with the bell tower'],
   lez4: ['Anche un dado si batte: torna a casa sua', 'Dice can be beaten too: they go back home'],
+  lezAiuto: ['Ti do una mano: segui il bordo blu', 'Here’s a hand: follow the blue frame'],
   lezioni: ['Come si gioca', 'How to play'], lezT: ['Lezione {0} di {1}', 'Lesson {0} of {1}'], saltaLez: ['So già giocare', 'I know how to play'], primaT: ['Prima volta qui?', 'First time here?'], primaD: ['Cinque lezioni brevi insegnano le regole di base, muovendo i dadi.', 'Five short lessons teach you the basics as you roll the dice.'], primaSi: ['Comincia dalle lezioni', 'Start with the lessons'], primaPartita: ['Adesso una partita vera', 'Now a real match'], primaPartitaT: ['Tre rotolamenti a turno, con i dadi che vuoi (quattro nel primissimo). Dopo {0} giri vince chi ha più paesi; se sono pari, vinci tu, che cominci.', 'Three rolls a turn, with any of your dice (four on the very first). After {0} rounds, whoever has more villages wins; if it’s a tie, you do, because you go first.'], comincio: ['Comincia', 'Start'],
   f1: ['Mura', 'Walls'], f2: ['Cannone', 'Cannon'], f3: ['Coloni', 'Settlers'], f4: ['Vento', 'Wind'], f5: ['Oro', 'Gold'], f6: ['Bandiera', 'Banner'], f7: ['Spia', 'Spy'], f8: ['Martello', 'Hammer'],
   f1d: ['Quando esce il {0}, il paese ha le mura: in difesa conta 1 in più', 'When {0} comes up, the village gets walls: it is 1 harder to take'],
@@ -44,7 +45,7 @@ const T = {
   f7d: ['Quando esce il {0}, prende qualunque paese rivale; un dado sopra va battuto lo stesso', 'When {0} comes up, it takes any rival village; a die on top must still be beaten'],
   f8d: ['Quando esce il {0}, batte qualunque dado, ma non per forza il paese sotto', 'When {0} comes up, it beats any die, but not always the village underneath'],
   perfetto: ['Perfetto', 'Perfect'], risoltoT: ['Risolto', 'Solved'], in1: ['{0} rotolamenti: è il minimo possibile', '{0} rolls: the fewest possible'], in2: ['{0} rotolamenti, il minimo è {1}', '{0} rolls, the fewest is {1}'], conAiuto: ['con aiuto', 'with hints'],
-  condividi: ['Condividi', 'Share'], copiato: ['Copiato: incollalo dove vuoi', 'Copied: paste it anywhere'], sfidaDel: ['Sfida · {0}', 'Challenge · {0}'], domani: ['Domani ce n’è un’altra', 'There is a new one tomorrow'], giorniPassati: ['Giorni passati', 'Past days'],
+  condividi: ['Condividi', 'Share'], copiato: ['Copiato: incollalo dove vuoi', 'Copied: paste it anywhere'], copiaTu: ['Copia questo testo e incollalo dove vuoi', 'Copy this text and paste it anywhere'], sfidaDel: ['Sfida · {0}', 'Challenge · {0}'], domani: ['Domani ce n’è un’altra', 'There is a new one tomorrow'], giorniPassati: ['Giorni passati', 'Past days'],
   libro0: ['Primi passi', 'First steps'], libro1: ['Sentieri', 'Paths'], libro2: ['Guardie', 'Guards'], libro3: ['In coppia', 'In pairs'], libro4: ['Imprese', 'Feats'],
   fattaOggi: ['Fatta: rigiocala', 'Done: play again'], chiusoLibro: ['Altri {0} rompicapo nel gioco completo', '{0} more puzzles in the full game'], vinteSu: ['Ne hai vinte {0} su {1}', 'You’ve won {0} of {1}'],
   b1i: ['È la mia prima volta. Quasi.', 'It’s my first time. Almost.'], b1v: ['Ho vinto? Davvero? Lo dico a tutti!', 'I won? Really? I’m telling everyone!'], b1p: ['Mi stavo solo scaldando.', 'I was only warming up.'],

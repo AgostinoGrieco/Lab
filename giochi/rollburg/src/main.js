@@ -6,12 +6,12 @@ import { Partita, Terra, REGOLE } from './regole.js';
 import { Cervello, LIVELLI } from './cervello.js';
 import { terraDaSeme, TIPI } from './terre.js';
 import { terraLibera } from './libere.js';
-import { h, icona, bottone, colonne } from './ui.js';
+import { h, icona, bottone, colonne, inVista } from './ui.js';
 import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
-import { apri, M, salva, azzera } from './memoria.js';
+import { apri, M, salva, azzera, effimera } from './memoria.js';
 import * as suoni from './suoni.js';
 import { deposito, ascoltaBordi, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra } from './telefono.js';
-import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, rifaiPagina, apriTavolo, inGioco, coricato, giroAMeta, ascoltaDito } from './app.js';
+import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, rifaiPagina, apriTavolo, inGioco, coricato, giroAMeta, ascoltaDito, ritrova } from './app.js';
 import { esitoEnigma, registraEnigma } from './schede.js';
 import { oggi, scrivi } from './giorni.js';
 import { prossima, chiudiTerra, statoRegione, quanteTerre } from './mappa.js';
@@ -33,7 +33,7 @@ S.inizio = () => {
   app.tavolo.esci(); app.enigma.esci(); const g = M.giorni[oggi()], via = prossima();
   const voce = (ic, nome, sotto, fn) => bottone('voce', [icona(ic), h('span', {}, t(nome), sotto && h('small', {}, sotto))], clic(primaVolta(fn)));
   const el = h('section.pagina.inizio', {},
-    h('div.testata', {}, h('h1', {}, t('titolo')), h('p', {}, t('motto'))),
+    h('div.testata', {}, h('h1', {}, t('titolo')), effimera ? h('p.nonsalva', {}, t('nonSalva')) : h('p', {}, t('motto'))),
     bottone('tondo.angolo', icona('ingranaggio'), clic(() => S.impostazioni()), { 'aria-label': t('impostazioni'), style: { right: 'var(--alto)' } }),
     bottone('tondo.angolo', icona('grafico'), clic(() => S.statistiche()), { 'aria-label': t('statistiche'), style: { left: 'var(--sx)' } }),
     h('div.piede', {}, bottone('primo', M.lezioni < 5 ? t('gioca') : M.partita ? t('riprendi') : t('gioca'), clic(() => (M.lezioni < 5 ? S.lezione(Math.min(4, M.lezioni)) : M.partita ? S.riprendi() : avanti()))),
@@ -44,7 +44,7 @@ S.inizio = () => {
 // «Gioca» porta dritto alla prossima terra, con la mappa dietro: chi vuole scegliere tocca «Il Viaggio»
 const avanti = () => { const v = prossima(); if (!v) return S.libera(); S.viaggio(); S.terra(v.r, v.i); }; // finite le terre, «Gioca» fa giocare lo stesso
 // chi non ha mai aperto le lezioni e tocca altro non finisce davanti a un rompicapo senza sapere le regole: prima gli si chiede
-const primaVolta = (vai) => () => (M.lezioni ? vai() : apriFoglio([h('h2', {}, t('primaT')), h('p', {}, t('primaD')), bottone('primo.pieno', t('primaSi'), clic(() => S.lezione(0))), bottone('secondo.pieno', t('saltaLez'), clic(() => { M.lezioni = 9; salva(); chiudiFoglio(); vai(); }))]));
+const primaVolta = (vai) => () => (M.lezioni ? vai() : apriFoglio([h('h2', {}, t('primaT')), h('p', {}, t('primaD')), bottone('primo.pieno', t('primaSi'), clic(() => S.lezione(0))), bottone('secondo.pieno', t('saltaLez'), clic(() => { M.lezioni = 9; salva(); chiudiFoglio(); vai(); }))], { croce: true }));
 // con le scritte grandi del telefono il titolo finirebbe sotto i tasti tondi: si stringe quanto basta. E le voci che non ci stanno in due colonne vanno in fila; coricato la fila sarebbe più alta dello schermo, quindi prima si tolgono i disegni. Se non basta nemmeno così, scorre
 function stringiTitolo() {
   const P = app.pagina.querySelector('.piede'), stretta = () => [...P.querySelectorAll('.voce')].some((v) => v.scrollWidth > v.clientWidth), giu = coricato(); P.classList.remove('una', 'nuda', 'lunga'); if (giu && stretta()) P.classList.add('nuda'); if (stretta()) { P.classList.remove('nuda'); P.classList.add('una'); } if (giu) { const q = app.pagina.getBoundingClientRect(); P.classList.toggle('lunga', P.lastElementChild.getBoundingClientRect().bottom > q.bottom - 4 || P.firstElementChild.getBoundingClientRect().top < q.top + 4); }
@@ -69,11 +69,11 @@ const gruppo = (voci, scelto, nome, fatto) => { const b = voci.map((v) => botton
 // scelta della partita: avversario (se c'è), terra, dadi
 function sceglie(titolo, livelli, gioca) {
   if (M.forgiati && !M.sbloccato) M.forgiati = false; const torna = () => { S.inizio(); titolo === 'due' ? S.due() : S.libera(); }, cambia = bottone('testuale', '', clic(() => S.fucina(torna))), mostraF = () => { cambia.hidden = !M.forgiati; cambia.textContent = t('facceN', quante()); }; mostraF();
-  const dadi = gruppo([false, true], M.forgiati, (v) => (v ? [t('forgiati'), M.sbloccato ? null : icona('lucchetto', 16)] : t('lisci')), (v) => { if (v && !M.sbloccato) { M.forgiati = false; return S.negozio(torna); } M.forgiati = v; mostraF(); });
+  const dadi = gruppo([false, true], M.forgiati, (v) => (v ? [t('forgiati'), M.sbloccato ? null : icona('lucchetto', 16)] : t('lisci')), (v) => { if (v && !M.sbloccato) { M.forgiati = false; return S.negozio(torna); } M.forgiati = v; mostraF(); inVista(cambia); });
   const spiega = h('p.spiega', {}, t('tipo_' + (M.ultimaTerra || 'prato'))), chi = h('p.spiega.chi'), presenta = (i) => chi.replaceChildren(h('b', {}, t('l' + i)), ': ' + t('l' + i + 'd') + '.' + (M.giocate[i] ? ' ' + t('vinteSu', M.vinte[i] || 0, M.giocate[i]) + '.' : '')); presenta(M.ultimoLivello);
-  const f = apriFoglio([h('h2', {}, t(titolo)), h('div.scelte', {}, livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.visi', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => [volto(i, 'normale', 50), volto(i, 'felice', 50), h('span', {}, t('l' + i))], (v) => { M.ultimoLivello = v; presenta(v); })), chi),
-    h('div.dove', {}, h('div', {}, h('div.etichetta', {}, t('terra')), h('div.file', {}, gruppo(Object.keys(TIPI), M.ultimaTerra || 'prato', (k) => t(k), (v) => { M.ultimaTerra = v; spiega.textContent = t('tipo_' + v); })), spiega), h('div', {}, h('div.etichetta', {}, t('dadi')), h('div.file.dueF', {}, dadi), cambia))),
-    bottone('primo.pieno', t('gioca'), clic(() => { const comincia = (M.volte = (M.volte || 0) + 1) % 2 ? 1 : 2; gioca(terraLibera(M.ultimaTerra || 'prato', comincia, M.forgiati ? structuredClone(M.fucina) : null)); }))]); if (livelli) colonne(f.querySelector('.visi'));
+  const f = apriFoglio([h('h2', {}, t(titolo)), h('div.scelte', {}, livelli && h('div', {}, h('div.etichetta', {}, t('livello')), h('div.visi', {}, gruppo(LISTA_LIV, M.ultimoLivello, (i) => [volto(i, 'normale', 50), volto(i, 'felice', 50), h('span', {}, t('l' + i))], (v) => { M.ultimoLivello = v; presenta(v); inVista(chi); })), chi),
+    h('div.dove', {}, h('div', {}, h('div.etichetta', {}, t('terra')), h('div.file', {}, gruppo(Object.keys(TIPI), M.ultimaTerra || 'prato', (k) => t(k), (v) => { M.ultimaTerra = v; spiega.textContent = t('tipo_' + v); inVista(spiega); })), spiega), h('div', {}, h('div.etichetta', {}, t('dadi')), h('div.file.dueF', {}, dadi), cambia))),
+    bottone('primo.pieno', t('gioca'), clic(() => { const comincia = (M.volte = (M.volte || 0) + 1) % 2 ? 1 : 2; gioca(terraLibera(M.ultimaTerra || 'prato', comincia, M.forgiati ? structuredClone(M.fucina) : null)); }))], { croce: true }); if (livelli) colonne(f.querySelector('.visi'));
 }
 const LISTA_LIV = LIVELLI.map((x) => x.id), DURO = 5; // dal quinto in su vince chi pensa: a chi segue solo i numeri accesi non basta più
 S.libera = () => sceglie('libera', true, (x) => apriTavolo(app.tavolo, { tipo: 'libera', livello: M.ultimoLivello, ...x }));
@@ -108,15 +108,22 @@ function esito(e) {
 
 function applica() { const r = M.riduci ?? matchMedia('(prefers-reduced-motion: reduce)').matches; app.scena.riduci = r; document.body.classList.toggle('piano', r); if (app.pagina?.classList.contains('inizio')) accendiVetrina(); }
 function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita: esito, registra, pausa: () => S.pausa() }; app.tavolo = new Tavolo(app.scena, app.radice, f); app.enigma = new Enigma(app.scena, app.radice, f); }
-function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadraCon(margineMenu(), PADRONE, true); else app.pagina?.misurata?.(); }
+function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadraCon(margineMenu(), PADRONE, true); else app.pagina?.misurata?.(); ritrova(); }
+
+// il tasto indietro di Android, e il gesto nella pagina: fanno ciò che farebbe il dito. Chiudono il foglio, mettono in pausa, toccano la freccia della pagina; dal menu si esce. Con `prova` dice solo se c'è qualcosa da chiudere
+function indietro(prova) {
+  const f = app.foglio, fai = f?.torna ? f.torna : f?.chiudibile ? congeda : inGioco() ? (f ? S.inizio : S.pausa) : app.pagina?.classList.contains('inizio') ? null : () => { const b = app.pagina?.querySelector('.barra .tondo'); b ? b.click() : S.inizio(); };
+  if (fai && !prova) fai(); return !!fai;
+}
 
 (async () => {
   await apri(deposito()); if (M.partita) try { if (M.partita.regole !== REGOLE) throw 0; giroAMeta(); } catch { M.partita = null; } /* di regole vecchie, o rovinata */ usaLingua(M.lingua || linguaTelefono()); suoni.accendi(M.suoni); accendiVibra(M.vibra);
   await Promise.all(['600 20px Titolo', '700 17px Testo'].map((f) => document.fonts.load(f).catch(() => {})));
-  let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.append(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
+  await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 300); }); // il titolo si vede prima che la grafica 3D tenga occupato il telefono
+  let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.replaceChildren(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
   scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();
   addEventListener('resize', () => { misura(); setTimeout(sgombra, 600); }); // aprendo o chiudendo un pieghevole i bordi arrivano un attimo dopo la misura
   ascoltaBordi(misura); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
-  let giorno = oggi(); ascoltaRitorno(() => { if (giorno !== (giorno = oggi())) rifaiPagina(); }); ascoltaPausa(() => salva(true)); ascoltaIndietro(() => { if (app.foglio?.torna) { app.foglio.torna(); return true; } if (app.foglio?.chiudibile) { congeda(); return true; } if (inGioco()) { app.foglio ? S.inizio() : S.pausa(); return true; } if (!app.pagina?.classList.contains('inizio')) { S.inizio(); return true; } return false; });
-  globalThis.__gioco = { app, scena, S, M, azzera, get tavolo() { return inGioco() || app.tavolo; } }; S.inizio(); document.documentElement.dataset.pronto = '1';
+  let giorno = oggi(); ascoltaRitorno(() => { if (giorno !== (giorno = oggi())) rifaiPagina(); }); ascoltaPausa(() => salva(true)); ascoltaIndietro(indietro);
+  globalThis.__gioco = { app, scena, S, M, azzera, get tavolo() { return inGioco() || app.tavolo; } }; document.getElementById('avvio').remove(); S.inizio(); document.documentElement.dataset.pronto = '1';
 })();
