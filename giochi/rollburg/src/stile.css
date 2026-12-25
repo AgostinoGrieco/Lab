@@ -243,7 +243,7 @@ h1, h2, h3 { font-family: Titolo, Georgia, serif; font-weight: 600; line-height:
 @media (orientation: landscape) and (max-height: 400px) { .scorre { padding-top: 12px; } .scorre:has(> .tabellone) { gap: 6px 24px; } .esito h2 { font-size: 28px; } .parla .volto { --m: 62px !important; } .parla p { padding: 8px 12px; } .tabellone { font-size: 34px; } .sfuggita { padding: 8px 12px 10px; gap: 5px; } .foglio:has(.visi) h2 { font-size: 24px; } .scelte { margin-top: -6px; } .visi .scelta { padding: 5px 1px 6px; gap: 1px; }
 }
 /* telefono coricato: l'altezza è poca, e su Android le barre del telefono ne tolgono altri 50 punti. I tasti piccoli stanno in fila, come in piedi, e il posto va alle frasi: mentre se ne legge una, l'invito a toccare i dadi aspetta. Con le scritte grandi la colonna si stringe da sola (vedi stringi in tavolo.js) */
-@media (orientation: landscape) and (max-height: 400px) {
+@media (orientation: landscape) and (max-height: 560px) {
   .riga, .riga.enigma, .lezione .riga.enigma { display: flex; flex-wrap: wrap; gap: 8px; } .riga .resto { flex: 1 1 auto; min-width: 0; min-height: 56px; padding: 5px 4px 7px; border-radius: 18px; } .riga .lato { flex: 1 1 auto; padding: 0 3px; min-width: 48px; } .riga .primo { flex: 1 0 100%; } .riga.enigma .passi { flex: 1 0 100%; padding: 4px 12px 6px; } .riga.enigma .lato { flex: 1 1 0; min-width: max-content; } .riga .lato span { white-space: nowrap; }
   .facce[data-n="3"] { flex-wrap: nowrap; gap: 4px; } .facce[data-n="3"] .faccia { flex: 1 1 0; min-width: 0; padding: 0; gap: 1px; }
   .riga.corta .lato { min-width: 48px; } .riga.corta .lato span, .riga.minima .resto span { display: none; } .riga.minima .primo { font-size: 16px; }
