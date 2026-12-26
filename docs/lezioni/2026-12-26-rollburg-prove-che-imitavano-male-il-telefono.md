@@ -11,6 +11,9 @@ visibili. I principali:
 - la riga dei tasti era più stretta di quella in alto, e «Giro» stava 5 punti fuori centro;
 - il fumetto del rivale copriva il punteggio sugli schermi larghi e corti.
 
+E la prima correzione delle strisce ha fatto un danno più grosso: sugli Android simulati la pagina è finita sotto l'orologio. Su uno dei
+telefoni ogni controllo, compreso quello nuovo sulle strisce, diceva «sì».
+
 ## Impatto
 Qualche ora, nessuna spesa: è successo prima della consegna. Nessuno di questi difetti faceva perdere partite o acquisti, ma tutti si
 vedevano a occhio.
@@ -19,12 +22,16 @@ vedevano a occhio.
 - Ingrandivano le scritte a modo loro: facevano crescere anche i riquadri. Un Android vero fa crescere le lettere e la riga, non il riquadro.
 - Chiedevano «esce dallo schermo?» e «sta sopra un altro tasto?», mai «è al centro?» e «è allineato con la riga di sopra?».
 - Le strisce le dipinge il telefono, fuori dalla pagina: una prova nella pagina non le può vedere.
+- Quando a una finestra si cambia lo sfondo, Android ne azzera i margini. Il pezzo nuovo era compilato, ma nessuno l'aveva visto girare.
+- Il controllo sulle strisce, se le strisce non c'erano più, non aveva niente da guardare. E diceva «sì».
 
 ## Azione (controlli)
 - **Fatto**: una prova ingrandisce le scritte come fa Android e misura il centro di ogni cifra (sui paesi, sulle caselle, nel Viaggio).
 - **Fatto**: nelle prove del tavolo le due righe devono avere gli stessi bordi, «Giro» stare al centro, e nessuna battuta coprire il punteggio.
 - **Fatto**: le 40 schede delle terre si aprono coricate a cinque misure: nessuna parola sotto la colonna accanto.
 - **Fatto**: sui telefoni simulati il colore delle strisce si legge dallo schermo, non dalla pagina.
+- **Fatto**: con un motore web vecchio la prova misura dove comincia la pagina: meno di 20 punti sotto il bordo dello schermo è un errore.
+- **Sempre**: un controllo che non trova niente da guardare dice «no».
 - **Sempre**: prima di fidarsi di una prova che imita il telefono, si guarda una volta che cosa fa il telefono davvero.
   - Giusto: «A ×1,3 su Android il riquadro resta 18 punti e la riga diventa 23: la prova fa lo stesso?»
   - Sbagliato: «La prova a ×1,3 è verde, quindi con le scritte grandi va bene».
