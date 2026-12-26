@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 const casa = pathToFileURL(resolve(process.env.GIOCO || 'giochi/rollburg') + '/'), { apri, STATI } = await import(new URL('prove/base.mjs', casa)), { leggiPng } = await import(new URL('strumenti/telefono/occhi.mjs', casa));
 const [, , nome = 'a', minuti = '5', dove = 'foto', variante = 'com-e'] = process.argv, fine = Date.now() + minuti * 60000; mkdirSync(dove, { recursive: true });
-const STILI = { 'com-e': '', finta: '.foglio, .velo { opacity: 0; }', ferma: '.foglio, .velo { animation: none !important; }', pagina: '@keyframes vela { from { opacity: 0; outline-offset: 0px; } } @keyframes sale { from { transform: translateY(40%); opacity: 0; outline-offset: 0px; } }' }, [w, h] = nome.startsWith('a') ? [842, 641] : [701, 781];
+const STILI = { 'com-e': '', finta: '.foglio, .velo { opacity: 0; }', ferma: '.foglio, .velo { animation: none !important; }', pagina: '@keyframes vela { from { opacity: 0; outline-offset: 1px; } } @keyframes sale { from { transform: translateY(40%); opacity: 0; outline-offset: 1px; } }' }, [w, h] = nome.startsWith('a') ? [842, 641] : [701, 781];
 let aperte = 0, mai = 0, tardi = 0, pagine = 0; const tempi = [], esiti = {};
 while (Date.now() < fine) {
   const x = await apri({ w, h, dati: STATI.tutto }); pagine++; if (STILI[variante]) await x.p.addStyleTag({ content: STILI[variante] });

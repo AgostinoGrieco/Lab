@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { variante: [com-e, ferma, pagina], copia: [1, 2] }
+      matrix: { variante: [pagina], copia: [3, 4, 5, 6] }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
