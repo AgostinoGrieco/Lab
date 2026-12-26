@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { variante: [pagina], copia: [3, 4, 5, 6] }
+      matrix: { cosa: [foto, misure], copia: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -22,10 +22,10 @@ jobs:
       - run: google-chrome --version; nproc; grep -m1 "model name" /proc/cpuinfo
       # tre alla volta, come nelle prove vere
       - run: |
-          LENTO=4 node .github/diagnosi/foto.mjs a${{ matrix.copia }} 9 foto-diagnosi ${{ matrix.variante }} &
-          LENTO=4 node .github/diagnosi/foto.mjs b${{ matrix.copia }} 9 foto-diagnosi ${{ matrix.variante }} &
+          LENTO=4 node .github/diagnosi/${{ matrix.cosa }}.mjs a${{ matrix.copia }} 9 foto-diagnosi com-e &
+          LENTO=4 node .github/diagnosi/${{ matrix.cosa }}.mjs b${{ matrix.copia }} 9 foto-diagnosi com-e &
           (cd giochi/rollburg && LENTO=4 timeout 570 node prove/tocchi.mjs > /dev/null 2>&1 || true) &
           wait
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: 'foto-diagnosi-${{ matrix.variante }}-${{ matrix.copia }}', path: foto-diagnosi, if-no-files-found: ignore, retention-days: 5 }
+        with: { name: 'foto-diagnosi-${{ matrix.cosa }}-${{ matrix.copia }}', path: foto-diagnosi, if-no-files-found: ignore, retention-days: 5 }

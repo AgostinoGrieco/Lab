@@ -99,6 +99,12 @@ test('nessuna prova nel browser aspetta un tempo fisso dentro la pagina', () => 
   const D2 = new URL('../prove/', import.meta.url), senza = readdirSync(D2).filter((f) => f.endsWith('.mjs') && !['base.mjs', 'scimmia.mjs'].includes(f) && readFileSync(new URL(f, D2), 'utf8').includes('setViewportSize'));
   assert.deepEqual(senza, [], 'cambiano misura senza aspettare il gioco: ' + senza.join(', '));
 });
+// Su macchine lentissime il browser, finita un'animazione mossa dalla scheda grafica, a volte salta l'ultimo fotogramma: ciò che partiva da invisibile restava invisibile (la pausa, 18 volte su 453). Se nel primo passo cambia anche outline-offset la muove la pagina, e non succede più (lo prova aspetto.mjs)
+test('ciò che entra partendo da invisibile lo muove la pagina, non la scheda grafica', () => {
+  const css = readFileSync(new URL('../src/stile.css', import.meta.url), 'utf8'), L = [...css.matchAll(/@keyframes (\w+) \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)].map(([, nome, corpo]) => ({ nome, passi: [...corpo.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2] + ';']) }));
+  const nascosto = (d) => /opacity: 0\s*;|scale[XY]?\(0\)/.test(d), passo = (k, re) => k.passi.find(([q]) => re.test(q))?.[1] || '', entra = L.filter((k) => nascosto(passo(k, /^(from|0%)/)) && !nascosto(passo(k, /\bto\b|100%/)));
+  assert.ok(entra.length >= 6, 'trovate solo: ' + entra.map((k) => k.nome)); assert.deepEqual(entra.filter((k) => !/outline-offset: [1-9]/.test(passo(k, /^(from|0%)/))).map((k) => k.nome), []);
+});
 // Le forme di schermo scritte nel brief devono stare nelle liste delle prove. Quella del pieghevole chiuso largo e corto era nel brief e in nessuna prova: lì, nel menu, il tavolo finiva sotto «Gioca»
 test('le forme di schermo del brief si provano davvero', () => {
   const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), coppie = (s, re) => [...s.matchAll(re)].map((m) => [Number(m[1]), Number(m[2])]), forme = coppie(leggi('brief.md').match(/^- Forme da provare.*$/m)[0], /(\d{3,4})×(\d{3,4})/g); assert.ok(forme.length >= 5);
