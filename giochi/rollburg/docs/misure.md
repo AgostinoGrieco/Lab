@@ -28,7 +28,7 @@ Le 120 terre delle partite libere sono state scelte apposta fra quelle in parit�
 
 ### Chi comincia, livello per livello
 
-La parità della tabella vale fra giocatori medi (il 5° livello) e forti (il 7°). Ai livelli più bassi chi comincia ha un vantaggio, in mezzo uno svantaggio. Misurato con `node strumenti/scala.js comincia`, due giocatori uguali sulle 120 terre delle partite libere.
+La parità della tabella vale fra giocatori di prova, fatti solo per le misure: uno medio, che non guarda che cosa risponderà il rivale, e uno forte, che lo guarda. Nel gioco non ci sono: fra due uguali agli avversari veri cambia. Ai livelli più bassi chi comincia ha un vantaggio, in mezzo uno svantaggio. Misurato con `node strumenti/scala.js comincia`, due giocatori uguali sulle 120 terre delle partite libere.
 
 | Livello di tutti e due | Chi comincia vince | Partite |
 |---|---|---|
