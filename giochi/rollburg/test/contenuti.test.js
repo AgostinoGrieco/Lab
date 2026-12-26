@@ -95,6 +95,9 @@ test('nessun pezzo di codice finito dentro un commento', () => { // è successo:
 test('nessuna prova nel browser aspetta un tempo fisso dentro la pagina', () => {
   const D = new URL('../prove/', import.meta.url), male = readdirSync(D).filter((f) => f.endsWith('.mjs') && f !== 'base.mjs').flatMap((f) => [...readFileSync(new URL(f, D), 'utf8').matchAll(/new Promise\(\((\w+)\) => setTimeout\(\1, ?\d+/g)].map((m) => `${f}: ${m[0]}`));
   assert.deepEqual(male, []);
+  /* e chi cambia misura allo schermo usa x.schermo, che aspetta che il gioco se ne sia accorto (la scimmia no: cambia a caso apposta) */
+  const D2 = new URL('../prove/', import.meta.url), senza = readdirSync(D2).filter((f) => f.endsWith('.mjs') && !['base.mjs', 'scimmia.mjs'].includes(f) && readFileSync(new URL(f, D2), 'utf8').includes('setViewportSize'));
+  assert.deepEqual(senza, [], 'cambiano misura senza aspettare il gioco: ' + senza.join(', '));
 });
 // Le forme di schermo scritte nel brief devono stare nelle liste delle prove. Quella del pieghevole chiuso largo e corto era nel brief e in nessuna prova: lì, nel menu, il tavolo finiva sotto «Gioca»
 test('le forme di schermo del brief si provano davvero', () => {

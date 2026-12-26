@@ -36,12 +36,15 @@ if (!scelte.length) await caso('Android col motore vecchio: le strisce in alto e
 if (!scelte.length) await caso('Android col motore vecchio, schermi larghi: le strisce hanno il colore di quello che toccano fino agli angoli', async () => {
   for (const [w, h] of [[842, 641], [701, 781], [860, 412]]) { const x = await apri({ w, h, prima: androide, arg: 138, dati: STATI.tutto }), male = [], S = strisce(x, male); for (const [che, vai] of [['menu', () => __gioco.S.inizio()], ['partita libera', () => __gioco.S.libera()], ['partita', () => document.querySelector('.foglio .primo').click()], ['pausa', () => __gioco.S.pausa()]]) { await x.gioco(vai); if (che === 'partita') await x.libero(); await S.guarda(che); } ok(!male.length, `${w}×${h}: ` + (male.slice(0, 3).join('; ') || `${S.visti} situazioni, al massimo ${S.diverse} su 255 di differenza`)); await x.chiudi(); }
 });
-// Nel menu, sugli schermi larghi e solo a certe altezze, la fascia coi rombi spariva: il panno sotto e i rombi sopra sono quasi alla stessa altezza, e a volte la scheda grafica dava ragione al panno
+// Nel menu, sugli schermi larghi e solo a certe altezze, la fascia coi rombi spariva: il panno sotto e i rombi sopra sono quasi alla stessa altezza, e a volte la scheda grafica dava ragione al panno.
+// Il tavolo sta fermo sul prato (dopo mezzo minuto passerebbe alla sabbia, che ha quasi il colore dei rombi). Si aspetta che la fascia si veda, non un tempo fisso: su GitHub una foto era arrivata prima del disegno
 if (!scelte.length) await caso('menu: dietro il personaggio la fascia coi rombi arriva da un bordo all’altro', async () => {
-  for (const [motore, come] of [[0, 'motore di adesso'], [138, 'motore vecchio']]) { const x = await apri({ w: 842, h: 641, dati: STATI.avanti, ...(motore ? { prima: androide, arg: motore } : {}) }), male = []; let viste = 0; await x.gioco(() => __gioco.S.inizio());
+  for (const [motore, come] of [[0, 'motore di adesso'], [138, 'motore vecchio']]) { const x = await apri({ w: 842, h: 641, dati: STATI.avanti, ...(motore ? { prima: androide, arg: motore } : {}) }), male = []; let viste = 0; await x.gioco(() => { __gioco.scena.riduci = true; __gioco.S.inizio(); });
     for (const [w, h] of [[842, 580], [842, 617], [842, 630], [412, 860], ...(motore ? [] : [[842, 600], [842, 641], [842, 660], [842, 720], [1024, 700], [1180, 820], [768, 1024], [673, 890], [390, 780]])]) {
-      await x.p.setViewportSize({ width: w, height: h }); await x.dorme(400); await x.ferma(); const y = await x.gioco(() => { const s = __gioco.scena, f = s.fasce[0]; return f.visible ? Math.round(s.punto(0, -0.606, f.position.z).y) : 0; }); if (!y) continue; viste++;
-      const c = leggiPng(await x.p.screenshot()), rombi = (da, a) => { let n = 0; for (let px = Math.round(da); px < a; px++) { const v = c(px, y); if (v[0] - v[2] > 40) n++; } return n; }, s = rombi(2, w * 0.09), d = rombi(w * 0.955, w - 2); if (s < 6 || d < 4) male.push(`${w}×${h} (a sinistra ${s} punti, a destra ${d})`);
+      await x.schermo(w, h, 300); await x.ferma(); let q, s = 0, d = 0;
+      for (let volta = 0; volta < 5 && (s < 6 || d < 4); volta++) { if (volta) await x.dorme(500); q = await x.gioco(() => { const s = __gioco.scena, f = s.fasce[0]; return { y: f.visible ? Math.round(s.punto(0, -0.606, f.position.z).y) : 0, crede: `${s.w}×${s.hh}` }; }); if (!q.y) break;
+        const c = leggiPng(await x.p.screenshot()), rombi = (da, a) => { let n = 0; for (let px = Math.round(da); px < a; px++) { const v = c(px, q.y); if (v[0] - v[2] > 40) n++; } return n; }; s = rombi(2, w * 0.09); d = rombi(w * 0.955, w - 2); }
+      if (!q.y) continue; viste++; if (s < 6 || d < 4) male.push(`${w}×${h} (a sinistra ${s} punti, a destra ${d}; riga ${q.y}, il gioco si crede ${q.crede})`);
     }
     ok(viste > (motore ? 3 : 11) && !male.length, `${come}: ` + (male.length ? 'manca a ' + male.join(', ') : `si vede intera su ${viste} misure`)); await x.chiudi(); }
 });
