@@ -58,6 +58,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm install --no-save --no-audit --no-fund playwright-core@1.63.0 && LENTO=4 npm run prove ${{ matrix.prove }} # queste macchine sono anche quattro volte più lente, e non sempre uguali
+      - uses: actions/upload-artifact@v7
+        if: failure() # le foto bocciate: senza, per capire una prova rossa tocca rifarla
+        with: { name: 'foto-dito-${{ strategy.job-index }}', path: giochi/rollburg/prove/foto, if-no-files-found: ignore, retention-days: 7 }
 
   # Costruisce l'app e la usa col dito su telefoni simulati: uno nuovo, un pieghevole, uno del 2022, uno del 2023 e uno troppo vecchio.
   # Il disegno lo fa un programma (swiftshader), non una scheda grafica vera: con un altro programma, swangle, il menu dello stesso telefono simulato esce a pezzi anche senza il tavolo 3D. Su un telefono vero va guardato a occhio.

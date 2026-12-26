@@ -1,6 +1,9 @@
 // Ogni pagina e ogni foglio su diciassette misure di schermo: niente fuori, niente tagliato, tasti da 48, scritte leggibili.
 import { apri, caso, ok, fine, guasti, aMeta, STATI, FOTO } from './base.mjs';
 import { leggiPng } from '../strumenti/telefono/occhi.mjs';
+import { writeFileSync } from 'node:fs';
+// una foto bocciata si salva, e GitHub la conserva: due volte una prova rossa ha detto «no» senza far vedere che cosa vedeva, e la seconda era un difetto del gioco
+const bocciata = (nome, png) => writeFileSync(`${FOTO}bocciata-${nome.replace(/[^\w-]+/g, '-')}.png`, png);
 const MISURE = ['320x568', '344x882', '360x640', '412x915', '673x890', '829x690', '768x1024', '915x412', '780x360', '780x312', '882x293', /* il pieghevole chiuso largo e corto, con e senza le barre del browser, in piedi e coricato; e aperto */ '475x700', '475x585', '416x606', '751x425', '657x366', '704x882'], scelte = process.argv.slice(2).filter((x) => /\d+x\d+/.test(x));
 const VISTE = {
   menu: (S) => S.inizio(), impostazioni: (S) => { S.inizio(); S.impostazioni(); }, negozio: (S) => { S.inizio(); S.negozio(); }, libera: (S) => { S.inizio(); S.libera(); }, due: (S) => { S.inizio(); S.due(); }, fucina: (S) => { S.inizio(); S.fucina(() => {}); },
@@ -23,8 +26,8 @@ if (!scelte.length) await caso('Partita libera: la griglia dei rivali è in riga
 });
 // Android col motore web vecchio: sotto l'ora e sopra la barra in fondo la pagina non arriva, e il telefono dipinge quelle due strisce del colore che gli dice il gioco. Dev'essere quello che si vede lì accanto, letto dalla foto
 const androide = (versione) => { globalThis.__strisce = null; Object.defineProperty(navigator, 'userAgent', { get: () => `Mozilla/5.0 (Linux; Android 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/${versione}.0.0.0 Mobile Safari/537.36` }); globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Finestra: { colora: async (o) => { globalThis.__strisce = o; } } } }; };
-const strisce = (x, male) => { const S = { visti: 0, diverse: 0, guarda: async (che) => { await x.ferma(); await x.dorme(900); const { width: w, height: h } = x.p.viewportSize(), c = leggiPng(await x.p.screenshot()), q = await x.gioco(() => __strisce); S.visti++;
-  for (const [dove, n, y] of [['in alto', q?.su, 1], ['in basso', q?.giu, h - 2]]) for (const px of [Math.round(w * 0.02), Math.round(w * 0.98)]) { const v = c(px, y), m = [n >> 16, (n >> 8) & 255, n & 255], d = Math.max(...v.map((a, i) => Math.abs(a - m[i]))); S.diverse = Math.max(S.diverse, d); if (d > 16) male.push(`${che}, ${dove}: striscia ${m}, pagina ${v}`); } } }; return S; };
+const strisce = (x, male) => { const S = { visti: 0, diverse: 0, guarda: async (che) => { await x.ferma(); await x.dorme(900); const { width: w, height: h } = x.p.viewportSize(), png = await x.p.screenshot(), c = leggiPng(png), q = await x.gioco(() => __strisce), prima = male.length; S.visti++;
+  for (const [dove, n, y] of [['in alto', q?.su, 1], ['in basso', q?.giu, h - 2]]) for (const px of [Math.round(w * 0.02), Math.round(w * 0.98)]) { const v = c(px, y), m = [n >> 16, (n >> 8) & 255, n & 255], d = Math.max(...v.map((a, i) => Math.abs(a - m[i]))); S.diverse = Math.max(S.diverse, d); if (d > 16) male.push(`${che}, ${dove}: striscia ${m}, pagina ${v}`); } if (male.length > prima) bocciata(`strisce-${w}x${h}-${che}`, png); } }; return S; };
 if (!scelte.length) await caso('Android col motore vecchio: le strisce in alto e in basso hanno il colore di quello che toccano', async () => {
   const x = await apri({ w: 412, h: 860, prima: androide, arg: 138, dati: STATI.tutto }), male = [], S = strisce(x, male), guarda = S.guarda;
   for (const [r, terra] of ['prato', 'duna', 'neve', 'laguna', 'sera'].entries()) { await x.gioco((r) => { const G = __gioco; G.M.partita = null; G.S.viaggio(); G.S.terra(r, 2); document.querySelector('.foglio .primo').click(); }, r); await x.libero(); await guarda('partita, ' + terra); }
@@ -37,14 +40,14 @@ if (!scelte.length) await caso('Android col motore vecchio, schermi larghi: le s
   for (const [w, h] of [[842, 641], [701, 781], [860, 412]]) { const x = await apri({ w, h, prima: androide, arg: 138, dati: STATI.tutto }), male = [], S = strisce(x, male); for (const [che, vai] of [['menu', () => __gioco.S.inizio()], ['partita libera', () => __gioco.S.libera()], ['partita', () => document.querySelector('.foglio .primo').click()], ['pausa', () => __gioco.S.pausa()]]) { await x.gioco(vai); if (che === 'partita') await x.libero(); await S.guarda(che); } ok(!male.length, `${w}×${h}: ` + (male.slice(0, 3).join('; ') || `${S.visti} situazioni, al massimo ${S.diverse} su 255 di differenza`)); await x.chiudi(); }
 });
 // Nel menu, sugli schermi larghi e solo a certe altezze, la fascia coi rombi spariva: il panno sotto e i rombi sopra sono quasi alla stessa altezza, e a volte la scheda grafica dava ragione al panno.
-// Il tavolo sta fermo sul prato (dopo mezzo minuto passerebbe alla sabbia, che ha quasi il colore dei rombi). Si aspetta che la fascia si veda, non un tempo fisso: su GitHub una foto era arrivata prima del disegno
+// Il tavolo sta fermo sul prato (dopo mezzo minuto passerebbe alla sabbia, che ha quasi il colore dei rombi). Si aspetta che il gioco si accorga della misura nuova, non un tempo fisso: su GitHub una foto era arrivata prima (aspettandolo, 0 volte su 1.680)
 if (!scelte.length) await caso('menu: dietro il personaggio la fascia coi rombi arriva da un bordo all’altro', async () => {
   for (const [motore, come] of [[0, 'motore di adesso'], [138, 'motore vecchio']]) { const x = await apri({ w: 842, h: 641, dati: STATI.avanti, ...(motore ? { prima: androide, arg: motore } : {}) }), male = []; let viste = 0; await x.gioco(() => { __gioco.scena.riduci = true; __gioco.S.inizio(); });
     for (const [w, h] of [[842, 580], [842, 617], [842, 630], [412, 860], ...(motore ? [] : [[842, 600], [842, 641], [842, 660], [842, 720], [1024, 700], [1180, 820], [768, 1024], [673, 890], [390, 780]])]) {
-      await x.schermo(w, h, 300); await x.ferma(); let q, s = 0, d = 0;
+      await x.schermo(w, h, 300); await x.ferma(); let q, png, s = 0, d = 0;
       for (let volta = 0; volta < 5 && (s < 6 || d < 4); volta++) { if (volta) await x.dorme(500); q = await x.gioco(() => { const s = __gioco.scena, f = s.fasce[0]; return { y: f.visible ? Math.round(s.punto(0, -0.606, f.position.z).y) : 0, crede: `${s.w}×${s.hh}` }; }); if (!q.y) break;
-        const c = leggiPng(await x.p.screenshot()), rombi = (da, a) => { let n = 0; for (let px = Math.round(da); px < a; px++) { const v = c(px, q.y); if (v[0] - v[2] > 40) n++; } return n; }; s = rombi(2, w * 0.09); d = rombi(w * 0.955, w - 2); }
-      if (!q.y) continue; viste++; if (s < 6 || d < 4) male.push(`${w}×${h} (a sinistra ${s} punti, a destra ${d}; riga ${q.y}, il gioco si crede ${q.crede})`);
+        png = await x.p.screenshot(); const c = leggiPng(png), rombi = (da, a) => { let n = 0; for (let px = Math.round(da); px < a; px++) { const v = c(px, q.y); if (v[0] - v[2] > 40) n++; } return n; }; s = rombi(2, w * 0.09); d = rombi(w * 0.955, w - 2); }
+      if (!q.y) continue; viste++; if (s < 6 || d < 4) { bocciata(`fascia-${w}x${h}-${come}`, png); male.push(`${w}×${h} (a sinistra ${s} punti, a destra ${d}; riga ${q.y}, il gioco si crede ${q.crede})`); }
     }
     ok(viste > (motore ? 3 : 11) && !male.length, `${come}: ` + (male.length ? 'manca a ' + male.join(', ') : `si vede intera su ${viste} misure`)); await x.chiudi(); }
 });

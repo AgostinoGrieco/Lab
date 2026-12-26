@@ -38,7 +38,8 @@ vedevano a occhio.
 - **Fatto**: le strisce si confrontano anche sugli schermi larghi, fino agli angoli; e nel menu la fascia coi rombi si conta a sinistra e a
   destra, su tredici misure di schermo.
 - **Fatto**: chi in una prova cambia misura allo schermo usa l'aiuto che aspetta il gioco; un test dice «no» a chi aspetta un tempo fisso. La
-  prima versione della prova sulla fascia non lo faceva, e su GitHub, più lento, è stata rossa senza colpa del gioco.
+  prima versione della prova sulla fascia non lo faceva, e su GitHub, più lento, è stata rossa a una misura su 17. Aspettando il gioco, sulle
+  stesse macchine la fascia c'era 1.680 volte su 1.680: quasi di sicuro era una foto scattata prima del disegno.
 - **Sempre**: dopo una correzione che cambia l'aspetto si guarda anche la foto, non solo il numero della prova.
 - **Sempre**: un controllo che non trova niente da guardare dice «no».
 - **Sempre**: prima di fidarsi di una prova che imita il telefono, si guarda una volta che cosa fa il telefono davvero.
