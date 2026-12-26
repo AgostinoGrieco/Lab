@@ -36,8 +36,9 @@ export function ascoltaBordi(fn) {
 }
 // Android con un motore web più vecchio del 140 (8 e 9 restano lì): la pagina si ferma sotto l'ora e sopra la barra in fondo, e quelle due strisce le dipinge il telefono, sempre del verde del Prato.
 // Il componente Finestra (android/…/Finestra.java) le dipinge del colore che dice il gioco. Si guarda cinque volte al secondo: così vale per ogni terra, pagina e foglio senza che ognuno se ne ricordi
+export const colStrisce = () => !!C()?.Plugins?.Finestra?.colora && +navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] < 140;
 export function strisce(colori) {
-  const F = C()?.Plugins?.Finestra; if (!F?.colora || !(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] < 140)) return;
+  if (!colStrisce()) return; const F = C().Plugins.Finestra;
   let dette = ''; const guarda = () => { const [su, giu] = colori(); if (dette !== (dette = su + ' ' + giu)) F.colora({ su, giu }).catch(() => {}); }; setInterval(guarda, 200);
   addEventListener('resize', () => { for (const ms of [150, 900]) setTimeout(() => { dette = ''; }, ms); }); // girato il telefono, Capacitor le ridipinge del colore di partenza
 }

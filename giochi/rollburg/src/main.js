@@ -10,7 +10,7 @@ import { h, icona, bottone, colonne, inVista } from './ui.js';
 import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
 import { apri, M, salva, azzera, effimera } from './memoria.js';
 import * as suoni from './suoni.js';
-import { deposito, ascoltaBordi, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra, strisce } from './telefono.js';
+import { deposito, ascoltaBordi, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, colStrisce, sgombra, strisce } from './telefono.js';
 import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, rifaiPagina, apriTavolo, inGioco, coricato, giroAMeta, ascoltaDito, ritrova } from './app.js';
 import { esitoEnigma, registraEnigma } from './schede.js';
 import { oggi, scrivi } from './giorni.js';
@@ -128,7 +128,7 @@ function indietro(prova) {
   await Promise.all(['600 20px Titolo', '700 17px Testo'].map((f) => document.fonts.load(f).catch(() => {})));
   await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 300); }); // il titolo si vede prima che la grafica 3D tenga occupato il telefono
   let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.replaceChildren(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
-  scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();
+  scena.liscia = colStrisce(); scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();
   addEventListener('resize', () => { misura(); setTimeout(sgombra, 600); }); // aprendo o chiudendo un pieghevole i bordi arrivano un attimo dopo la misura
   ascoltaBordi(misura); strisce(bordi); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
   let giorno = oggi(); ascoltaRitorno(() => { if (giorno !== (giorno = oggi())) rifaiPagina(); }); ascoltaPausa(() => salva(true)); ascoltaIndietro(indietro);

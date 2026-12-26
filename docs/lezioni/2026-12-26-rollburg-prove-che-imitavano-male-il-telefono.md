@@ -14,6 +14,10 @@ visibili. I principali:
 E la prima correzione delle strisce ha fatto un danno più grosso: sugli Android simulati la pagina è finita sotto l'orologio. Su uno dei
 telefoni ogni controllo, compreso quello nuovo sulle strisce, diceva «sì».
 
+Tolto il danno, il controllo delle strisce ha trovato un bordo visibile sopra il menu del pieghevole aperto: lo sfondo sfuma, la striscia
+no. La cura che ho provato per prima era verde, ma nella foto era sparita mezza fascia coi rombi. Cercando il perché è venuto fuori che
+sugli schermi larghi, a certe altezze, quella fascia spariva tutta già da prima, e nessuna prova l'aveva mai visto.
+
 ## Impatto
 Qualche ora, nessuna spesa: è successo prima della consegna. Nessuno di questi difetti faceva perdere partite o acquisti, ma tutti si
 vedevano a occhio.
@@ -31,6 +35,9 @@ vedevano a occhio.
 - **Fatto**: le 40 schede delle terre si aprono coricate a cinque misure: nessuna parola sotto la colonna accanto.
 - **Fatto**: sui telefoni simulati il colore delle strisce si legge dallo schermo, non dalla pagina.
 - **Fatto**: con un motore web vecchio la prova misura dove comincia la pagina: meno di 20 punti sotto il bordo dello schermo è un errore.
+- **Fatto**: le strisce si confrontano anche sugli schermi larghi, fino agli angoli; e nel menu la fascia coi rombi si conta a sinistra e a
+  destra, su tredici misure di schermo.
+- **Sempre**: dopo una correzione che cambia l'aspetto si guarda anche la foto, non solo il numero della prova.
 - **Sempre**: un controllo che non trova niente da guardare dice «no».
 - **Sempre**: prima di fidarsi di una prova che imita il telefono, si guarda una volta che cosa fa il telefono davvero.
   - Giusto: «A ×1,3 su Android il riquadro resta 18 punti e la riga diventa 23: la prova fa lo stesso?»

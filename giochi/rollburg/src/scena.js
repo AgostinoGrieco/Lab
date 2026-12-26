@@ -74,7 +74,7 @@ export class Scena {
   }
   #fisse() { // forme che non cambiano da una terra all'altra
     this.G = { tessera: geoTessera(), casa: geoCasa(), torre: geoTorre(), campanile: geoCampanile(), dado: geoDado(), punti: geoPunti(), cornice: geoCornice(), mura: geoMura(), borchia: geoBorchia(), riva: geoRiva(), sbuffo: tinta(new T.IcosahedronGeometry(0.06, 1), '#ffffff', 1) };
-    this.mat = { tessera: materiale({ roughness: 0.5 }), casa: materiale({ roughness: 0.62, side: T.FrontSide }), dado: materiale({ roughness: 0.24 }), punti: materiale({ roughness: 0.35 }), natura: materiale({ roughness: 0.8, flatShading: false }), sbuffo: new T.MeshBasicMaterial({ color: '#FFF8EA', transparent: true, opacity: 0.85 }), oro: new T.MeshStandardMaterial({ color: '#E3B758', metalness: 0.45, roughness: 0.32 }), argento: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.3 }), riva: new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false }), panno: new T.MeshBasicMaterial({ vertexColors: true }) };
+    this.mat = { tessera: materiale({ roughness: 0.5 }), casa: materiale({ roughness: 0.62, side: T.FrontSide }), dado: materiale({ roughness: 0.24 }), punti: materiale({ roughness: 0.35 }), natura: materiale({ roughness: 0.8, flatShading: false }), sbuffo: new T.MeshBasicMaterial({ color: '#FFF8EA', transparent: true, opacity: 0.85 }), oro: new T.MeshStandardMaterial({ color: '#E3B758', metalness: 0.45, roughness: 0.32 }), argento: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.3 }), riva: new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false }), panno: new T.MeshBasicMaterial({ vertexColors: true, depthWrite: false }) }; /* il panno non copre mai la fascia ricamata che gli sta sopra: sono quasi alla stessa altezza, e su certi schermi larghi vinceva lui */
     this.sbuffi = new T.InstancedMesh(this.G.sbuffo, this.mat.sbuffo, 48); this.sbuffi.frustumCulled = false; for (let i = 0; i < 48; i++) this.sbuffi.setMatrixAt(i, ZERO); this.primoSbuffo = 0; this.sc.add(this.sbuffi);
     this.segni = new T.InstancedMesh(this.G.cornice, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 64); this.segni.frustumCulled = false; this.segni.renderOrder = 3; this.segni.count = 0; this.sc.add(this.segni); // caselle evidenziate
   }
@@ -85,8 +85,9 @@ export class Scena {
     this.moti.clear();
     if (this.campo) { this.sc.remove(this.campo); this.campo.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.userData.mia) o.geometry.dispose(); }); }
     const g = this.campo = new T.Group(); this.sc.add(g);
-    this.sc.background = new T.Color(A.bordo);
-    { const p = this.geoFondo.attributes.position, c = this.geoFondo.attributes.color, a = new T.Color(A.fondo), b = new T.Color(A.bordo); for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)); K.copy(a).lerp(b, T.MathUtils.smoothstep(d, 0.14, 0.62)); c.setXYZ(i, K.r, K.g, K.b); } c.needsUpdate = true; }
+    // oltre le fasce lo sfondo sfuma verso gli angoli. Dove le strisce ai bordi le dipinge il telefono (telefono.js: colStrisce) resta di un colore solo, come loro: sugli schermi larghi si vedeva lo stacco
+    const { fondo, bordo } = this.liscia ? { fondo: A.panno, bordo: A.panno } : A; this.sc.background = new T.Color(bordo);
+    { const p = this.geoFondo.attributes.position, c = this.geoFondo.attributes.color, a = new T.Color(fondo), b = new T.Color(bordo); for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)); K.copy(a).lerp(b, T.MathUtils.smoothstep(d, 0.14, 0.62)); c.setXYZ(i, K.r, K.g, K.b); } c.needsUpdate = true; }
     const X = (c) => (c % W) - (W - 1) / 2, Z = (c) => ((c / W) | 0) - (H - 1) / 2; this.X = X; this.Z = Z;
     this.#panno(g, A);
     // vassoio
