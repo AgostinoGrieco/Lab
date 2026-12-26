@@ -55,3 +55,21 @@ indietro fino a cinque secondi. La prova chiedeva alla pagina, non allo schermo.
   spegne e aspetta che sparisca. E controlla che i fogli aperti si vedano davvero. Con uno schermo in ritardo di quattro secondi passa;
   con un foglio invisibile o con lo schermo fermo diventa rossa.
 - **Sempre**: le foto delle prove si guardano una per una anche quando il giro è verde.
+
+## Di nuovo, 26/12: due attese fisse rimaste, trovate dal telefono nuovo
+Il primo giro con lo schermo largo e corto ha dato due rossi, tutti e due senza colpa del gioco.
+
+- Il telefono simulato, una volta aperto, disegna circa due fotogrammi al secondo. La prova aspettava 0,8 secondi e misurava dov'era
+  «Gioca» mentre il foglio stava ancora salendo: toccava 250 punti più in basso, fuori dallo schermo. Rifatto qui con una pagina
+  lenta uguale: fuori nove volte su nove col vecchio modo, giusto otto su otto col nuovo.
+- La risposta «Pagamento in attesa» doveva comparire entro 0,7 secondi. Su un processore carico ne servono da 0,9 a 1,3: misurato.
+
+La prima spiegazione che mi ero dato per il telefono era un'altra (il dito tenuto giù troppo a lungo) e sembrava convincente. Una
+prova di due minuti l'ha smentita: senza quella avrei corretto la cosa sbagliata e aspettato altri 25 minuti per scoprirlo.
+
+- **Fatto**: prima di ogni tocco la prova Android aspetta che i fogli siano fermi, come facevano già le prove nel browser. E se una
+  cosa aspettata non succede scrive nel registro gli ultimi tocchi sentiti dalla pagina, così non si va a indovinare.
+- **Fatto**: nelle prove nel browser «aspetta 350 millesimi» conta il tempo vissuto dalla pagina, non quello dell'orologio: se un
+  disegno la ferma mezzo secondo, si aspetta di più. E nella prova dell'acquisto ogni scritta che deve comparire si aspetta davvero.
+- **Fatto**: `FRENO=8 node prove/acquisto.mjs` rallenta apposta la pagina, per rifare qui un rosso visto su GitHub.
+- **Sempre**: la causa di un rosso si riproduce prima di correggerlo. Se l'esperimento non la conferma, si cerca ancora.

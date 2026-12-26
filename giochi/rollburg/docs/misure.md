@@ -1,9 +1,9 @@
-# Misure del gioco (25/12/2026)
+# Misure del gioco (26/12/2026)
 
-Partite fra computer, a lati scambiati, rifatte dopo l'ultima modifica con un comando solo: `node strumenti/misure.js`, che riscrive le tabelle qui sotto.
+Partite fra computer, a lati scambiati, rifatte dopo l'ultima modifica alle regole e agli avversari con `node strumenti/misure.js`, che riscrive le tabelle segnate. Quelle di chi comincia livello per livello, del rivale vero e dei numeri accesi si rifanno a parte, con `node strumenti/scala.js`.
 Dicono se il gioco è equilibrato e se pensare paga. **Non dicono se diverte**: quello lo dicono solo le persone, e nessuna persona ci ha ancora giocato.
 
-Le soglie sono scritte in `brief.md` prima delle misure. «±» è l'intervallo al 95%. Una soglia è passata solo se tutto l'intervallo sta dalla parte giusta, salvo dove è scritto «in media».
+Le soglie sono in `brief.md`: dieci scritte prima delle misure definitive, due (numeri accesi e 40 terre) aggiunte dopo la prima revisione, quando una prima misura c'era già. «±» è l'intervallo al 95%. Una soglia è passata solo se tutto l'intervallo sta dalla parte giusta, salvo dove è scritto «in media».
 
 ## Riassunto
 
@@ -39,7 +39,7 @@ La parità della tabella vale fra giocatori medi (il 5° livello) e forti (il 7�
 | 5° | 51,1% ±3,7 | 720 |
 | 6° | 45,7% ±3,6 | 720 |
 
-Il 1° e il 4° sono fuori dal 46–54% che ci eravamo dati. Nelle partite libere contro il computer pesa poco, perché chi comincia cambia da una partita all'altra. Nel Viaggio comincia sempre chi gioca, e le terre sono scelte alla pari proprio così. Fra due persone allo stesso telefono si comincia a turno, e la rivincita pareggia i conti.
+Il 1° e il 4° sono fuori dal 46–54% che ci eravamo dati. Nelle partite libere contro il computer pesa poco, perché chi comincia cambia da una partita all'altra. Fra due persone allo stesso telefono si comincia a turno, e la rivincita pareggia i conti. Nel Viaggio invece comincia sempre chi gioca, e lì il difetto resta: quanto pesa è scritto più sotto, in «Il Viaggio contro il rivale vero».
 
 ## Un trucco solo non basta
 
@@ -89,26 +89,45 @@ Dal 2° al 7° avversario ognuno ha un'abitudine, scritta nella sua descrizione.
 
 ## Il Viaggio
 
-40 terre, giocate da due computer uguali, con facce prese a caso fra le proposte vere del gioco. Le ha scelte `node strumenti/genera-terre.js`.
+40 terre, giocate da due computer uguali, forti circa come il 6° avversario, con facce prese a caso fra le proposte vere del gioco. Le ha scelte `node strumenti/genera-terre.js`.
 
 <!-- viaggio -->
 Al primo viaggio chi gioca vince fra il 42% e il 57% delle volte, in media il 50%; ricominciando una regione, fra il 44% e il 56%, in media il 50%. Margine: ±3 per terra; prato 5 e duna 8, le più vicine al limite, rimisurate con quattro volte le partite: ±1.
 <!-- /viaggio -->
 
-### Le terre aperte a tutti non si vincono toccando il numero più vistoso
+### Il Viaggio contro il rivale vero
+
+La riga qui sopra usa sempre lo stesso arbitro. Ma chi comincia ha un vantaggio o uno svantaggio secondo quanto sono forti i due giocatori, e nel Viaggio comincia sempre chi gioca. Qui le stesse terre sono giocate da due computer uguali **al rivale che c'è davvero**: `node strumenti/scala.js viaggio 1000 1,2,3,4,5,6 --tutte`, poi meno partite per il 7° e l'8°, che pensano a lungo.
+
+| Rivale | Terre | Chi gioca vince | Partite |
+|---|---|---|---|
+| 1° | 1 | 61,9% ±3,0 | 1.000 |
+| 2° | 3 | 56,3% ±1,8 | 3.000 |
+| 3° | 7 | 47,2% ±1,2 | 7.000 |
+| 4° | 9 | 41,4% ±1,0 | 9.000 |
+| 5° | 8 | 49,4% ±1,1 | 8.000 |
+| 6° | 7 | 44,3% ±1,2 | 7.000 |
+| 7° | 4 | 45,4% ±2,4 | 1.600 |
+| 8° | 1 | 54,2% ±6,3 | 240 |
+
+**Di sicuro fuori dal 40–60%: Neve 4 (34,8% ±3,0) e Sera 3 (32,5% ±2,9).** Altre sette sono sul bordo: Prato 1 (61,9%), Prato 3 (60,7%) e Neve 5 (61,2%) un po' troppo facili; Prato 8 (38,7%), Duna 7 (38,6%), Laguna 7 (38,9%) e Laguna 8 (36,8% ±4,7) un po' troppo dure.
+
+Non le ho cambiate. Una persona non gioca mai come un computer uguale al suo rivale, quindi quanto sia dura davvero una terra lo dirà chi la prova. Chi perde due volte nella stessa terra può comunque scegliere un rivale di un livello più basso. Se poi le persone si fermano lì, la cura è scegliere le terre con il rivale vero al posto dell'arbitro unico: un cambio piccolo in `strumenti/genera-terre.js`.
+
+### Quali terre aperte a tutti si vincono toccando solo il numero più vistoso
 
 Quanto vince chi tocca solo i numeri che il gioco accende, contro il rivale che c'è davvero in quella terra. 600 partite per terra, `node strumenti/scala.js accesi 600`.
 
 | Terra | Prato | Duna |
 |---|---|---|
 | 1 | 1° avversario: 98% ±1 | 2°: 86% ±3 |
-| 2 | 2°: 93% ±2 | 3°: 60% ±4 |
-| 3 | 2°: 86% ±3 | 3°: 58% ±4 |
-| 4 | 3°: 73% ±4 | 3°: 60% ±4 |
-| 5 | 3°: 65% ±4 | 4°: 15% ±3 |
-| 6 | 3°: 68% ±4 | 4°: 18% ±3 |
-| 7 | 4°: 22% ±3 | 4°: 17% ±3 |
-| 8 | 4°: 11% ±3 | 5°: 5% ±2 |
+| 2 | 2°: 95% ±2 | 3°: 57% ±4 |
+| 3 | 2°: 86% ±3 | 3°: 57% ±4 |
+| 4 | 3°: 70% ±4 | 3°: 58% ±4 |
+| 5 | 3°: 64% ±4 | 4°: 22% ±3 |
+| 6 | 3°: 68% ±4 | 4°: 17% ±3 |
+| 7 | 4°: 23% ±3 | 4°: 22% ±3 |
+| 8 | 4°: 14% ±3 | 5°: 5% ±2 |
 
 Le prime sei terre sono facili apposta: servono a imparare. Il gradino vero è alla settima di Prato e alla quinta di Duna. Prima dell'ultima correzione anche la settima e l'ottava di Prato si vincevano così, due volte su tre.
 

@@ -37,7 +37,7 @@ Pubblico da dichiarare: dai 13 anni in su. La grafica è colorata: se si dichiar
 ## iPhone e iPad (App Store)
 | Passo | Chi | Tempo |
 |---|---|---|
-| Account Apple: 99 $ l'anno, nome e cognome legali compaiono come venditore | solo il titolare | 1-2 giorni |
+| Account Apple: 99 $ l'anno, nome e cognome legali compaiono come venditore | solo il titolare | di solito 1-2 giorni, a volte settimane |
 | Chiedere subito lo [Small Business Program](https://developer.apple.com/app-store/small-business-program/): commissione 15% invece di 26% | il titolare | parte 15 giorni dopo la fine del mese dell'approvazione |
 | Dichiararsi commerciante per l'Unione Europea, con i dati pubblici | il titolare | un'ora |
 | Firmare il contratto per le app a pagamento, con conto bancario | il titolare | qualche giorno |

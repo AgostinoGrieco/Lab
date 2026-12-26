@@ -27,5 +27,5 @@ browser, o a schermo diviso, l'altezza che resta è molta meno di quella del tel
   Viaggio su 16, la partita e la lezione a schermo diviso. Sulla versione di prima segnalava 22 errori, adesso nessuno.
 - **Fatto**: fra i telefoni simulati su GitHub ce n'è uno con quella forma, provato chiuso e poi aperto.
 - **Sempre**: ogni misura scritta in un brief deve stare in una prova che diventa rossa se la si toglie.
-  - Giusto: «Il brief dice 0,633: quale prova apre il gioco a 0,633?»
+  - Giusto: «Il brief dice 0,63: quale prova apre il gioco a 0,63?»
   - Sbagliato: «Ho provato un pieghevole, quindi i pieghevoli vanno.»

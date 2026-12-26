@@ -48,7 +48,7 @@ S.negozio = (dopo) => {
   const voce = (i, a, b) => h('li', {}, icona(i, 24), h('span', {}, h('b', {}, t(a)), h('small', {}, t(b))));
   const cifra = h('b', { hidden: true }); (scriviPrezzo = () => { cifra.textContent = nellApp() ? prezzo : DI_PROVA; cifra.hidden = !cifra.textContent; })(); chiediPrezzo();
   const arriva = (r, no) => { if (r === 'fatto') { suona('vittoria'); S.negozio(dopo); } else dici(r === 'annullato' ? '' : t(r === 'sospeso' ? 'acqSospeso' : no)); };
-  const paga = bottone('primo.pieno.due', [h('span', {}, t('sblocca')), cifra], clic(async () => { paga.disabled = true; dici(''); const r = await compra(); paga.disabled = false; arriva(r, 'acqErrore'); }));
+  const paga = bottone('primo.pieno.due', [h('span', {}, t('sblocca')), cifra], clic(async () => { paga.disabled = true; dici(''); const r = await compra(); paga.disabled = false; paga.replaceWith(paga); /* su Android restava disegnato premuto: rimesso al suo posto torna su */ arriva(r, 'acqErrore'); }));
   apriFoglio([h('h2', {}, t('giocoCompleto')), h('p', {}, t('unaVolta')),
     h('ul.vantaggi', {}, voce('bandiera', 'v1', 'v1t'), voce('puzzle', 'v2', 'v2t'), voce('calendario', 'v3', 'v3t'), voce('dado', 'v4', 'v4t')), nellApp() ? null : h('p.prova', {}, t('acqFinto')), avviso, paga,
     h('div.sotto', {}, bottone('testuale', t('ripristina'), clic(async () => { const r = await ripristina(); arriva(r, r === 'niente' ? 'ripNiente' : 'ripErrore'); })), bottone('testuale', t('nonOra'), clic(congeda)))], { classe: 'negozio' });

@@ -34,6 +34,13 @@ export function ascoltaBordi(fn) {
   e.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;width:calc(${b('left')} + 3 * ${b('right')});height:calc(${b('top')} + 3 * ${b('bottom')})`; document.documentElement.append(e);
   let ultima = misura(); new ResizeObserver(() => { if (ultima !== (ultima = misura())) fn(); }).observe(e);
 }
+// Android con un motore web più vecchio del 140 (8 e 9 restano lì): la pagina si ferma sotto l'ora e sopra la barra in fondo, e quelle due strisce le dipinge il telefono, sempre del verde del Prato.
+// Il componente Finestra (android/…/Finestra.java) le dipinge del colore che dice il gioco. Si guarda cinque volte al secondo: così vale per ogni terra, pagina e foglio senza che ognuno se ne ricordi
+export function strisce(colori) {
+  const F = C()?.Plugins?.Finestra; if (!F?.colora || !(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] < 140)) return;
+  let dette = ''; const guarda = () => { const [su, giu] = colori(); if (dette !== (dette = su + ' ' + giu)) F.colora({ su, giu }).catch(() => {}); }; setInterval(guarda, 200);
+  addEventListener('resize', () => { for (const ms of [150, 900]) setTimeout(() => { dette = ''; }, ms); }); // girato il telefono, Capacitor le ridipinge del colore di partenza
+}
 export async function condividi(testo) { // prima il menu del telefono, poi gli appunti, poi il testo da copiare a mano
   const N = C()?.Plugins?.Share; // le app Android non hanno la condivisione delle pagine: serve il componente ufficiale
   try { if (N) { await N.share({ text: testo }); return 'fatto'; } if (navigator.share) { await navigator.share({ text: testo }); return 'fatto'; } } catch (e) { if (e?.name === 'AbortError' || /cancel/i.test(e?.message)) return 'annullato'; }

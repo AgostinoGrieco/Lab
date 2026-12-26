@@ -1,5 +1,6 @@
 // Una partita intera toccata col dito, il risultato, il tavolo da guardare, la mossa sfuggita, le statistiche.
 import { apri, caso, ok, fine, aMeta, STATI } from './base.mjs';
+import { leggiPng } from '../strumenti/telefono/occhi.mjs';
 await caso('una partita dal menu alla fine, toccando e trascinando', async () => {
   const x = await apri(), { p } = x; await x.premi('Partita libera'); await x.tocca('.visi .scelta', 2); await x.premi('Gioca'); await x.libero(); ok(/^Cominci tu, con 4 rotolamenti/.test(await x.dritta()), 'si legge chi comincia: ' + (await x.dritta())); await x.corri(); let turni = 0, storti = 0;
   for (; turni < 14; turni++) { await p.waitForFunction(() => ['mia', 'finita'].includes(__gioco.tavolo.fase) && !__gioco.tavolo.occupato, null, { timeout: 30000 }); const piano = await p.evaluate(() => { const T = __gioco.tavolo; return T.fase === 'finita' ? null : T.cervello.subito(T.p.s, { mosse: 8, risposte: 10 }).a.filter((m) => m !== 255); }); if (!piano) break;
@@ -40,6 +41,16 @@ await caso('a partita finita il foglio non salta, e il rivale si vede una volta 
     const e = await p.evaluate(() => { const T = __gioco.tavolo, o = T.scena.ospite, f = document.querySelector('.foglio'), a = T.alto.getBoundingClientRect(); return { foglio: !!f.querySelector('.parla:not([hidden])'), tavolo: o.visibile, mento: Math.round(o.riquadro().giu), su: f.offsetTop, barra: getComputedStyle(T.alto).visibility === 'visible' && a.bottom > f.offsetTop, comandi: getComputedStyle(T.basso).visibility, battute: T.radice.querySelectorAll('.fumetto').length, sotto: innerWidth > innerHeight ? 0 : Array.from({ length: T.terra.N }, (_, c) => c).filter((c) => !T.terra.acqua[c] && T.scena.proietta(c, 0.05).y > f.offsetTop + 2).length }; });
     ok(e.su >= prima && e.foglio !== e.tavolo && e.tavolo === seduto && (!e.tavolo || (e.mento < e.su && e.battute === 1 && !e.sotto)) && !e.barra && e.comandi === 'hidden', `${w}x${h}: ${seduto ? 'saluta dal tavolo' : 'parla nel foglio'} ${JSON.stringify({ prima, ...e })}`);
     await x.premi('Guarda il tavolo'); await x.ferma(); ok(await p.evaluate(() => getComputedStyle(__gioco.tavolo.alto).visibility === 'visible' && getComputedStyle(__gioco.tavolo.basso).visibility === 'hidden'), `${w}x${h}: guardando il tavolo torna la barra, non i comandi`); await x.premi('Torna al'); ok((await su()) === e.su, `${w}x${h}: il foglio torna dov’era`); await x.chiudi(`${w}x${h}: nessun errore`);
+  }
+});
+// sul tavolo rimpicciolito il numero ai piedi di un dado usciva dalla casella: sembrava un paese in quella accanto. Col risultato aperto non c'è, guardando il tavolo torna
+await caso('a fine partita il nastro del foglio è intero, e i numeri sotto i dadi non finiscono nella casella accanto', async () => {
+  const partita = await aMeta({ giro: 11, livello: 5 });
+  for (const [w, h, d, mio] of [[475, 680, 2.625, true], [475, 680, 2.625, false], [412, 915, 2.625, true], [360, 640, 3, true]]) {
+    const x = await apri({ w, h, d, dati: { ...STATI.avanti, partita } }); await x.gioco(() => __gioco.S.riprendi()); await x.libero(); await x.corri(); await x.gioco((mio) => { const T = __gioco.tavolo; T.vita++; T.fase = 'finita'; T.finita({ vince: mio ? T.io : 3 - T.io, mio, punti: mio ? [20, 15] : [15, 20], cfg: T.cfg, p: T.p, mosse: [...T.mosse] }); }, mio); await x.p.waitForFunction(() => !document.querySelector('.sfuggita[aria-busy]'), null, { timeout: 60000 }); await x.piano(); await x.ferma(); await x.dorme(1200);
+    const f = await x.gioco(() => { const T = __gioco.tavolo, f = document.querySelector('.foglio'), b = f.getBoundingClientRect(); return { festa: f.classList.contains('festoso'), y: b.top, sx: b.left, dx: b.right }; }), sotto = () => x.gioco(() => { const T = __gioco.tavolo; T.mostraCifre(); return [...document.querySelectorAll('.cif')].filter((e) => T.p.occ[+e.dataset.c] >= 0).length; });
+    let buchi = 0; if (f.festa) { const c = leggiPng(await x.p.screenshot()), y = Math.round((f.y + 0.8) * d); for (let px = Math.round((f.sx + 34) * d); px < (f.dx - 34) * d; px++) { const v = c(px, y); if (v[0] > 90 || v[2] < 110) buchi++; } }
+    const prima = await sotto(); await x.premi('Guarda il tavolo'); await x.ferma(); await x.dorme(900); const dopo = await sotto(); ok(f.festa === mio && !buchi && !prima && dopo > 0, `${w}×${h}: ${mio ? `nastro con ${buchi} punti scoperti` : 'niente nastro a chi perde'}, numeri sotto i dadi: ${prima} col risultato aperto, ${dopo} guardando il tavolo`); if (process.env.FOTO) await x.foto(`fine-${w}x${h}-${mio}`); await x.chiudi();
   }
 });
 await fine();

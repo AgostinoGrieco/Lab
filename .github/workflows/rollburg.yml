@@ -70,7 +70,7 @@ jobs:
         include:
           - { nome: telefono, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release }
           - { nome: pieghevole, api: '36', modello: pixel_fold, grafica: swiftshader, piega: '1', solo: '', pacchetto: release }
-          - { nome: largo-e-corto, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release, schermo: 1248x1972, aperto: 1848x2448 }
+          - { nome: largo-e-corto, api: '36', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: release, schermo: 1240x1960, aperto: 1840x2440 }
           - { nome: del-2022, api: '33', modello: pixel_4, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
           - { nome: del-2023, api: '34', modello: pixel_7, grafica: swiftshader, piega: '', solo: '', pacchetto: debug }
           - { nome: vecchio, api: '30', modello: pixel_2, grafica: swiftshader, piega: '', solo: vecchio, pacchetto: debug }

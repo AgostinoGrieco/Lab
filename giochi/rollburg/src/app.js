@@ -22,7 +22,7 @@ export function ascoltaDito() {
   addEventListener('click', (e) => { if (!dito.vale && e.detail) { e.stopPropagation(); e.preventDefault(); return; } dito.dentro = true; setTimeout(() => { dito.dentro = false; }); }, true);
 }
 // telefono in orizzontale: comandi ai lati, il tavolo prende tutta l'altezza
-export const coricato = () => matchMedia('(orientation: landscape) and (min-width: 560px) and (max-height: 560px)').matches;
+export const coricato = () => matchMedia('(orientation: landscape) and (min-width: 560px) and (max-height: 560px), (orientation: landscape) and (min-width: 520px) and (max-height: 360px)').matches;
 export function chiudiFoglio() { if (app.foglio) compare(); app.foglio?.remove(); app.foglio = null; }
 // chi gioca chiude il foglio (un tasto, il fondo scuro, il tasto indietro). Sopra un tavolo finito torna il risultato, che altrimenti non si leggerebbe più; durante la festa arriva da solo. Se la pagina aspettava di aggiornarsi lo fa adesso
 export function congeda() { chiudiFoglio(); const T = inGioco(); if (T?.fase === 'finita') { if (T.esito) T.finita(T.esito); } else if (app.daRifare) rifaiPagina(); }

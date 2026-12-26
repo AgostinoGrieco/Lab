@@ -10,7 +10,7 @@ import { h, icona, bottone, colonne, inVista } from './ui.js';
 import { t, usaLingua, linguaOra, linguaTelefono } from './testi.js';
 import { apri, M, salva, azzera, effimera } from './memoria.js';
 import * as suoni from './suoni.js';
-import { deposito, ascoltaBordi, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra } from './telefono.js';
+import { deposito, ascoltaBordi, ascoltaIndietro, ascoltaPausa, ascoltaRitorno, accendiVibra, sgombra, strisce } from './telefono.js';
 import { app, S, clic, apriFoglio, chiudiFoglio, congeda, mostraPagina, rifaiPagina, apriTavolo, inGioco, coricato, giroAMeta, ascoltaDito, ritrova } from './app.js';
 import { esitoEnigma, registraEnigma } from './schede.js';
 import { oggi, scrivi } from './giorni.js';
@@ -38,7 +38,7 @@ S.inizio = () => {
     bottone('tondo.angolo', icona('grafico'), clic(() => S.statistiche()), { 'aria-label': t('statistiche'), style: { left: 'var(--sx)' } }),
     h('div.piede', {}, bottone('primo', M.lezioni < 5 ? t('gioca') : M.partita ? t('riprendi') : t('gioca'), clic(() => (M.lezioni < 5 ? S.lezione(Math.min(4, M.lezioni)) : M.partita ? S.riprendi() : avanti()))),
       h('button.voce.larga', { type: 'button', on: { click: clic(primaVolta(() => S.viaggio())) } }, icona('bandiera'), h('span', {}, t('viaggio'), h('small', {}, via ? `${t(REGIONI[via.r].id)} ${via.i + 1}` : t('terreFatte', quanteTerre()))), icona('freccia', 20)),
-      voce('calendario', 'giorno', g ? t('fattaOggi') : scrivi(oggi()), () => S.giorno()), voce('puzzle', 'rompicapo', null, () => S.rompicapo()), voce('dado', 'libera', null, () => S.libera()), voce('due', 'due', null, () => S.due())));
+      voce('calendario', 'giorno', g ? t('fattaOggi') : scrivi(oggi(), true), () => S.giorno()), voce('puzzle', 'rompicapo', null, () => S.rompicapo()), voce('dado', 'libera', null, () => S.libera()), voce('due', 'due', null, () => S.due())));
   mostraPagina(el, S.inizio); accendiVetrina();
 };
 // «Gioca» porta dritto alla prossima terra, con la mappa dietro: chi vuole scegliere tocca «Il Viaggio»
@@ -48,16 +48,17 @@ const primaVolta = (vai) => () => (M.lezioni ? vai() : apriFoglio([h('h2', {}, t
 // con le scritte grandi del telefono il titolo finirebbe sotto i tasti tondi: si stringe quanto basta. E le voci che non ci stanno in due colonne vanno in fila; coricato la fila sarebbe più alta dello schermo, quindi prima si tolgono i disegni. Se non basta nemmeno così, scorre
 function stringiTitolo() {
   const P = app.pagina.querySelector('.piede'), stretta = () => [...P.querySelectorAll('.voce')].some((v) => v.scrollWidth > v.clientWidth), giu = coricato(); P.classList.remove('una', 'nuda', 'lunga'); if (giu && stretta()) P.classList.add('nuda'); if (stretta()) { P.classList.remove('nuda'); P.classList.add('una'); } if (giu) { const q = app.pagina.getBoundingClientRect(); P.classList.toggle('lunga', P.lastElementChild.getBoundingClientRect().bottom > q.bottom - 4 || P.firstElementChild.getBoundingClientRect().top < q.top + 4); }
+  app.pagina.classList.remove('scorrevole'); if (!giu && P.getBoundingClientRect().bottom > app.pagina.getBoundingClientRect().bottom + 1) app.pagina.classList.add('scorrevole');
   const A = app.pagina.querySelector('.testata'), H = A.querySelector('h1'), angoli = [...app.pagina.querySelectorAll('.angolo')].map((e) => e.getBoundingClientRect()), testo = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-  const stringi = () => { H.style.setProperty('--stretto', 1); const q = testo(H), T = A.getBoundingClientRect(), m = (q.left + q.right) / 2; let largo = Math.min(m - T.left, T.right - m) - 8; for (const b of angoli) if (b.top < q.bottom) largo = Math.min(largo, b.right < m ? m - b.right - 10 : b.left - m - 10); if (q.width / 2 > largo) H.style.setProperty('--stretto', Math.max(0.5, (2 * largo) / q.width)); };
+  const stringi = () => { H.style.setProperty('--stretto', 1); const q = testo(H), T = A.getBoundingClientRect(), b0 = H.getBoundingClientRect(), m = (b0.left + b0.right) / 2; let largo = Math.min(m - T.left, T.right - m) - 8; for (const b of angoli) if (b.top < q.bottom) largo = Math.min(largo, b.right < m ? m - b.right - 10 : b.left - m - 10); if (q.width / 2 > largo) H.style.setProperty('--stretto', Math.max(A.classList.contains('scansa') ? 0.3 : 0.5, (2 * largo) / q.width)); };
   A.classList.remove('scansa'); stringi(); if (giu && [...A.children].some((e) => { const q = testo(e); return angoli.some((b) => q.left < b.right + 6 && q.right > b.left - 6 && q.top < b.bottom && q.bottom > b.top); })) { A.classList.add('scansa'); stringi(); } // coricato e stretto: nome e motto si spostano accanto al tasto
 }
-function margineMenu() { app.pagina.style.setProperty('--altoschermo', innerHeight + 'px'); stringiTitolo(); const p = app.pagina.querySelector('.piede').getBoundingClientRect(), a = app.pagina.querySelector('.testata').getBoundingClientRect(), { w, hh } = app.scena, giu = coricato(), accanto = !giu && p.left >= a.right - 1; app.pagina.classList.toggle('piena', !giu && !accanto && p.top - a.bottom < 102); /* il tavolo chiede almeno 80 punti, più i margini */ return giu ? { su: a.bottom + 4, giu: 12, sx: 14, dx: w - p.left + 14 } : accanto ? { su: a.bottom + 12, giu: 30, sx: a.left + 14, dx: w - p.left + 14 } : { su: a.bottom + 12, giu: hh - p.top + 10, lato: 14 }; }
+function margineMenu() { app.pagina.style.setProperty('--altoschermo', innerHeight + 'px'); stringiTitolo(); const p = app.pagina.querySelector('.piede').getBoundingClientRect(), a = app.pagina.querySelector('.testata').getBoundingClientRect(), { w, hh } = app.scena, giu = coricato(), accanto = !giu && p.left >= a.right - 1; app.pagina.classList.toggle('piena', giu ? hh - a.bottom - 16 < 80 : !accanto && p.top - a.bottom < 102); /* il tavolo chiede almeno 80 punti, più i margini */ return giu ? { su: a.bottom + 4, giu: 12, sx: 14, dx: w - p.left + 14 } : accanto ? { su: a.bottom + 12, giu: 30, sx: a.left + 14, dx: w - p.left + 14 } : { su: a.bottom + 12, giu: hh - p.top + 10, lato: 14 }; }
 async function accendiVetrina() {
   const mia = ++app.vetrina, nomi = Object.keys(AMBIENTI), sc = app.scena; let g = 0; sc.ospite.umore('normale'); // non si porta dietro la faccia dell'ultima partita
   while (mia === app.vetrina) {
     const s = 4 + g * 7, te = new Terra(terraDaSeme(s, { W: 6, H: 6, laghi: g % 2 ? 4 : 2, giri: 9 })), p = new Partita(te), c = new Cervello(te), buf = []; for (let i = 0; i < 8; i++) for (const m of c.subito(p.s, LIVELLI[3]).a) { p.gioca(m); p.n = 0; }
-    sc.mostra(te, nomi[g % nomi.length], s); sc.dopoInquadra = null; sc.inquadraCon(margineMenu(), PADRONE, true); sc.allinea(p); if (sc.riduci) return; /* chi chiede meno movimento trova un tavolo fermo */ await sc.pausa(1500);
+    sc.mostra(te, nomi[g % nomi.length], s); sc.dopoInquadra = null; sc.inquadraCon(margineMenu(), PADRONE, true); sc.allinea(p); if (sc.riduci || app.pagina.classList.contains('piena')) return; /* chi chiede meno movimento trova un tavolo fermo */ await sc.pausa(1500);
     while (mia === app.vetrina && !p.finita) for (const m of c.subito(p.s, LIVELLI[3]).a) { buf.length = 0; p.gioca(m, buf); p.n = 0; await sc.racconta([...buf], p, 420); if (mia !== app.vetrina) return; await sc.pausa(620); if (mia !== app.vetrina) return; }
     await sc.pausa(2600); g++;
   }
@@ -108,7 +109,13 @@ function esito(e) {
 
 function applica() { const r = M.riduci ?? matchMedia('(prefers-reduced-motion: reduce)').matches; app.scena.riduci = r; document.body.classList.toggle('piano', r); if (app.pagina?.classList.contains('inizio')) accendiVetrina(); }
 function tavoli() { app.tavolo?.butta(); app.enigma?.butta(); const f = { finita: esito, registra, pausa: () => S.pausa() }; app.tavolo = new Tavolo(app.scena, app.radice, f); app.enigma = new Enigma(app.scena, app.radice, f); }
-function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) app.scena.inquadraCon(margineMenu(), PADRONE, true); else app.pagina?.misurata?.(); app.foglio?.misurato?.(); ritrova(); }
+function misura() { sgombra(); app.scena.misura(innerWidth, innerHeight); const T = inGioco(); if (T) T.misura(); else if (app.pagina?.classList.contains('inizio')) { const era = app.pagina.classList.contains('piena'); app.scena.inquadraCon(margineMenu(), PADRONE, true); if (era !== app.pagina.classList.contains('piena')) accendiVetrina(); } else app.pagina?.misurata?.(); app.foglio?.misurato?.(); ritrova(); }
+
+// di che colore è la pagina sul bordo alto e su quello basso dello schermo: uno sopra l'altro, il velo, il foglio, la sezione, e in fondo il panno della terra (telefono.js: strisce). Si guarda all'estremità sinistra, dove non ci sono tasti. In fondo al Viaggio il colore è di un pezzo aggiunto dallo stile (::after)
+function bordi() {
+  const rgb = (s) => (s[0] === '#' ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : s.match(/[\d.]+/g).map(Number));
+  return [1, innerHeight - 2].map((y) => { let c = [0, 0, 0], resta = 1; for (const e of document.elementsFromPoint(2, y)) { const v = rgb(e === canvas ? app.scena.A?.panno || '#b9d3c6' : getComputedStyle(e, e.matches('.mappa') ? '::after' : null).backgroundColor), a = v[3] ?? 1; c = c.map((x, i) => x + v[i] * a * resta); resta *= 1 - a; if (!resta) break; } return c.reduce((n, v) => n * 256 + Math.round(v), 0); });
+}
 
 // il tasto indietro di Android, e il gesto nella pagina: fanno ciò che farebbe il dito. Chiudono il foglio, mettono in pausa, toccano la freccia della pagina; dal menu si esce. Con `prova` dice solo se c'è qualcosa da chiudere
 function indietro(prova) {
@@ -123,7 +130,7 @@ function indietro(prova) {
   let scena; try { scena = app.scena = new Scena(canvas); } catch { app.radice.replaceChildren(h('section.pagina.elenco', {}, h('div.corpo.centro', {}, h('h2', {}, t('titolo')), h('p', {}, t('senza3d')), bottone('primo', t('riprova'), () => location.reload())))); document.documentElement.dataset.pronto = 'senza3d'; return; }
   scena.suona = (n, x) => { if (inGioco()) suoni.suona(n, x); }; tavoli(); applica(); sgombra(); setTimeout(sgombra, 1000); scena.misura(innerWidth, innerHeight); avviaNegozio();
   addEventListener('resize', () => { misura(); setTimeout(sgombra, 600); }); // aprendo o chiudendo un pieghevole i bordi arrivano un attimo dopo la misura
-  ascoltaBordi(misura); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
+  ascoltaBordi(misura); strisce(bordi); addEventListener('orientationchange', () => setTimeout(misura, 250)); document.addEventListener('contextmenu', (e) => e.preventDefault());
   let giorno = oggi(); ascoltaRitorno(() => { if (giorno !== (giorno = oggi())) rifaiPagina(); }); ascoltaPausa(() => salva(true)); ascoltaIndietro(indietro);
   globalThis.__gioco = { app, scena, S, M, azzera, get tavolo() { return inGioco() || app.tavolo; } }; document.getElementById('avvio').remove(); S.inizio(); document.documentElement.dataset.pronto = '1';
 })();
